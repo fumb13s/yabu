@@ -18,6 +18,9 @@ const having = (n, change, of = T) =>
 const at = (n, speed) => having(n, { speed });
 const everyone = of => of.champions.map((_, i) => i);
 
+// The made-up data with a Hitter whose A2 lands all 18 hits at once.
+const ALL_AT_ONCE = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
+
 test('a team that works, and one whose third hitter is too slow', () => {
   const good = YABU.judge(DATA, T);
   assert.ok(good.works && good.hits === 18 && good.ahead.toFixed(1) === '5.5' && good.ticks.length === 14);
@@ -64,20 +67,18 @@ test('the speeds are those that a verdict at every one of them gives', () => {
 });
 
 test('speeds up to 700, where a lone hitter only has to be faster than the boss', () => {
-  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
   const alone = speed => team(['Hitter', speed, 'A2']);
-  assert.deepEqual(YABU.worksAt(data, alone(500), 0), [11, null]);  // at 10 it ties with the boss
-  assert.deepEqual(YABU.worksAt(data, alone(700), 0), [11, null]);
-  assert.equal(YABU.fixedAt(data, alone(1), 0), 11);
+  assert.deepEqual(YABU.worksAt(ALL_AT_ONCE, alone(500), 0), [11, null]);  // at 10 it ties with the boss
+  assert.deepEqual(YABU.worksAt(ALL_AT_ONCE, alone(700), 0), [11, null]);
+  assert.equal(YABU.fixedAt(ALL_AT_ONCE, alone(1), 0), 11);
 });
 
 test('a speed that makes exactly 100 on paper is too slow', () => {
   // With 30 from the first champion on tick 3, the hitter has 100 on tick 4 at 250, and the boss acts on tick 5.
-  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
   const filled = speed => ({ ...team(['Lead', 500, 'A2'], ['Hitter', speed, 'A2']), boss: 'Brutal' });
-  assert.deepEqual([250, 251].map(speed => YABU.judge(data, filled(speed)).works), [false, true]);
-  assert.deepEqual(YABU.worksAt(data, filled(300), 1), [251, null]);
-  assert.equal(YABU.fixedAt(data, filled(240), 1), 251);
+  assert.deepEqual([250, 251].map(speed => YABU.judge(ALL_AT_ONCE, filled(speed)).works), [false, true]);
+  assert.deepEqual(YABU.worksAt(ALL_AT_ONCE, filled(300), 1), [251, null]);
+  assert.equal(YABU.fixedAt(ALL_AT_ONCE, filled(240), 1), 251);
 });
 
 test('the speed in the other form moves with the one that is tried', () => {
@@ -109,10 +110,9 @@ test('the worst order of three who tie is that of neither end of the list', () =
 });
 
 test('of orders with as many hits, the worst is the one least ahead of the boss', () => {
-  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
   const hitter = ['Hitter', 500, 'A2'], lead = ['Lead', 500];
   for (const level of [team(hitter, lead), team(lead, hitter)]) {
-    near(YABU.judge(data, level).ahead, 105 - 2.1);  // a tick later, going second, 140 - 2.8
+    near(YABU.judge(ALL_AT_ONCE, level).ahead, 105 - 2.1);  // a tick later, going second, 140 - 2.8
   }
 });
 
