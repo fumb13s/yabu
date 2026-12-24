@@ -7,9 +7,17 @@ const YABU = (function () {
   const HITS = 18;              // the HP% hits a team needs
   const MOST_TICKS = 400;       // past either of these, the next turn is the boss's
   const MOST_TURNS = 200;
+  const LEAST_SPEED = 1;        // as the game lists it, whole
   const MOST_SPEED = 700;
   const MOST_CHAMPIONS = 6;
-  const MOST_GEMS = 2;          // of Invigorated, one fewer beside a Journal
+  const MOST_GEMS = 2;          // of Invigorated
+
+  const isWhole = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
+
+  const isSpeed = value => isWhole(value, LEAST_SPEED, MOST_SPEED);
+
+  // A Journal takes the place of one gem.
+  const roomForGems = ({ journal }) => journal ? MOST_GEMS - 1 : MOST_GEMS;
 
   const champion = (data, name) => data.champions.find(c => c.name === name);
 
@@ -278,7 +286,7 @@ const YABU = (function () {
   function seek(data, team, i, step, wanted) {
     const prepared = prepare(data, team), speeds = [];
     let { speed } = team.champions[i];
-    while (speed >= 1 && speed <= MOST_SPEED) {
+    while (isSpeed(speed)) {
       speeds[i] = speed;
       const watch = { who: i, step, room: Infinity };
       let works = true;
@@ -298,7 +306,7 @@ const YABU = (function () {
     const below = seek(data, team, i, -1, false);
     if (below === team.champions[i].speed) return null;
     const above = seek(data, team, i, 1, false);
-    return [below === null ? 1 : below + 1, above === null ? null : above - 1];
+    return [below === null ? LEAST_SPEED : below + 1, above === null ? null : above - 1];
   }
 
   // The listed speed nearest to champion i's present one with which the team works, the higher of two as near, or null.
@@ -310,7 +318,6 @@ const YABU = (function () {
   }
 
   const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
-  const isWhole = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
   const wholeFrom = (least, most) => `a whole number from ${least} to ${most}`;
 
   // Text that may come from a link, made safe to print in a line.
@@ -343,17 +350,18 @@ const YABU = (function () {
   }
 
   function problemOfGear(data, own, record) {
-    const levels = data.journal.length - 1;
-    if (!isWhole(own.speed, 1, MOST_SPEED)) return `the speed has to be ${wholeFrom(1, MOST_SPEED)}`;
+    const levels = data.journal.length - 1, speeds = wholeFrom(LEAST_SPEED, MOST_SPEED);
+    if (!isSpeed(own.speed)) return `the speed has to be ${speeds}`;
     if (own.speed2 !== undefined) {
       if (record.forms.length === 1) return 'it has no other form for a second speed';
-      if (!isWhole(own.speed2, 1, MOST_SPEED)) return `the speed in the other form has to be ${wholeFrom(1, MOST_SPEED)}`;
+      if (!isSpeed(own.speed2)) return `the speed in the other form has to be ${speeds}`;
     }
     if (typeof own.supersonic !== 'boolean') return 'Supersonic has to be true or false';
     if (typeof own.crit !== 'boolean') return '100% crit has to be true or false';
     if (!isWhole(own.journal, 0, levels)) return `the Journal has to be ${wholeFrom(0, levels)}`;
     if (!isWhole(own.gems, 0, MOST_GEMS)) return `the Invigorated gems have to be ${wholeFrom(0, MOST_GEMS)}`;
-    if (own.journal && own.gems === MOST_GEMS) return 'beside a Journal there is room for 1 Invigorated gem, not 2';
+    const room = roomForGems(own);
+    if (own.gems > room) return `beside a Journal there is room for ${room} Invigorated gem, not ${own.gems}`;
     return null;
   }
 
@@ -376,7 +384,8 @@ const YABU = (function () {
 
   return {
     fight, judge, worksAt, fixedAt, problem, champion, speed,
-    plan, skillOf, isMorph, comes, allies, otherSpeed, HITS, MOST_SPEED,
+    plan, skillOf, isMorph, comes, allies, otherSpeed, isSpeed, roomForGems,
+    HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS,
   };
 })();
 if (typeof module !== 'undefined') module.exports = YABU;

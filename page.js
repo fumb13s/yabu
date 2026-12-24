@@ -81,7 +81,7 @@ const PAGE = (function () {
 
   const NO_GEAR = { supersonic: false, journal: 0, gems: 0 };
 
-  const within = speed => Math.min(Math.max(speed, 1), engine.MOST_SPEED);
+  const within = speed => Math.min(Math.max(speed, engine.LEAST_SPEED), engine.MOST_SPEED);
 
   const hasTwoSpeeds = ({ forms: [first, second] }) => second !== undefined && second.speed !== first.speed;
 
@@ -115,7 +115,7 @@ const PAGE = (function () {
 
   function speedTyped(value) {
     const speed = Number(value);
-    return Number.isInteger(speed) && speed >= 1 && speed <= engine.MOST_SPEED ? speed : null;
+    return engine.isSpeed(speed) ? speed : null;
   }
 
   const CHANGES = {
@@ -136,7 +136,7 @@ const PAGE = (function () {
     crit: (data, team, { i }, value) => having(team, i, { crit: value }),
     journal: (data, team, { i }, value) => {
       const journal = Number(value), { gems } = team.champions[i];
-      return having(team, i, { journal, gems: journal ? Math.min(gems, 1) : gems });
+      return having(team, i, { journal, gems: Math.min(gems, engine.roomForGems({ journal })) });
     },
     pick: (data, team, { i, set, n, slot }) =>
       having(team, i, pick(data, team.champions[i], set, n, slot, i, team.champions.length)),
@@ -151,15 +151,18 @@ const PAGE = (function () {
     return CHANGES[what](data, team, { i: Number(i), set: Number(set), n: Number(n), slot }, value);
   }
 
+  // Whether there is no room for the n-th gem.
+  const isBlocked = (own, n) => n >= engine.roomForGems(own);
+
   // Which of a champion's two gems are lit. A team holds only how many, so where it is one, `lone` says which.
-  function litGems({ gems, journal }, lone = 0) {
-    const one = journal ? 0 : lone;
-    return [0, 1].map(n => gems === 2 || (gems === 1 && n === one));
+  function litGems(own, lone = 0) {
+    const one = isBlocked(own, lone) ? 0 : lone;
+    return Array.from({ length: engine.MOST_GEMS }, (_, n) => own.gems > 1 || (own.gems === 1 && n === one));
   }
 
   function gemClick(own, n, lone) {
     const lit = litGems(own, lone);
-    if (n === 0 || !own.journal) lit[n] = !lit[n];
+    if (!isBlocked(own, n)) lit[n] = !lit[n];
     return { gems: lit.filter(Boolean).length, lone: lit[1] && !lit[0] ? 1 : 0 };
   }
 
@@ -374,7 +377,7 @@ const PAGE = (function () {
 
   function gemsHtml(data, own, i, name, lone) {
     return litGems(own, lone).map((lit, n) => {
-      const blocked = n === 1 && own.journal > 0;
+      const blocked = isBlocked(own, n);
       return tag('button', {
         type: 'button', class: 'gem', id: `gem-${i}-${n}`, ...control('gem', { i, n }),
         role: 'checkbox', 'aria-checked': `${lit}`, 'aria-disabled': blocked && 'true',
@@ -431,7 +434,7 @@ const PAGE = (function () {
     const own = team.champions[i], record = engine.champion(data, own.name), name = labels(data, team)[i];
     const input = (what, label, rest) => tag('input', { ...control(what, { i }), 'aria-label': label, ...rest });
     const speed = (what, label) => input(what, `${name}: ${label}`,
-      { type: 'number', min: 1, max: engine.MOST_SPEED, step: 1, value: own[what] });
+      { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what] });
     const checkbox = (what, label) => input(what, `${name}: ${label}`, { type: 'checkbox', checked: own[what] });
     const parts = {
       name: input('name', `Champion ${i + 1}`,
@@ -492,7 +495,7 @@ const PAGE = (function () {
         tag('span', { class: 'what', tabindex: 0, 'data-tip': text }, esc(`${names[who]}'s ${source}`)));
       lines.push(tag('div', { class: 'note' }, 'Not counted, may change the turns: ', left.join(', ')));
     }
-    const atEdge = ([least, most], { speed }) => (speed === least && least > 1) || speed === most;
+    const atEdge = ([least, most], { speed }) => (speed === least && least > engine.LEAST_SPEED) || speed === most;
     const edge = works ? names.filter((_, i) => atEdge(speeds[i], team.champions[i])) : [];
     if (edge.length) {
       lines.push(tag('div', { class: 'note' }, `At the edge of what works: ${esc(edge.join(', '))}. ` +
@@ -679,7 +682,7 @@ const PAGE = (function () {
 
     function wrongWith({ do: what, i }, value, next) {
       if (what === 'name') return namedLike(data, value).length ? null : 'There is no champion with this in its name.';
-      return next ? null : `This has to be a whole number from 1 to ${engine.MOST_SPEED}. ` +
+      return next ? null : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
         `Until then, ${team.champions[i][what]} counts.`;
     }
 
