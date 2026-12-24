@@ -16,7 +16,7 @@
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], []]},
      {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
-   "turns": [[0, 3, 105], [1, 4, 114], [0, 5, 100]]},
+   "turns": [[0, 3, 105], [1, 4, 114], [0, 6, 135]]},
 
   {"name": "a fill for the others",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
@@ -66,21 +66,21 @@
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 6, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], []]},
      {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
-   "turns": [[0, 3, 105], [1, 4, 123], [0, 5, 100]]},
+   "turns": [[0, 3, 105], [1, 4, 123], [0, 6, 135]]},
 
   {"name": "Invigorated",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], []]},
      {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 1, "crit": false, "skills": [[], []]}]},
-   "turns": [[0, 3, 105], [1, 4, 117], [0, 5, 100]]},
+   "turns": [[0, 3, 105], [1, 4, 117], [0, 6, 135]]},
 
   {"name": "boosts add up",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 6, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], []]},
      {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 2, "crit": false, "skills": [[], []]}]},
-   "turns": [[0, 3, 105], [1, 4, 129], [0, 5, 100]]},
+   "turns": [[0, 3, 105], [1, 4, 129], [0, 6, 135]]},
 
   {"name": "with Supersonic",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
@@ -94,7 +94,7 @@
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], []]},
      {"name": "Taker", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
-   "turns": [[0, 3, 105], [1, 4, 129], [0, 5, 100]]},
+   "turns": [[0, 3, 105], [1, 4, 129], [0, 6, 135]]},
 
   {"name": "a boost for one faction, once",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
@@ -126,7 +126,7 @@
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], [{"skill": "A2"}]]}]},
-   "turns": [[0, 3, 105], [0, 5, 100], [0, 8, 105], [0, 11, 105], [0, 14, 105], [0, 17, 105]],
+   "turns": [[0, 3, 105], [0, 6, 135], [0, 9, 105], [0, 12, 105], [0, 15, 105], [0, 18, 105]],
    "slots": [[0, 0, "A2", null], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"],
              [0, 0, "A2", null]]},
 
@@ -145,7 +145,7 @@
       "skills": [[{"skill": "A2"}], [{"skill": "A2"}]]},
      {"name": "Cut", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], []]}]},
-   "turns": [[0, 3, 105], [1, 4, 167.2], [0, 5, 100], [1, 7, 102.9], [0, 8, 105], [1, 10, 102.9], [0, 11, 105]],
+   "turns": [[0, 3, 105], [1, 4, 167.2], [0, 6, 135], [1, 7, 102.9], [0, 9, 105], [1, 10, 102.9], [0, 12, 105]],
    "slots": [[0, 0, "A2", null], [1, 0, "A2", null], [0, 0, "A1", "A2"], [1, 0, "A1", null], [0, 0, "A1", "A2"],
              [1, 0, "A1", null], [0, 0, "A2", null]]},
 
@@ -157,6 +157,14 @@
    "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", null]],
    "hits": 3,
    "uncounted": []},
+
+  {"name": "the way back",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Twin", "speed": 500, "speed2": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
+      "skills": [[{"skill": "A2"}, {"skill": "A2"}], [{"skill": "A3"}, {"skill": "A2"}]]}]},
+   "turns": [[0, 3, 105], [0, 5, 113.6], [0, 8, 102.9], [0, 11, 102.9], [0, 14, 105]],
+   "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", "A3"], [0, 1, "A1", "A3"], [0, 1, "A3", null],
+             [0, 0, "A1", "A2"], [0, 0, "A1", "A2"]]},
 
   {"name": "without crits",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [

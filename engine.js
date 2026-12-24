@@ -1,7 +1,7 @@
 // The fight against the Abyss Devourer, tick by tick, up to the boss's first turn, and what it says of a team. No
 // dependencies: it runs as it is in a browser and in Node.
 const YABU = (function () {
-  const TICK = 0.07;            // of the speed, added to a turn meter each tick
+  const TICK = 300647710 / 2 ** 32;  // of the speed, added to a turn meter each tick: the game's 0.07, a hair less
   const FULL = 100 - 1e-9;      // a turn meter that gives a turn
   const LEVEL = 1e-6;           // turn meters no further apart than this tie
   const HITS = 18;              // the HP% hits a team needs
@@ -56,7 +56,7 @@ const YABU = (function () {
       return {
         who, own, record, listed, picks,
         gains: record.forms.map((_, form) => speed(data, team, who, form, 0)),
-        cooldowns: record.forms.map(form => Object.fromEntries(form.skills.map(s => [s.slot, 0]))),
+        cooldowns: Object.fromEntries(first.skills.map(s => [s.slot, 0])),
         unsure: forms.flatMap(form => form.passives.filter(p => p.unsure)),
       };
     });
@@ -78,7 +78,7 @@ const YABU = (function () {
         form: 0,
         speeds: listed.map((s, form) => s + moved + gains[form]),
         perSpeed: 0,            // what each point of its speed has added to its turn meter
-        cooldowns: cooldowns.map(form => ({ ...form })),
+        cooldowns: { ...cooldowns },  // of the form it is in
         used: 0,                // how many of the picks
         haste: null,
       };
@@ -123,8 +123,15 @@ const YABU = (function () {
       c.haste = { percent, turns, placed: taken };
     }
 
+    // In the form a champion comes to, every skill is ready but that form's Metamorph.
+    function morph(c) {
+      c.form = 1 - c.form;
+      const { skills } = c.record.forms[c.form];
+      c.cooldowns = Object.fromEntries(skills.map(s => [s.slot, isMorph(s) ? s.cooldown : 0]));
+    }
+
     function takeTurn(c, tick) {
-      const form = c.form, cooldowns = c.cooldowns[form];
+      const { form, cooldowns } = c;
       taken++;
       tm[c.who] = 0;
       c.perSpeed = 0;
@@ -147,13 +154,13 @@ const YABU = (function () {
         fill: e => fill(c, reach(e.to), e.part),
         haste: e => reach(e.to).forEach(other => hasten(other, e.percent, e.turns)),
         cut: e => reach(e.to).forEach(other => {
-          const left = other.cooldowns[other.form];
+          const left = other.cooldowns;
           for (const s of other.record.forms[other.form].skills) {
             if (!s.fixed) left[s.slot] = Math.max(0, left[s.slot] - (e.turns ?? Infinity));
           }
         }),
         extra: e => { if (!e.once || !waiting) waiting++; },
-        morph: () => { c.form = 1 - c.form; waiting++; },
+        morph: () => { morph(c); waiting++; },
         hits: e => {
           if (hits < HITS && hits + e.count >= HITS) ahead = tick.tm[c.who] - tick.tm[boss];
           hits += e.count;

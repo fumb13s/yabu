@@ -42,6 +42,14 @@ test('a tick shows turn meters and Increase SPD as they stand before anyone acts
   assert.deepEqual(ticks[6].haste, [haste(1), haste(1)]);
 });
 
+test('what makes exactly 100 on paper is a hair short of it, and takes one more tick', () => {
+  const { ticks } = YABU.fight(DATA, team(['Lead', 500, 'A2']));  // 30 of its own fill, then 35 a tick
+  assert.deepEqual(ticks.slice(2, 6).map(tick => tick.who), [0, null, null, 0]);
+  assert.ok(ticks[4].tm[0] < 100);
+  near(ticks[4].tm[0], 100);
+  near(ticks[5].tm[0], 135);
+});
+
 test('which Increase SPD stays', () => {
   // What the first champion places, what the second then does, and what each of them is left with.
   for (const [held, placed, first, second] of [
@@ -112,15 +120,22 @@ test('a cooldown that nothing resets', () => {
     [[0, 'A2', null], [1, 'A3', null], [0, 'A1', 'A2']]);
 });
 
-test('a reset reaches the form a champion is in, and the one left behind keeps its cooldowns', () => {
+test('a reset reaches the form a champion is in', () => {
+  const fight = YABU.fight(DATA, team(['Twin', 500, 'A2', 'A2', 'A2'], ['Reset', 350, 'A2']));
+  assert.deepEqual(all(fight).slice(0, 4).map(t => [t.who, t.form, t.slot, t.waits]),
+    [[0, 0, 'A2', null], [0, 1, 'A2', null], [1, 0, 'A2', null], [0, 1, 'A2', null]]);
+});
+
+test('coming back to either form, its skills are ready, though they were on cooldown when it was left', () => {
   const data = dataWith({
     Twin: twin => twin.forms[0].skills.push({ slot: 'A3', name: 'Rest', cooldown: 5, aim: 'none', does: [] }),
   });
-  const fight = YABU.fight(data, team(['Twin', 500, 'A3', 'A2', 'A2', 'A2', 'A3', 'A3'], ['Reset', 240, 'A2']));
-  assert.deepEqual(all(fight).slice(0, 12).map(t => [t.who, t.form, t.slot, t.waits]), [
-    [0, 0, 'A3', null], [0, 0, 'A2', null], [0, 1, 'A2', null], [1, 0, 'A2', null], [0, 1, 'A2', null],
-    [0, 1, 'A3', null], [0, 0, 'A1', 'A3'], [1, 0, 'A1', null], [0, 0, 'A1', 'A3'], [0, 0, 'A1', 'A3'],
-    [1, 0, 'A1', null], [0, 0, 'A3', null],
+  const fight = YABU.fight(data, team(['Twin', 500, 'A3', 'A2', 'A1', 'A1', 'A2', 'A3', 'A3', 'A2', 'A2']));
+  assert.deepEqual(all(fight).slice(0, 11).map(t => [t.form, t.slot, t.waits]), [
+    [0, 'A3', null], [0, 'A2', null],                    // Rest has 4 turns left
+    [1, 'A1', null], [1, 'A1', null], [1, 'A2', null], [1, 'A3', null],  // Bite has 2
+    [0, 'A3', null], [0, 'A1', 'A2'], [0, 'A1', 'A2'], [0, 'A2', null],
+    [1, 'A2', null],
   ]);
 });
 

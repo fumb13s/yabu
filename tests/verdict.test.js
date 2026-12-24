@@ -71,6 +71,15 @@ test('speeds up to 700, where a lone hitter only has to be faster than the boss'
   assert.equal(YABU.fixedAt(data, alone(1), 0), 11);
 });
 
+test('a speed that makes exactly 100 on paper is too slow', () => {
+  // With 30 from the first champion on tick 3, the hitter has 100 on tick 4 at 250, and the boss acts on tick 5.
+  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
+  const filled = speed => ({ ...team(['Lead', 500, 'A2'], ['Hitter', speed, 'A2']), boss: 'Brutal' });
+  assert.deepEqual([250, 251].map(speed => YABU.judge(data, filled(speed)).works), [false, true]);
+  assert.deepEqual(YABU.worksAt(data, filled(300), 1), [251, null]);
+  assert.equal(YABU.fixedAt(data, filled(240), 1), 251);
+});
+
 test('the speed in the other form moves with the one that is tried', () => {
   // It bites in its second turn, for which its turn meter grows at the other form's speed: 11 is enough against 10.
   const data = dataWith({ Twin: ({ forms: [, { skills }] }) => { skills[1].does[0].count = 18; } });
