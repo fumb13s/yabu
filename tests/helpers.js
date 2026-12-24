@@ -49,12 +49,17 @@ const text = html => plain(html.replace(/<[^>]*>/g, ''));
 function browser({ hash = '', stored = null, blocked = false } = {}) {
   const parts = new Map(), heard = {}, store = new Map(stored ? [['yabu', stored]] : []);
   const refuse = () => { throw new Error('blocked'); };
+  function getAttribute(name) { return this[name] ?? null; }
   function part(id) {
     let html = '';
     if (!parts.has(id)) parts.set(id, {
-      drawn: 0, focused: 0, style: {}, textContent: '',
+      drawn: 0, focused: 0, style: {}, textContent: '', getAttribute,
       get innerHTML() { return html; },
-      set innerHTML(next) { html = next; this.drawn++; },
+      set innerHTML(next) {
+        html = next;
+        this.drawn++;
+        if (document.activeElement?.inside === id) does('focusout', document.activeElement);  // it is gone
+      },
       contains: control => control?.inside === id,
       focus() { this.focused++; },
     });
@@ -75,9 +80,12 @@ function browser({ hash = '', stored = null, blocked = false } = {}) {
     inside, dataset, value, id: dataset.do, tagName: dataset.do === 'pick' || dataset.do === 'gem' ? 'BUTTON' : 'INPUT',
     setAttribute(name, value) { this[name] = value; },
     removeAttribute(name) { delete this[name]; },
-    getAttribute: () => null,
+    getAttribute,
     matches: () => false,
-    closest(selector) { return selector.includes('data-do') ? this : null; },
+    closest(selector) {
+      const fits = { 'button[data-do]': this.tagName === 'BUTTON', '[data-tip]': this['data-tip'] !== undefined };
+      return fits[selector] ? this : null;
+    },
   });
   function does(type, target) {
     if (type === 'focusin') document.activeElement = target;

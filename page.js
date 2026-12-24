@@ -459,13 +459,17 @@ const PAGE = (function () {
       'turn it is ready. Nothing lit: A1.' },
   ];
 
-  function gemsHtml(data, own, i, name, lone) {
+  // What a row's controls are called: by its place. With the champion's name in its label, a control would be drawn anew as
+  // the name field is left, and lose the focus or the click that was on its way to it.
+  const placeName = i => `Champion ${i + 1}`;
+
+  function gemsHtml(data, own, i, lone) {
     return litGems(own, lone).map((lit, n) => {
       const blocked = isBlocked(own, n);
       return tag('button', {
         type: 'button', class: 'gem', id: `gem-${i}-${n}`, ...control('gem', { i, n }),
         role: 'checkbox', 'aria-checked': `${lit}`, 'aria-disabled': blocked && 'true',
-        'aria-label': `${name}: Invigorated ${n + 1}`,
+        'aria-label': `${placeName(i)}: Invigorated ${n + 1}`,
         'data-tip': blocked ? 'The Journal of Necrotos has room for one Invigorated.'
           : `Invigorated: ${lit ? 'worn' : 'not worn'}`,
       }, tag('img', { src: data.images.invigorated, alt: '' }));
@@ -481,7 +485,7 @@ const PAGE = (function () {
   }
 
   // The buttons of a set of picks: a group for each pick, and one for a next pick where there can be one.
-  function picksHtml(data, team, i, set, name) {
+  function picksHtml(data, team, i, set) {
     const record = engine.champion(data, team.champions[i].name), size = team.champions.length;
     const sets = plannedSets(record, team.champions[i]), planned = sets[set], start = set ? formAfter(sets[0]) : 0;
 
@@ -496,7 +500,7 @@ const PAGE = (function () {
     function whomHtml({ skill, pick: { on } }, n) {
       const reached = engine.allies(skill, i, size), names = labels(data, team);
       return reached ? ' ' + tag('select', {
-        ...control('on', { i, set, n }), 'aria-label': `${name}: whom ${buttonName(skill)} is used on`,
+        ...control('on', { i, set, n }), 'aria-label': `${placeName(i)}: whom ${buttonName(skill)} is used on`,
         'data-tip': 'Whom the skill is used on.',
       }, reached.map(place => option(place, names[place], on))) : '';
     }
@@ -508,31 +512,31 @@ const PAGE = (function () {
         ? tag('span', { class: 'then', 'data-tip': thenTip(last) }, last ? 'then' : 'other form') : '';
       const when = [`${set ? 'after' : 'before'} the reset`, n && 'then', form && 'in the other form'];
       const buttons = record.forms[form].skills.map(skill => buttonHtml(skill, n, lit));
-      const group = { class: 'seg', role: 'group', 'aria-label': `${name}: ${when.filter(Boolean).join(', ')}` };
+      const group = { class: 'seg', role: 'group', 'aria-label': `${placeName(i)}: ${when.filter(Boolean).join(', ')}` };
       return between + tag('span', group, buttons) + (lit ? whomHtml(lit, n) : '');
     }).join('');
   }
 
   // What stands in a champion's row, but for the speeds that work.
   function rowParts(data, team, i, lone) {
-    const own = team.champions[i], record = engine.champion(data, own.name), name = labels(data, team)[i];
+    const own = team.champions[i], record = engine.champion(data, own.name), place = placeName(i);
     const input = (what, label, rest) => tag('input', { ...control(what, { i }), 'aria-label': label, ...rest });
-    const speed = (what, label) => input(what, `${name}: ${label}`,
+    const speed = (what, label) => input(what, `${place}: ${label}`,
       { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what] });
-    const checkbox = (what, label) => input(what, `${name}: ${label}`, { type: 'checkbox', checked: own[what] });
+    const checkbox = (what, label) => input(what, `${place}: ${label}`, { type: 'checkbox', checked: own[what] });
     const parts = {
-      name: input('name', `Champion ${i + 1}`,
+      name: input('name', place,
         { type: 'text', list: 'groups', autocomplete: 'off', spellcheck: 'false', value: own.name }),
       speed: speed('speed', 'speed'),
       speed2: '',
       aura: withAura(data, team, i, 0, own.speed),
       supersonic: checkbox('supersonic', 'Supersonic'),
-      journal: tag('select', { ...control('journal', { i }), 'aria-label': `${name}: Journal of Necrotos` },
+      journal: tag('select', { ...control('journal', { i }), 'aria-label': `${place}: Journal of Necrotos` },
         data.journal.map((_, level) => option(level, level ? `level ${level}` : 'none', own.journal))),
-      gems: gemsHtml(data, own, i, name, lone),
+      gems: gemsHtml(data, own, i, lone),
       crit: checkbox('crit', '100% crit'),
-      before: picksHtml(data, team, i, 0, name),
-      after: picksHtml(data, team, i, 1, name),
+      before: picksHtml(data, team, i, 0),
+      after: picksHtml(data, team, i, 1),
     };
     if (hasTwoSpeeds(record)) {
       const says = 'Its speed in the other form, as the game lists it. It moves with the first.';
@@ -615,15 +619,16 @@ const PAGE = (function () {
 
   // ---- The document
 
-  // One box for the tooltip of whatever is under the mouse, or has the keyboard's focus.
+  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus.
   function tooltips(document, window) {
     const box = document.getElementById('tip');
-    const hide = () => { box.style.display = 'none'; };
+    let shown = null;           // what the box is for
     function show(holder) {
-      if (!holder) return hide();
-      box.textContent = holder.getAttribute('data-tip');
-      box.style.display = 'block';
+      shown = holder;
+      if (holder) box.textContent = holder.getAttribute('data-tip');
+      box.style.display = holder ? 'block' : 'none';
     }
+    const hide = () => show(null);
     // Below and to the right of what it is for, or else above or to the left.
     function place(left, right, top, bottom) {
       if (box.style.display !== 'block') return;
@@ -643,7 +648,14 @@ const PAGE = (function () {
       const { left, right, top, bottom } = holder.getBoundingClientRect();
       place(left, right, top - 6, bottom + 6);
     });
-    document.addEventListener('focusout', hide);
+    // On a tap the box is up before the focus leaves what was tapped last.
+    document.addEventListener('focusout', ({ target }) => { if (target.closest('[data-tip]') === shown) hide(); });
+    // A click can put another button in the place of the one clicked, with something else to say.
+    document.addEventListener('click', ({ target }) => {
+      const clicked = target.closest('[data-tip]');
+      if (clicked?.id) show(document.getElementById(clicked.id));
+    });
+    document.addEventListener('touchmove', hide);
     document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
   }
 

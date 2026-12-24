@@ -536,6 +536,20 @@ test('a champion picked by name: its row follows, but for the field itself', () 
   assert.equal(page.kept().champions[0].name, 'Mage');
 });
 
+test('leaving a name typed in part: what the focus or a click goes to next is not redrawn', () => {
+  const page = opened(DATA, { hash: linkTo(T) });
+  const field = page.control('name-2', { do: 'name', i: '2' }, 'Hits');
+  page.does('focusin', field);
+  page.types(field, 'mag');
+  const others = ['speed', 'supersonic', 'journal', 'gems', 'crit', 'before', 'after'].flatMap(
+    what => [`${what}-1`, `${what}-3`]);  // the two whose numbers change, "Hits 1" and "Hits 3"
+  const drawn = () => ['speed-2', ...others].map(id => [id, page.part(id).drawn]);
+  const before = drawn();
+  page.does('change', field);
+  assert.equal(page.kept().champions[2].name, 'Mage');
+  assert.deepEqual(drawn(), before);
+});
+
 test('a click on a skill or a gem, which keeps the focus', () => {
   const page = opened(DATA, { hash: linkTo(T) });
   const skill = page.control('after-1', { do: 'pick', i: '1', set: '1', n: '0', slot: 'A3' });
@@ -547,6 +561,34 @@ test('a click on a skill or a gem, which keeps the focus', () => {
   page.does('click', gem);
   assert.equal(page.kept().champions[1].gems, 1);
   assert.match(page.part('gems-1').innerHTML, /aria-checked="false".*aria-checked="true"/s);  // the second, as clicked
+});
+
+test('a tap on one thing after another shows what each says', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), box = page.part('tip');
+  const shown = () => box.style.display === 'block' ? box.textContent : null;
+  const [speed, journal] = [page.control('team', {}), page.control('team', {})];
+  const gem = page.control('gems-1', { do: 'gem', i: '1', n: '1' });
+  Object.assign(speed, { 'data-tip': 'the speed' });
+  Object.assign(journal, { 'data-tip': 'the Journal' });
+  Object.assign(gem, { 'data-tip': 'not worn' });
+  Object.assign(page.part('gem'), { 'data-tip': 'worn' });  // the gem that takes its place once it is clicked
+
+  // The mouse comes over what is tapped before the focus leaves what was tapped last.
+  function tap(control, last) {
+    page.does('mouseover', control);
+    if (last) page.does('focusout', last);
+    for (const type of ['focusin', 'click']) page.does(type, control);
+    return shown();
+  }
+  assert.deepEqual([tap(speed), tap(journal, speed), tap(gem, journal)], ['the speed', 'the Journal', 'worn']);
+  assert.equal(tap(page.control('speed-1', { do: 'speed', i: '1' }, '330'), gem), null);
+
+  tap(speed);
+  page.does('touchmove', speed);  // the page dragged from under it
+  assert.equal(shown(), null);
+  tap(speed);
+  page.does('focusout', speed);
+  assert.equal(shown(), null);
 });
 
 test('a link that cannot be read is said, until the team changes', () => {

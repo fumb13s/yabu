@@ -36,6 +36,11 @@ test('the one file is enough to draw the page', () => {
   assert.equal(page.window.location.hash, `#${PAGE.encode(PAGE.DEFAULT)}`);
 });
 
+test("its foot names what isn't counted", () => {
+  const [foot] = BUILT.match(/<footer>.*?<\/footer>/s);
+  for (const left of [/masteries/i, /Battle Skills/, /other gear/, /other blessings/]) assert.match(foot, left);
+});
+
 test('nothing in it loads from anywhere, or sends anything', () => {
   const team = PAGE.DEFAULT, judged = YABU.judge(GAME, team);
   const drawn = [PAGE.fightHtml(GAME, team), PAGE.teamHtml(GAME, team), PAGE.verdictHtml(GAME, team, judged),

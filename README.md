@@ -40,7 +40,7 @@ champion, it goes first. If two champions tie, the team works only if it does wh
 **It names what it can't count.** Some skills and passives turn on chance, or on what happens in the fight. Those that could
 change the turns stand under the verdict, after "Not counted, may change the turns". They can help the plan or spoil it.
 
-**It leaves these out without a word**, so think of them yourself:
+**It leaves these out**, so think of them yourself:
 
 - Other gear, masteries, Battle Skills and other blessings. What they add to the speed the game lists is counted, as part of
   that speed. Anything else they do to speeds, Turn Meters or cooldowns isn't.
