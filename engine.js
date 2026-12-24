@@ -17,6 +17,18 @@ const YABU = (function () {
 
   const isMorph = skill => skill.does.some(e => e.do === 'morph');
 
+  // What a skill does for each critical hit comes only where its user has 100% crit.
+  const comes = (effect, own) => !effect.crits || own.crit;
+
+  // The places in a team of `size` that champion i's skill can be used on, or null where it isn't used on one ally.
+  function allies(skill, i, size) {
+    if (skill.aim !== 'ally' && skill.aim !== 'other ally') return null;
+    return [...Array(size).keys()].filter(place => place !== i || skill.aim === 'ally');
+  }
+
+  // What the game lists for the other form of a champion with this listed speed.
+  const otherSpeed = ({ forms: [first, second] }, speed) => speed + second.speed - first.speed;
+
   // Whether an aura or a boost reaches a champion: some are for one affinity or faction alone.
   const isFor = (gift, record) =>
     (!gift.affinity || gift.affinity === record.affinity) && (!gift.faction || gift.faction === record.faction);
@@ -50,7 +62,7 @@ const YABU = (function () {
       const record = champion(data, own.name);
       const [first, second] = record.forms;
       const listed = [own.speed];
-      if (second) listed.push(own.speed2 ?? own.speed + second.speed - first.speed);
+      if (second) listed.push(own.speed2 ?? otherSpeed(record, own.speed));
       const picks = own.skills.flat();
       const forms = plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : [first];
       return {
@@ -142,7 +154,7 @@ const YABU = (function () {
       const pick = planned && !waits ? c.picks[c.used++] : { skill: 'A1' };
       const skill = skillOf(c.record.forms[form], pick.skill);
       cooldowns[skill.slot] = skill.cooldown;
-      if (skill.unsure || (!c.own.crit && skill.does.some(e => e.crits))) note(c.who, skill.name, skill.text);
+      if (skill.unsure || !skill.does.every(e => comes(e, c.own))) note(c.who, skill.name, skill.text);
 
       const reach = to => ({
         all: () => side,
@@ -169,7 +181,7 @@ const YABU = (function () {
       };
       const before = hits;
       for (const e of skill.does) {
-        if (e.crits && !c.own.crit) continue;
+        if (!comes(e, c.own)) continue;
         for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e);
       }
 
@@ -354,15 +366,17 @@ const YABU = (function () {
     for (const { pick, form, skill } of plan(record, picks)) {
       const where = record.forms.length > 1 ? ` in its ${form ? 'other' : 'base'} form` : '';
       if (!skill) return `it has no skill ${quoted(pick.skill)}${where}`;
-      const another = skill.aim === 'other ally';
-      if (!another && skill.aim !== 'ally') continue;
-      if (!isWhole(pick.on, 0, last) || (another && pick.on === i)) {
-        return `its ${skill.slot} needs ${another ? 'another' : 'an'} ally to be used on`;
+      const reached = allies(skill, i, last + 1);
+      if (reached && !reached.includes(pick.on)) {
+        return `its ${skill.slot} needs ${skill.aim === 'ally' ? 'an' : 'another'} ally to be used on`;
       }
     }
     return null;
   }
 
-  return { fight, judge, worksAt, fixedAt, problem, champion, speed };
+  return {
+    fight, judge, worksAt, fixedAt, problem, champion, speed,
+    plan, skillOf, isMorph, comes, allies, otherSpeed, HITS, MOST_SPEED,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = YABU;

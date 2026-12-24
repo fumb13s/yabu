@@ -1,0 +1,139 @@
+:root {
+  color-scheme: light dark;
+  --bg-primary: #f5f5f7;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #e5e5e7;
+  --border: #d1d1d6;
+  --text-primary: #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary: #aeaeb2;
+  --accent: #0071e3;
+  --success: #34c759;
+  --warning: #ff9f0a;
+  --error: #ff3b30;
+  --selected-bg: #e8f4fd;
+  --selected-border: #0071e3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #1d1d1f;
+    --bg-secondary: #2d2d2f;
+    --bg-tertiary: #3d3d3f;
+    --border: #424245;
+    --text-primary: #f5f5f7;
+    --text-tertiary: #636366;
+    --accent: #0a84ff;
+    --selected-bg: rgba(10, 132, 255, 0.15);
+    --selected-border: #0a84ff;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2rem;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: var(--bg-primary); color: var(--text-primary);
+}
+h1 { font-size: 1.5em; margin: .83em 0; }
+main {
+  --icon: 22px;
+  --hang: 3px;                  /* how far a turn count hangs under its icon */
+  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px;
+  padding: 1.1rem; font-size: .85rem;
+}
+footer { color: var(--text-secondary); font-size: .8rem; margin-top: 1rem; }
+
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td {
+  border: 1px solid var(--border); padding: .24rem .55rem;
+  text-align: right; white-space: nowrap; font-weight: 400;
+}
+th { background: var(--bg-tertiary); }
+th b { font-weight: 600; }
+.l { text-align: left; }
+.c { text-align: center; }
+.dim { color: var(--text-secondary); }
+.fix { color: var(--warning); font-weight: 600; }
+.note { color: var(--text-secondary); }
+tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
+
+[data-tip] { cursor: help; }
+th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
+#tip {
+  position: fixed; z-index: 1; display: none; max-width: min(330px, calc(100vw - 16px));
+  padding: 8px 10px; border: 1px solid #3a4050; border-radius: 8px;
+  background: #0d0f14; color: #e8e8ea; box-shadow: 0 6px 24px #0008;
+  font: 12px/1.4 system-ui, sans-serif; white-space: pre-line; pointer-events: none;
+}
+
+.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin-bottom: .8rem; }
+input, select {
+  font: inherit; color: var(--text-primary); background: var(--bg-primary);
+  border: 1px solid var(--border); border-radius: 5px; padding: .12rem .3rem;
+}
+input[type=text] { width: 12.5rem; }
+input[type=number] { width: 4.3rem; text-align: right; }
+input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--accent); }
+input[aria-invalid=true] { border-color: var(--error); outline: 2px solid var(--error); outline-offset: -1px; }
+.level { display: block; line-height: calc(1.5em + .24rem + 2px); }  /* as tall as a field, to be level with it */
+.second { display: block; margin-top: .2rem; }
+.works-at { min-width: 6.6rem; }  /* room for "fixed at 314", so that nothing moves while a speed is typed */
+
+.gem { border: 0; background: none; padding: 0 2px; cursor: pointer; vertical-align: middle; line-height: 0; }
+.gem img { width: 28px; height: 28px; filter: grayscale(1); opacity: .38; transition: filter .12s, opacity .12s; }
+.gem[aria-checked=true] img { filter: none; opacity: 1; }
+.gem[aria-disabled=true] { cursor: not-allowed; }
+.gem[aria-disabled=true] img { opacity: .12; }
+
+.seg {
+  display: inline-flex; overflow: hidden; vertical-align: middle;
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.seg button {
+  font: inherit; border: 0; border-left: 1px solid var(--border); padding: .12rem .5rem; cursor: pointer;
+  background: var(--bg-primary); color: var(--text-secondary);
+}
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+.seg button[aria-disabled=true] { cursor: not-allowed; opacity: .4; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.seg button.on:focus-visible { outline-color: #fff; }
+.seg + select, .then { vertical-align: middle; }
+.then { color: var(--text-secondary); margin: 0 .35rem; }
+.then:first-child { margin-left: 0; }
+
+#verdict { margin: 1rem 0 .7rem; }
+.verdict { font-size: 1.1rem; font-weight: 600; margin-bottom: .1rem; }
+.works { color: var(--success); }
+.fails { color: var(--error); }
+
+.goes { font-weight: 700; }
+tbody tr td.goes { background: var(--selected-bg); box-shadow: inset 0 0 0 1px var(--selected-border); }
+td.boss, th.boss { color: var(--error); }
+tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent); color: var(--error); font-weight: 600; }
+.off { color: var(--error); font-weight: 600; }
+
+/* A tick's cell: a box as tall as the icon, with the turn count hanging under it, so that the space below starts at the
+   count. The icon is at its left, the number at its right, level with the icon's middle. */
+#ticks td { padding: 4px .55rem; }
+.cell {
+  display: flex; align-items: center; gap: .6rem;
+  height: var(--icon); margin-bottom: var(--hang); line-height: 1;
+}
+.cell.apart { justify-content: space-between; }
+.cell.r { justify-content: flex-end; }
+.cell.l { justify-content: flex-start; }
+.haste { position: relative; display: block; flex: none; width: var(--icon); height: var(--icon); }
+.haste img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.haste b {
+  position: absolute; right: -3px; bottom: calc(-1 * var(--hang)); padding: 0 2px; border-radius: 3px;
+  background: #000d; color: #fff; font-size: 11px; line-height: 12px;
+}
+.key { display: flex; align-items: center; gap: .6rem; margin-top: .7rem; }
+
+@media (max-width: 600px) {
+  body { padding: .8rem; }
+  main { padding: .8rem; }
+  input[type=text] { width: 10rem; }
+}

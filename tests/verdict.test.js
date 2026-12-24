@@ -1,21 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
-const { DATA, near, picks, own, team, dataWith } = require('./helpers.js');
+const { DATA, near, picks, own, team, T, having, at, dataWith } = require('./helpers.js');
 
-// 18 hits land, the last one 5.5 ahead of the boss.
-const T = {
-  boss: 'Brutal', leader: 0, presence: 6,
-  champions: [
-    own('Fast', 333, picks(['A3', 'A2'], ['A3', 'A2']), { supersonic: true, journal: 5, gems: 1 }),
-    ...[330, 327, 324].map(speed => own('Hits', speed, picks(['A3'], ['A3']))),
-    own('Second', 304, picks(['A3']), { supersonic: true, journal: 4, gems: 1 }),
-    own('Clock', 289, picks(['A3']), { supersonic: true, journal: 4, gems: 1 }),
-  ],
-};
-const having = (n, change, of = T) =>
-  ({ ...of, champions: of.champions.map((c, i) => i === n ? { ...c, ...change } : c) });
-const at = (n, speed) => having(n, { speed });
 const everyone = of => of.champions.map((_, i) => i);
 
 // The made-up data with a Hitter whose A2 lands all 18 hits at once.

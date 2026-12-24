@@ -1,0 +1,744 @@
+// The page: a team and its verdict as HTML, what each control does to the team, and the team in a link. All of it is
+// pure but `start`, which wires it to a document.
+const PAGE = (function () {
+  const engine = typeof module === 'undefined' ? YABU : require('./engine.js');
+  const LINK = '1';             // what the text of a team's link starts with
+  const STORED_AS = 'yabu';
+  const TYPED = ['name', 'speed', 'speed2'];  // the fields a user types in, each named as what it holds
+  const GROUPS = [
+    { key: 'fills', label: 'fills Turn Meters' },
+    { key: 'hits', label: 'HP% hits' },
+    { key: 'cooldowns', label: 'cuts cooldowns' },
+  ];
+
+  // ---- Words
+
+  const hundredths = part => +(100 * part).toFixed(2);
+  const percent = part => `${hundredths(part)}%`;
+  const counted = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;
+
+  // The champions' short names, numbered where two would read the same.
+  function labels(data, team) {
+    const names = team.champions.map(own => engine.champion(data, own.name).short);
+    const nth = (name, i) => names.slice(0, i + 1).filter(other => other === name).length;
+    return names.map((name, i) => names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} ${nth(name, i)}`);
+  }
+
+  // A name without what is hard to type: accents, curly quotes.
+  const plainly = name => name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[‘’]/g, "'");
+  const loosely = name => plainly(name).replace(/\s+/g, ' ').trim().toLowerCase();
+  const namedLike = (data, typed) => data.champions.filter(c => loosely(c.name).includes(loosely(typed)));
+
+  // The champion a typed text names in full, or else the only one with it in its name.
+  function named(data, typed) {
+    const like = namedLike(data, typed);
+    return like.find(c => loosely(c.name) === loosely(typed)) ?? (like.length === 1 ? like[0] : undefined);
+  }
+
+  // ---- Picks. In here each comes with its skill, and the form its user is in by then, as from `engine.plan`.
+
+  const givesExtraTurn = skill => skill.does.some(e => e.do === 'extra' || e.do === 'morph');
+
+  // Those before the reset, and those after it.
+  function plannedSets(record, own) {
+    const plan = engine.plan(record, own.skills.flat()), before = own.skills[0].length;
+    return [plan.slice(0, before), plan.slice(before)];
+  }
+
+  const formAfter = (planned, form = 0) => (form + planned.filter(p => engine.isMorph(p.skill)).length) % 2;
+
+  // A skill picked, on the first ally it can go to where it is for one. Null where there is nobody, or no such skill.
+  function choose(record, form, slot, i, size) {
+    const skill = engine.skillOf(record.forms[form], slot);
+    if (!skill) return null;
+    const reached = engine.allies(skill, i, size);
+    if (reached?.length === 0) return null;
+    return { form, skill, pick: reached ? { skill: slot, on: reached[0] } : { skill: slot } };
+  }
+
+  // A click on a skill's button, the n-th pick of a set: clears the lit one and what follows it, or picks it, with a
+  // next pick where it gives an Extra Turn.
+  function pick(data, own, set, n, slot, i = 0, size = 1) {
+    const record = engine.champion(data, own.name), sets = plannedSets(record, own);
+    const start = set ? formAfter(sets[0]) : 0;
+    const now = sets[set].slice(0, n), next = sets[set].slice(n + 1);
+    if (sets[set][n]?.pick.skill !== slot) {
+      const chosen = choose(record, formAfter(now, start), slot, i, size);
+      if (!chosen) return own;
+      now.push(chosen);
+      if (givesExtraTurn(chosen.skill)) {
+        const form = formAfter(now, start);
+        now.push(...(next[0]?.form === form ? next : [choose(record, form, 'A1', i, size)]));
+      }
+    }
+    sets[set] = now;
+    // What was picked for one form isn't what the other has in that slot.
+    if (sets[1].length && sets[1][0].form !== formAfter(sets[0])) sets[1] = [];
+    return { ...own, skills: sets.map(planned => planned.map(p => p.pick)) };
+  }
+
+  // ---- A team, and what changes it
+
+  const NO_GEAR = { supersonic: false, journal: 0, gems: 0 };
+
+  const within = speed => Math.min(Math.max(speed, 1), engine.MOST_SPEED);
+
+  const hasTwoSpeeds = ({ forms: [first, second] }) => second !== undefined && second.speed !== first.speed;
+
+  // A champion as it joins a team, at place i of `size`: no gear, and its last skill that surely fills the team, cuts
+  // cooldowns or has HP% hits.
+  function fresh(data, name, speed, i = 0, size = 1) {
+    const record = engine.champion(data, name), crit = record.groups.includes('hits');
+    const helps = e => engine.comes(e, { crit }) &&
+      (e.do === 'hits' || e.do === 'cut' || (e.do === 'fill' && (e.to === 'all' || e.to === 'others')));
+    const best = record.forms[0].skills.findLast(skill => skill.does.some(helps));
+    const own = { name, speed, ...NO_GEAR, crit, skills: [[], []] };
+    if (hasTwoSpeeds(record)) own.speed2 = within(engine.otherSpeed(record, speed));
+    return best ? [0, 1].reduce((picked, set) => pick(data, picked, set, 0, best.slot, i, size), own) : own;
+  }
+
+  // One without an aura doesn't lead.
+  function led(data, team) {
+    if (team.leader === null || engine.champion(data, team.champions[team.leader].name).aura) return team;
+    return { ...team, leader: null };
+  }
+
+  const having = (team, i, change) =>
+    ({ ...team, champions: team.champions.with(i, { ...team.champions[i], ...change }) });
+
+  function swap(data, team, i, name) {
+    const { name: old, speed } = team.champions[i];
+    if (name === old) return team;
+    const champions = team.champions.with(i, fresh(data, name, speed, i, team.champions.length));
+    return led(data, { ...team, champions });
+  }
+
+  function speedTyped(value) {
+    const speed = Number(value);
+    return Number.isInteger(speed) && speed >= 1 && speed <= engine.MOST_SPEED ? speed : null;
+  }
+
+  const CHANGES = {
+    boss: (data, team, at, value) => ({ ...team, boss: value }),
+    leader: (data, team, at, value) => ({ ...team, leader: value === '' ? null : Number(value) }),
+    presence: (data, team, at, value) => ({ ...team, presence: Number(value) }),
+    name: (data, team, { i }, value) => engine.champion(data, value) ? swap(data, team, i, value) : null,
+    speed: (data, team, { i }, value) => {
+      const speed = speedTyped(value), { speed: old, speed2 } = team.champions[i];
+      if (speed === null) return null;
+      return having(team, i, speed2 === undefined ? { speed } : { speed, speed2: within(speed2 + speed - old) });
+    },
+    speed2: (data, team, { i }, value) => {
+      const speed2 = speedTyped(value);
+      return speed2 === null ? null : having(team, i, { speed2 });
+    },
+    supersonic: (data, team, { i }, value) => having(team, i, { supersonic: value }),
+    crit: (data, team, { i }, value) => having(team, i, { crit: value }),
+    journal: (data, team, { i }, value) => {
+      const journal = Number(value), { gems } = team.champions[i];
+      return having(team, i, { journal, gems: journal ? Math.min(gems, 1) : gems });
+    },
+    pick: (data, team, { i, set, n, slot }) =>
+      having(team, i, pick(data, team.champions[i], set, n, slot, i, team.champions.length)),
+    on: (data, team, { i, set, n }, value) => {
+      const { skills } = team.champions[i], moved = { ...skills[set][n], on: Number(value) };
+      return having(team, i, { skills: skills.with(set, skills[set].with(n, moved)) });
+    },
+  };
+
+  // The team after a control, given by its `data-` attributes, is set to a value. Null for a value that can't count.
+  function change(data, team, { do: what, i, set, n, slot }, value) {
+    return CHANGES[what](data, team, { i: Number(i), set: Number(set), n: Number(n), slot }, value);
+  }
+
+  // Which of a champion's two gems are lit. A team holds only how many, so where it is one, `lone` says which.
+  function litGems({ gems, journal }, lone = 0) {
+    const one = journal ? 0 : lone;
+    return [0, 1].map(n => gems === 2 || (gems === 1 && n === one));
+  }
+
+  function gemClick(own, n, lone) {
+    const lit = litGems(own, lone);
+    if (n === 0 || !own.journal) lit[n] = !lit[n];
+    return { gems: lit.filter(Boolean).length, lone: lit[1] && !lit[0] ? 1 : 0 };
+  }
+
+  // ---- Links
+
+  function encode(team) {
+    const bytes = new TextEncoder().encode(JSON.stringify(team));
+    const base64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+    return LINK + base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // A team from its JSON, with nothing in it but what a team has. Null for anything else.
+  function read(data, json) {
+    let team;
+    try {
+      team = JSON.parse(json);
+    } catch {
+      return null;
+    }
+    if (engine.problem(data, team)) return null;
+    const { boss, leader, presence } = team, size = team.champions.length;
+    const champions = team.champions.map((own, i) => {
+      const { speed, supersonic, journal, gems, crit } = own, record = engine.champion(data, own.name);
+      const needed = ({ pick: { on }, skill }) =>
+        engine.allies(skill, i, size) ? { skill: skill.slot, on } : { skill: skill.slot };
+      const skills = plannedSets(record, own).map(planned => planned.map(needed));
+      const kept = { name: record.name, speed, supersonic, journal, gems, crit, skills };
+      if (hasTwoSpeeds(record)) kept.speed2 = own.speed2 ?? within(engine.otherSpeed(record, speed));
+      return kept;
+    });
+    return led(data, { boss, leader, presence, champions });
+  }
+
+  function decode(data, text) {
+    if (!text.startsWith(LINK)) return null;
+    try {
+      const bytes = atob(text.slice(LINK.length).replace(/-/g, '+').replace(/_/g, '/'));
+      return read(data, new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes, c => c.charCodeAt(0))));
+    } catch {
+      return null;
+    }
+  }
+
+  const UNREAD = "The link couldn't be read. It may have been cut short. The team below isn't the one it was for.";
+
+  // The team to open with: the link's, else the one stored, else the fallback.
+  function open(data, hash, stored, fallback) {
+    const link = hash.replace(/^#/, ''), linked = decode(data, link);
+    if (linked) return { team: linked, note: null };
+    return { team: (stored && read(data, stored)) || fallback, note: link ? UNREAD : null };
+  }
+
+  const both = slot => [[{ skill: slot }], [{ skill: slot }]];
+  const once = slot => [[{ skill: slot }], []];
+  const starter = (name, speed, journal, crit, skills) => ({ name, speed, ...NO_GEAR, journal, crit, skills });
+  const DEFAULT = {
+    boss: 'Brutal', leader: null, presence: 0,
+    champions: [
+      starter('Lyssandra', 478, 5, false, both('A3')),
+      starter('Gnut', 356, 0, true, both('A3')),
+      starter('Gnut', 353, 0, true, both('A3')),
+      starter('Marius the Gallant', 350, 0, true, both('A2')),
+      starter('Arbiter', 345, 4, false, once('A3')),
+      starter('Prince Kymar', 340, 4, false, once('A3')),
+    ],
+  };
+
+  // ---- A skill in words
+
+  const buttonName = skill => engine.isMorph(skill) ? 'Morph' : skill.slot;
+
+  // A line each: its name, its Turn Meter fill, its MAX HP damage, then what else moves the turns.
+  function skillTip(skill) {
+    const whom = to => ({
+      all: 'everyone', others: 'everyone else', self: 'itself',
+      target: skill.aim === 'ally' ? 'an ally' : 'another ally',
+    })[to];
+    function perCrit({ crits }) {
+      if (!crits) return '';
+      return crits === 1 ? ' on a critical hit' : ` for each of ${crits} critical hits`;
+    }
+    const said = {
+      fill: e => `${percent(e.part)} to ${whom(e.to)}${perCrit(e)}`,
+      haste: e => `${e.percent}% Increase SPD to ${whom(e.to)} for ${counted(e.turns, 'turn')}${perCrit(e)}`,
+      cut: e => e.turns === null ? `resets ${whom(e.to)}'s cooldowns`
+        : `cuts ${whom(e.to)}'s cooldowns by ${counted(e.turns, 'turn')}`,
+      extra: () => 'an Extra Turn',
+      morph: () => 'the other form, with an Extra Turn',
+    };
+    const words = (...kinds) => skill.does.filter(e => kinds.includes(e.do)).map(e => said[e.do](e)).join(', ');
+
+    const hits = new Map();     // how many, by the part of MAX HP they deal
+    for (const e of skill.does) if (e.do === 'hits') hits.set(e.part, (hits.get(e.part) ?? 0) + e.count);
+    const damage = [...hits].map(([part, n]) => `${percent(part)} of the target's MAX HP per hit, ${counted(n, 'hit')}`);
+    const also = words('haste', 'cut', 'extra', 'morph');
+    return [
+      skill.name,
+      `Turn Meter fill: ${words('fill') || 'none'}`,
+      `MAX HP damage: ${damage.join(', ') || 'none'}`,
+      ...(also ? [`Also: ${also}`] : []),
+      ...(skill.unsure ? [`Does something that isn't counted: ${skill.text}`] : []),
+    ].join('\n');
+  }
+
+  // ---- HTML
+
+  const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = text => String(text).replace(/[&<>"']/g, c => ESCAPES[c]);
+
+  const WITHOUT_END = ['img', 'input'];
+
+  // An element, its attributes escaped. One that is `true` is only named; one that is false or missing is left out.
+  function tag(name, attributes, ...html) {
+    const given = Object.entries(attributes).filter(([, value]) => value !== false && value !== undefined)
+      .map(([key, value]) => value === true ? ` ${key}` : ` ${key}="${esc(value)}"`);
+    return `<${name}${given.join('')}>${WITHOUT_END.includes(name) ? '' : `${html.flat().join('')}</${name}>`}`;
+  }
+
+  const option = (value, text, chosen) => tag('option', { value, selected: value === chosen }, esc(text));
+
+  // The attributes that tell `change` which control it is.
+  const control = (what, at = {}) =>
+    ({ 'data-do': what, ...Object.fromEntries(Object.entries(at).map(([key, value]) => [`data-${key}`, value])) });
+
+  const headCell = (kind, says, html) => tag('th', { class: kind, tabindex: 0, 'data-tip': says }, tag('span', {}, html));
+
+  // The affinity or the faction an aura is for alone, if it is.
+  const auraFor = ({ affinity, faction }) => affinity ?? faction?.replace(/([a-z])([A-Z])/g, '$1 $2');
+
+  function auraName(aura) {
+    const kind = auraFor(aura);
+    return (aura.flat ? `+${aura.flat}` : percent(aura.part)) + (kind ? ` (${kind})` : '');
+  }
+
+  // What the leader's aura gives, made stronger by Intimidating Presence.
+  function auraSum(data, team) {
+    if (team.leader === null) return '';
+    const { aura, forms: [{ speed }] } = engine.champion(data, team.champions[team.leader].name);
+    const gain = engine.speed(data, team, team.leader, 0, 0), kind = auraFor(aura);
+    const each = `each ${kind ? `${kind} ` : ''}champion`;
+    return aura.flat ? `= ${+gain.toFixed(2)} speed for ${each}` : `= ${percent(gain / speed)} of ${each}'s base speed`;
+  }
+
+  // What a change can redraw comes in parts, each by the id of the element that holds it. These are the fight's.
+  function fightParts(data, team) {
+    const names = labels(data, team);
+    const leaders = team.champions.flatMap((own, i) => {
+      const { aura } = engine.champion(data, own.name);
+      return aura ? [option(i, `${names[i]} ${auraName(aura)}`, team.leader)] : [];
+    });
+    const bosses = Object.keys(data.bosses).map(boss => option(boss, boss, team.boss));
+    const stars = data.presence.map((_, n) => option(n, n ? `${n}★` : 'none', team.presence));
+    return {
+      boss: tag('select', control('boss'), bosses),
+      'boss-speed': `${data.bosses[team.boss]} speed`,
+      leader: tag('select', control('leader'), leaders, option('', 'none', team.leader ?? '')),
+      presence: tag('select', control('presence'), stars),
+      'aura-sum': esc(auraSum(data, team)),
+    };
+  }
+
+  function fightHtml(data, team) {
+    const parts = fightParts(data, team);
+    const part = (id, kind) => tag('span', { class: kind, id }, parts[id]);
+    const label = (name, id, says) =>
+      tag('label', { 'data-tip': says }, tag('span', { class: 'what' }, name), ' ', part(id));
+    return [
+      tag('div', {}, label('Boss', 'boss', "The boss's speed is fixed by the difficulty. Nothing slows it."), ' ',
+        part('boss-speed', 'dim')),
+      label('Aura', 'leader',
+        "The team leader's speed aura. It adds its percent of each champion's base speed, not of the speed listed."),
+      label('Intimidating Presence', 'presence',
+        'The blessing, on any champion of the team, at its number of stars. It makes the aura stronger: ' +
+        `at ${data.presence.length - 1} stars, by ${percent(data.presence.at(-1))}.`),
+      part('aura-sum', 'dim'),
+    ].join('');
+  }
+
+  // The columns of the team's table: its head and what that explains, and the parts in each of its cells.
+  const COLUMNS = [
+    { head: 'Champion', parts: ['name'], kind: 'l', says: () =>
+      "Click for a list of champions who fill the team's Turn Meters, have HP% hits or cut cooldowns, or type any " +
+      "other name. Each is taken as fully ascended, with all its skill books. The order in the team doesn't matter." },
+    { head: 'Speed', parts: ['speed', 'speed2'], says: () =>
+      'Total SPD as the game lists it for the champion, without any aura. The game lists speeds without their ' +
+      'fraction, so with the first or the last speed that works, the plan can go either way.' },
+    { head: 'with aura', parts: ['aura'], says: () =>
+      "Speed in the fight: the speed listed plus the leader's aura." },
+    { head: 'works at', parts: ['works'], kind: 'works-at', says: () =>
+      `The speeds, as listed, that still land all ${engine.HITS} HP% hits before the boss while everyone else stays ` +
+      "the same. When they don't land: the nearest speed that fixes it by itself, if there is one." },
+    { head: 'Supersonic', parts: ['supersonic'], kind: 'c', says: data =>
+      `All 9 pieces of the set. Turn Meter fills this champion gives are ${percent(data.supersonic)} stronger.` },
+    { head: 'Journal', parts: ['journal'], kind: 'c', says: data => {
+      const levels = data.journal.slice(1).map(hundredths);
+      return 'The relic Journal of Necrotos. Turn Meter fills this champion gives its allies are stronger by ' +
+        `${levels.slice(0, -1).join(', ')} or ${levels.at(-1)}%, at levels 1 to ${levels.length}.`;
+    } },
+    { head: 'Invigorated', parts: ['gems'], kind: 'c', says: data =>
+      'The Invigorated gemstone: click one to light it. Each one lit makes the Turn Meter fills this champion ' +
+      `receives ${percent(data.invigorated)} stronger. The Journal has room for one.` },
+    { head: '100% crit', parts: ['crit'], kind: 'c', says: () =>
+      'Every hit of this champion is critical, so what its skills do for each critical hit on a single enemy is ' +
+      'counted. Unchecked, it is only named below as not counted.' },
+    { head: 'Before the reset', parts: ['before'], kind: 'l', says: () =>
+      'The first skill this champion uses. A skill that gives an Extra Turn asks for a second one. Click the lit ' +
+      'skill again for none.' },
+    { head: 'After the reset', parts: ['after'], kind: 'l', says: () =>
+      'The next skill this champion uses. While it is still on cooldown, the champion uses A1 and keeps it for the ' +
+      'turn it is ready. Nothing lit: A1.' },
+  ];
+
+  function gemsHtml(data, own, i, name, lone) {
+    return litGems(own, lone).map((lit, n) => {
+      const blocked = n === 1 && own.journal > 0;
+      return tag('button', {
+        type: 'button', class: 'gem', id: `gem-${i}-${n}`, ...control('gem', { i, n }),
+        role: 'checkbox', 'aria-checked': `${lit}`, 'aria-disabled': blocked && 'true',
+        'aria-label': `${name}: Invigorated ${n + 1}`,
+        'data-tip': blocked ? 'The Journal of Necrotos has room for one Invigorated.'
+          : `Invigorated: ${lit ? 'worn' : 'not worn'}`,
+      }, tag('img', { src: data.images.invigorated, alt: '' }));
+    }).join('');
+  }
+
+  // Why a next pick stands after another, or the first is of the other form.
+  function thenTip(last) {
+    if (!last) return 'The skills of the form it is in after the reset.';
+    if (!givesExtraTurn(last)) return 'On its next turn.';
+    return `On the Extra Turn, which comes at once${engine.isMorph(last) ? ', in the other form' : ''}. ` +
+      'Nothing lit: the next skill picked, or else A1.';
+  }
+
+  // The buttons of a set of picks: a group for each pick, and one for a next pick where there can be one.
+  function picksHtml(data, team, i, set, name) {
+    const record = engine.champion(data, team.champions[i].name), size = team.champions.length;
+    const sets = plannedSets(record, team.champions[i]), planned = sets[set], start = set ? formAfter(sets[0]) : 0;
+
+    function buttonHtml(skill, n, lit) {
+      const { slot } = skill, on = lit?.skill === skill, nobody = engine.allies(skill, i, size)?.length === 0;
+      return tag('button', {
+        type: 'button', class: on && 'on', id: `pick-${i}-${set}-${n}-${slot}`, ...control('pick', { i, set, n, slot }),
+        'aria-pressed': `${on}`, 'aria-disabled': nobody && 'true',
+        'data-tip': skillTip(skill) + (nobody ? '\nThere is nobody else in the team to use it on.' : ''),
+      }, esc(buttonName(skill)));
+    }
+    function whomHtml({ skill, pick: { on } }, n) {
+      const reached = engine.allies(skill, i, size), names = labels(data, team);
+      return reached ? ' ' + tag('select', {
+        ...control('on', { i, set, n }), 'aria-label': `${name}: whom ${buttonName(skill)} is used on`,
+        'data-tip': 'Whom the skill is used on.',
+      }, reached.map(place => option(place, names[place], on))) : '';
+    }
+
+    const asksMore = !planned.length || givesExtraTurn(planned.at(-1).skill);
+    return (asksMore ? [...planned, null] : planned).map((lit, n) => {
+      const form = formAfter(planned.slice(0, n), start), last = planned[n - 1]?.skill;
+      const between = last || form
+        ? tag('span', { class: 'then', 'data-tip': thenTip(last) }, last ? 'then' : 'other form') : '';
+      const when = [`${set ? 'after' : 'before'} the reset`, n && 'then', form && 'in the other form'];
+      const buttons = record.forms[form].skills.map(skill => buttonHtml(skill, n, lit));
+      const group = { class: 'seg', role: 'group', 'aria-label': `${name}: ${when.filter(Boolean).join(', ')}` };
+      return between + tag('span', group, buttons) + (lit ? whomHtml(lit, n) : '');
+    }).join('');
+  }
+
+  // What stands in a champion's row, but for the speeds that work.
+  function rowParts(data, team, i, lone) {
+    const own = team.champions[i], record = engine.champion(data, own.name), name = labels(data, team)[i];
+    const input = (what, label, rest) => tag('input', { ...control(what, { i }), 'aria-label': label, ...rest });
+    const speed = (what, label) => input(what, `${name}: ${label}`,
+      { type: 'number', min: 1, max: engine.MOST_SPEED, step: 1, value: own[what] });
+    const checkbox = (what, label) => input(what, `${name}: ${label}`, { type: 'checkbox', checked: own[what] });
+    const parts = {
+      name: input('name', `Champion ${i + 1}`,
+        { type: 'text', list: 'groups', autocomplete: 'off', spellcheck: 'false', value: own.name }),
+      speed: speed('speed', 'speed'),
+      speed2: '',
+      aura: engine.speed(data, team, i, 0, own.speed).toFixed(1),
+      supersonic: checkbox('supersonic', 'Supersonic'),
+      journal: tag('select', { ...control('journal', { i }), 'aria-label': `${name}: Journal of Necrotos` },
+        data.journal.map((_, level) => option(level, level ? `level ${level}` : 'none', own.journal))),
+      gems: gemsHtml(data, own, i, name, lone),
+      crit: checkbox('crit', '100% crit'),
+      before: picksHtml(data, team, i, 0, name),
+      after: picksHtml(data, team, i, 1, name),
+    };
+    if (hasTwoSpeeds(record)) {
+      const says = 'Its speed in the other form, as the game lists it. It moves with the first.';
+      parts.speed2 = tag('span', { class: 'second' }, tag('span', { class: 'dim', 'data-tip': says }, 'Morph'), ' ',
+        speed('speed2', 'speed in the other form'));
+      parts.aura = tag('span', { class: 'level' }, parts.aura) +
+        tag('span', { class: 'level second' }, engine.speed(data, team, i, 1, own.speed2).toFixed(1));
+    }
+    parts.aura = tag('span', { class: 'dim' }, parts.aura);
+    return parts;
+  }
+
+  function teamHtml(data, team) {
+    const rows = team.champions.map((_, i) => {
+      const drawn = rowParts(data, team, i);
+      return tag('tr', {}, COLUMNS.map(({ kind, parts }) =>
+        tag('td', { class: kind }, parts.map(what => tag('span', { id: `${what}-${i}` }, drawn[what])))));
+    });
+    const head = COLUMNS.map(({ kind, head, says }) => headCell(kind, says(data), head));
+    return tag('thead', {}, tag('tr', {}, head)) + tag('tbody', {}, rows);
+  }
+
+  // For each champion, the speeds that work, or in a failing team the nearest that mends it.
+  const speedsOf = (data, team, { works }) =>
+    team.champions.map((_, i) => works ? engine.worksAt(data, team, i) : engine.fixedAt(data, team, i));
+
+  function worksHtml(works, speeds) {
+    if (!works) return speeds === null ? '' : tag('span', { class: 'fix' }, `fixed at ${speeds}`);
+    const [least, most] = speeds;
+    return tag('span', { class: 'dim' }, most === null ? `${least}+` : least === most ? least : `${least}–${most}`);
+  }
+
+  function verdictHtml(data, team, judged, speeds = speedsOf(data, team, judged)) {
+    const { works, hits, ahead, short, uncounted } = judged, names = labels(data, team);
+    const missed = short.map(({ who, landed, planned }) => `${names[who]} lands ${landed} of ${planned}`);
+    const lines = [tag('div', { class: `verdict ${works ? 'works' : 'fails'}` }, esc(works
+      ? `Works: all ${engine.HITS} HP% hits land before the boss moves, the last one ` +
+        `${ahead < 0.05 ? 'less than 0.1' : ahead.toFixed(1)} ahead of it`
+      : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves` +
+        (missed.length ? ` (${missed.join(', ')})` : ': the skills picked have no more')))];
+
+    if (uncounted.length) {
+      const left = uncounted.map(({ who, source, text }) =>
+        tag('span', { class: 'what', tabindex: 0, 'data-tip': text }, esc(`${names[who]}'s ${source}`)));
+      lines.push(tag('div', { class: 'note' }, 'Not counted, may change the turns: ', left.join(', ')));
+    }
+    const atEdge = ([least, most], { speed }) => (speed === least && least > 1) || speed === most;
+    const edge = works ? names.filter((_, i) => atEdge(speeds[i], team.champions[i])) : [];
+    if (edge.length) {
+      lines.push(tag('div', { class: 'note' }, `At the edge of what works: ${esc(edge.join(', '))}. ` +
+        'The game lists speeds without their fraction, so this can go either way.'));
+    }
+    return lines.join('');
+  }
+
+  // The icon of an Increase SPD with its turns left, or the room for one.
+  function hasteHtml(data, held) {
+    if (!held) return tag('span', { class: 'haste' });
+    const says = `Increase SPD ${held.percent}%, ${counted(held.turns, 'more turn')}`;
+    return tag('span', { class: 'haste', 'data-tip': says },
+      tag('img', { src: data.images[`haste${held.percent}`], alt: 'Increase SPD' }), tag('b', {}, held.turns));
+  }
+
+  // What a champion did on a tick, as "Gnut 1 A3: 3 hits (3 of 18)".
+  function action(data, own, name, turns) {
+    const { forms } = engine.champion(data, own.name);
+    const used = [], did = [];
+    for (const { form, slot, waits, hits, sum } of turns) {
+      const named = slot => buttonName(engine.skillOf(forms[form], slot));
+      const { does } = engine.skillOf(forms[form], slot);
+      const done = kind => does.find(e => e.do === kind && engine.comes(e, own));
+      const cut = done('cut');
+      used.push(named(slot) + (waits ? ` (${named(waits)} on cooldown)` : ''));
+      if (cut) did.push(cut.turns === null ? 'reset' : `cooldowns cut by ${cut.turns}`);
+      if (done('fill')) did.push('fill');
+      if (done('haste')) did.push('Increase SPD');
+      if (hits) did.push(`${counted(hits, 'hit')} (${sum} of ${engine.HITS})`);
+    }
+    return `${name} ${used.join(', ')}${did.length ? `: ${did.join(', ')}` : ''}`;
+  }
+
+  function ticksHead(data, team, names) {
+    const withAura = (i, form, listed) => engine.speed(data, team, i, form, listed).toFixed(1);
+    const champions = team.champions.map(({ name, speed, speed2 }, i) => {
+      const other = speed2 === undefined ? ''
+        : ` In the other form: ${speed2}, ${withAura(i, 1, speed2)} with the aura.`;
+      return headCell(undefined, `${name}: ${speed} speed listed, ${withAura(i, 0, speed)} with the aura.${other} ` +
+        `Below: the Turn Meter at each tick, framed when ${names[i]} acts.`,
+      `${tag('b', {}, esc(names[i]))} ${speed} (${withAura(i, 0, speed)})`);
+    });
+    return [
+      headCell(undefined, "Each tick, every Turn Meter grows by 7% of its holder's speed. The highest at 100 or more " +
+        'takes a turn. A tie with the boss goes to the boss.', 'Tick'),
+      ...champions,
+      headCell('boss', `The Abyss Devourer. All ${engine.HITS} HP% hits have to land before its first turn.`,
+        `${tag('b', {}, 'Boss')} ${data.bosses[team.boss]}`),
+      headCell('l', 'Who acts on that tick, with which skill, and what it does: Turn Meter fills, Increase SPD, and ' +
+        'HP% hits with their count so far.', 'Action'),
+    ];
+  }
+
+  function ticksHtml(data, team, judged) {
+    const names = labels(data, team), boss = names.length;
+    const cell = (kind, side, html) => tag('td', { class: kind }, tag('div', { class: `cell ${side}` }, html));
+    const rows = judged.ticks.map(({ tm, haste, who, turns }, n) => {
+      // Where nobody has a turn, nobody is at 100, however near.
+      const shown = tm.map(value => value.toFixed(1)).map(text => who === null && text === '100.0' ? '99.9' : text);
+      let act = '';
+      if (who === boss) act = "the boss's first turn";
+      else if (who !== null) act = action(data, team.champions[who], names[who], turns);
+      return tag('tr', { class: who === boss && 'boss' },
+        cell(undefined, 'r', n + 1),
+        names.map((_, i) =>
+          cell(i === who && 'goes', 'apart', hasteHtml(data, haste[i]) + tag('span', {}, shown[i]))),
+        cell('boss', 'r', shown[boss]),
+        cell(turns.some(turn => turn.waits) ? 'l off' : 'l', 'l', esc(act)));
+    });
+    return tag('thead', {}, tag('tr', {}, ticksHead(data, team, names))) + tag('tbody', {}, rows);
+  }
+
+  // The names to pick from: the three groups, for an empty field, and everyone, for one with something typed.
+  function listsHtml(data) {
+    const listed = (value, label) => tag('option', { value, label });
+    const groups = GROUPS.map(({ key, label }) =>
+      data.champions.filter(c => c.groups.includes(key)).map(c => listed(c.name, label)));
+    const everyone = data.champions.map(({ name }) => listed(name, plainly(name) !== name && plainly(name)));
+    return tag('datalist', { id: 'groups' }, groups.flat()) + tag('datalist', { id: 'everyone' }, everyone);
+  }
+
+  // ---- The document
+
+  // One box for the tooltip of whatever is under the mouse, or has the keyboard's focus.
+  function tooltips(document, window) {
+    const box = document.getElementById('tip');
+    const hide = () => { box.style.display = 'none'; };
+    function show(holder) {
+      if (!holder) return hide();
+      box.textContent = holder.getAttribute('data-tip');
+      box.style.display = 'block';
+    }
+    // Below and to the right of what it is for, or else above or to the left.
+    function place(left, right, top, bottom) {
+      if (box.style.display !== 'block') return;
+      const x = left + box.offsetWidth > window.innerWidth - 8 ? right - box.offsetWidth : left;
+      const y = bottom + box.offsetHeight > window.innerHeight - 8 ? top - box.offsetHeight : bottom;
+      box.style.left = `${Math.max(8, x)}px`;
+      box.style.top = `${Math.max(8, y)}px`;
+    }
+    document.addEventListener('mouseover', ({ target }) => show(target.closest('[data-tip]')));
+    document.addEventListener('mousemove', ({ clientX: x, clientY: y }) => place(x + 14, x - 14, y - 14, y + 14));
+    document.addEventListener('mouseout', ({ relatedTarget }) => { if (!relatedTarget) hide(); });
+    document.addEventListener('focusin', ({ target }) => {
+      const holder = target.matches(':focus-visible') && target.closest('[data-tip]');
+      if (!holder) return;
+      show(holder);
+      target.setAttribute('aria-describedby', 'tip');
+      const { left, right, top, bottom } = holder.getBoundingClientRect();
+      place(left, right, top - 6, bottom + 6);
+    });
+    document.addEventListener('focusout', hide);
+    document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
+  }
+
+  function start(document, window, data) {
+    const $ = id => document.getElementById(id);
+    let team;
+    let before;                 // the team as it was when the field in use was entered, for typing to start from
+    let lone = [];              // for each champion with one gem, which of the two it is
+    let drawn = {};             // the HTML last put in each part
+
+    // A field in use is left as it is. A button in use keeps the focus.
+    function put(id, html) {
+      if (drawn[id] === html) return;
+      const active = document.activeElement, inUse = $(id).contains(active);
+      drawn[id] = null;
+      if (inUse && active.tagName !== 'BUTTON') return;
+      $(id).innerHTML = drawn[id] = html;
+      if (inUse) $(active.id)?.focus();
+    }
+
+    function update() {
+      const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged);
+      const parts = fightParts(data, team);
+      team.champions.forEach((_, i) => {
+        const row = { ...rowParts(data, team, i, lone[i]), works: worksHtml(judged.works, speeds[i]) };
+        for (const what in row) parts[`${what}-${i}`] = row[what];
+      });
+      parts.verdict = verdictHtml(data, team, judged, speeds);
+      parts.ticks = ticksHtml(data, team, judged);
+      for (const id in parts) put(id, parts[id]);
+      try {
+        window.history.replaceState(null, '', `#${encode(team)}`);
+      } catch { /* the address stays as it is */ }
+    }
+
+    function show({ team: opened, note }) {
+      team = before = opened;
+      lone = [];
+      drawn = {};
+      $('note').textContent = note ?? '';
+      $('fight').innerHTML = fightHtml(data, team);
+      $('team').innerHTML = teamHtml(data, team);
+      update();
+    }
+
+    function take(next, typed = false) {
+      if (next === team) return;
+      team = next;
+      if (!typed) before = team;
+      $('note').textContent = '';
+      update();
+      try {
+        window.localStorage.setItem(STORED_AS, JSON.stringify(team));
+      } catch { /* the team isn't remembered */ }
+    }
+
+    // A name field in use is empty, its champion's name showing through, so that its list has the three groups.
+    function empty(field) {
+      field.placeholder = team.champions[field.dataset.i].name;
+      field.value = '';
+      field.setAttribute('list', 'groups');
+    }
+
+    // Marks a field with what is wrong with it, or with nothing, clears the mark.
+    function mark(field, wrong) {
+      field.setAttribute('aria-invalid', Boolean(wrong));
+      if (wrong) field.setAttribute('data-tip', wrong);
+      else field.removeAttribute('data-tip');
+    }
+
+    function wrongWith({ do: what, i }, value, next) {
+      if (what === 'name') return namedLike(data, value).length ? null : 'There is no champion with this in its name.';
+      return next ? null : `This has to be a whole number from 1 to ${engine.MOST_SPEED}. ` +
+        `Until then, ${team.champions[i][what]} counts.`;
+    }
+
+    document.addEventListener('focusin', ({ target }) => {
+      before = team;
+      if (target.dataset.do === 'name') empty(target);
+    });
+    document.addEventListener('mousedown', ({ target }) => {
+      if (target !== document.activeElement || target.dataset.do !== 'name') return;
+      if (target.value === team.champions[target.dataset.i].name) empty(target);
+    });
+    document.addEventListener('input', ({ target }) => {
+      const what = target.dataset.do, value = target.type === 'checkbox' ? target.checked : target.value;
+      if (!what) return;
+      if (!TYPED.includes(what)) return take(change(data, team, target.dataset, value));
+      const next = change(data, before, target.dataset, value);
+      if (what === 'name') target.setAttribute('list', value ? 'everyone' : 'groups');
+      mark(target, wrongWith(target.dataset, value, next));
+      if (next) take(next, true);
+    });
+    // Enter in a name field, or leaving it: part of a name will do, where it is one champion's alone.
+    document.addEventListener('change', ({ target }) => {
+      const found = target.dataset.do === 'name' && named(data, target.value);
+      if (!found) return;
+      target.value = found.name;
+      take(change(data, before, target.dataset, found.name), true);
+    });
+    // A field left shows what counts, whatever was typed.
+    document.addEventListener('focusout', ({ target }) => {
+      const { do: what, i } = target.dataset;
+      if (!TYPED.includes(what)) return;
+      target.value = team.champions[i]?.[what] ?? '';
+      mark(target, null);
+      if (what === 'name') target.setAttribute('list', 'groups');
+    });
+    document.addEventListener('click', ({ target }) => {
+      const button = target.closest('button[data-do]');
+      if (!button || button.getAttribute('aria-disabled') === 'true') return;
+      const { do: what, i, n } = button.dataset;
+      if (what !== 'gem') return take(change(data, team, button.dataset));
+      const clicked = gemClick(team.champions[i], Number(n), lone[i]);
+      lone[i] = clicked.lone;
+      take(having(team, Number(i), { gems: clicked.gems }));
+    });
+    window.addEventListener('hashchange', () => show(open(data, window.location.hash, null, team)));
+
+    let stored = null;
+    try {
+      stored = window.localStorage.getItem(STORED_AS);
+    } catch { /* nothing is remembered */ }
+    $('lists').innerHTML = listsHtml(data);
+    $('key').innerHTML = hasteHtml(data, { percent: 30, turns: 2 });
+    $('game').textContent = data.game;
+    tooltips(document, window);
+    show(open(data, window.location.hash, stored, DEFAULT));
+  }
+
+  return {
+    labels, named, fresh, pick, change, gemClick, encode, decode, open, DEFAULT,
+    skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = PAGE;
