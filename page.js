@@ -566,11 +566,12 @@ const PAGE = (function () {
     return tag('thead', {}, tag('tr', {}, ticksHead(data, team, names))) + tag('tbody', {}, rows);
   }
 
-  // The names to pick from: the three groups, for an empty field, and everyone, for one with something typed.
+  // The names to pick from: the three groups, for an empty field, and everyone, for one with something typed. A browser may
+  // show an option's label beside its value or in place of it, so a label holds the name too.
   function listsHtml(data) {
     const listed = (value, label) => tag('option', { value, label });
     const groups = GROUPS.map(({ key, label }) =>
-      data.champions.filter(c => c.groups.includes(key)).map(c => listed(c.name, label)));
+      data.champions.filter(c => c.groups.includes(key)).map(({ name }) => listed(name, `${name}: ${label}`)));
     const everyone = data.champions.map(({ name }) => listed(name, plainly(name) !== name && plainly(name)));
     return tag('datalist', { id: 'groups' }, groups.flat()) + tag('datalist', { id: 'everyone' }, everyone);
   }

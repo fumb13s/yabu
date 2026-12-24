@@ -365,7 +365,13 @@ test('the champions to pick from', () => {
   assert.equal(count(everyone, '<option'), 1038);
   assert.ok(groups.indexOf('value="Arbiter"') < groups.indexOf('value="Gnut"'));
   assert.ok(groups.indexOf('value="Gnut"') < groups.lastIndexOf('value="Prince Kymar"'));
-  assert.ok(groups.match(/<option [^>]*>/g).every(option => /label="[^"]+"/.test(option)));
+  // Some browsers show the label in place of the value, so it holds the name too.
+  const labels = [...plain(groups).matchAll(/<option value="([^"]+)" label="([^"]+)">/g)];
+  assert.equal(labels.length, count(groups, '<option'));
+  for (const [, name, label] of labels) assert.ok(label.startsWith(`${name}: `) && label.length > name.length + 2, label);
+  for (const [name, group] of [['Arbiter', 'fills Turn Meters'], ['Gnut', 'HP% hits'], ['Prince Kymar', 'cuts cooldowns']]) {
+    assert.ok(groups.includes(`<option value="${name}" label="${name}: ${group}">`));
+  }
   assert.ok(plain(everyone).includes('value="Ash’nar Dragonsoul" label="Ash\'nar Dragonsoul"'));  // to type it plainly
 });
 
