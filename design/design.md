@@ -96,8 +96,9 @@ and the Increase SPD icon with its turns left where the champion holds it: at th
 level with the icon's middle, with as much space under the turn count as over the icon. Rows alternate in shade, whoever acts is
 framed and bold, and the boss's row is red. A planned skill still on cooldown is named in the action, in red.
 
-**Tooltips.** Each column's header explains it, Speed's the hidden fraction too. A skill's gives its name, its Turn Meter fill, its MAX HP damage per hit with the
-number of hits, each "none" where it has none, then what else moves the turns. The numbers are the skill's own, without gear.
+**Tooltips.** Each column's header explains it, Speed's the hidden fraction too. A skill's gives its name, its Turn Meter fill,
+its MAX HP damage per hit with the number of hits, each "none" where it has none, then what else moves the turns. The numbers are
+the skill's own, without gear.
 
 **The team in the link.** The page's address changes with the team, which is written after its "#", a part browsers don't send.
 The page opens with the team in the link, else the last one typed in this browser, else its default.
