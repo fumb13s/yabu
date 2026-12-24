@@ -1,0 +1,212 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const YABU = require('../engine.js');
+const { DATA, near, picks, own, team, dataWith } = require('./helpers.js');
+
+// 18 hits land, the last one 5.5 ahead of the boss.
+const T = {
+  boss: 'Brutal', leader: 0, presence: 6,
+  champions: [
+    own('Fast', 333, picks(['A3', 'A2'], ['A3', 'A2']), { supersonic: true, journal: 5, gems: 1 }),
+    ...[330, 327, 324].map(speed => own('Hits', speed, picks(['A3'], ['A3']))),
+    own('Second', 304, picks(['A3']), { supersonic: true, journal: 4, gems: 1 }),
+    own('Clock', 289, picks(['A3']), { supersonic: true, journal: 4, gems: 1 }),
+  ],
+};
+const having = (n, change, of = T) =>
+  ({ ...of, champions: of.champions.map((c, i) => i === n ? { ...c, ...change } : c) });
+const at = (n, speed) => having(n, { speed });
+const everyone = of => of.champions.map((_, i) => i);
+
+test('a team that works, and one whose third hitter is too slow', () => {
+  const good = YABU.judge(DATA, T);
+  assert.ok(good.works && good.hits === 18 && good.ahead.toFixed(1) === '5.5' && good.ticks.length === 14);
+  assert.deepEqual(good.short, []);
+  const other = YABU.judge(DATA, at(1, 320));  // the second hitter goes first
+  assert.ok(other.works && other.ahead.toFixed(1) === '3.3');
+  const bad = YABU.judge(DATA, at(3, 300));
+  assert.ok(!bad.works && bad.hits === 15 && bad.ahead === null);
+  assert.deepEqual(bad.short, [{ who: 3, landed: 3, planned: 6 }]);
+});
+
+test('the speeds that work with the others as they are', () => {
+  assert.deepEqual(everyone(T).map(i => YABU.worksAt(DATA, T, i)),
+    [[331, 544], [314, 456], [314, 456], [314, 456], [151, 315], [130, 317]]);
+  assert.equal(YABU.worksAt(DATA, at(3, 300), 0), null);
+});
+
+test('only the run of speeds around the present one counts', () => {
+  assert.deepEqual([544, 545, 634, 635, 700].map(speed => YABU.judge(DATA, at(0, speed)).works),
+    [true, false, false, true, true]);
+  assert.deepEqual(YABU.worksAt(DATA, at(0, 650), 0), [635, null]);
+});
+
+test('the nearest speed that mends a failing team', () => {
+  assert.deepEqual(everyone(T).map(i => YABU.fixedAt(DATA, at(3, 300), i)), [null, null, null, 314, null, null]);
+  assert.equal(YABU.fixedAt(DATA, at(3, 469), 3), 456);
+  assert.equal(YABU.fixedAt(DATA, at(3, 470), 3), 484);  // 456 is as near
+  assert.equal(YABU.fixedAt(DATA, at(3, 471), 3), 484);
+});
+
+test('the speeds are those that a verdict at every one of them gives', () => {
+  for (const given of [T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330))]) {
+    for (const i of everyone(given)) {
+      const { speed } = given.champions[i];
+      const works = [false];
+      for (let tried = 1; tried <= 700; tried++) works.push(YABU.judge(DATA, having(i, { speed: tried }, given)).works);
+      const above = works.indexOf(false, speed);
+      const run = works[speed] ? [works.lastIndexOf(false, speed) + 1, above < 0 ? null : above - 1] : null;
+      const nearest = [...works.keys()].filter(tried => works[tried])
+        .sort((a, b) => Math.abs(a - speed) - Math.abs(b - speed) || b - a)[0] ?? null;
+      assert.deepEqual([YABU.worksAt(DATA, given, i), YABU.fixedAt(DATA, given, i)], [run, nearest]);
+    }
+  }
+});
+
+test('speeds up to 700, where a lone hitter only has to be faster than the boss', () => {
+  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
+  const alone = speed => team(['Hitter', speed, 'A2']);
+  assert.deepEqual(YABU.worksAt(data, alone(500), 0), [11, null]);  // at 10 it ties with the boss
+  assert.deepEqual(YABU.worksAt(data, alone(700), 0), [11, null]);
+  assert.equal(YABU.fixedAt(data, alone(1), 0), 11);
+});
+
+test('the speed in the other form moves with the one that is tried', () => {
+  // It bites in its second turn, for which its turn meter grows at the other form's speed: 11 is enough against 10.
+  const data = dataWith({ Twin: ({ forms: [, { skills }] }) => { skills[1].does[0].count = 18; } });
+  const twin = (speed, speed2) => having(0, { speed2 }, team(['Twin', speed, 'A2', 'A1', 'A2']));
+  assert.deepEqual(YABU.worksAt(data, twin(500, 20), 0), [491, null]);
+  assert.equal(YABU.fixedAt(data, twin(485, 5), 0), 491);
+});
+
+test('two hitters who tie: it works either way', () => {
+  const tie = YABU.judge(DATA, at(1, 327));
+  assert.ok(tie.tied && tie.works);
+});
+
+test('the worst order of three who tie is that of neither end of the list', () => {
+  // All three are at 147 on tick 3, the boss at 71.4. With a hitter first, the reset gives it a second use before the
+  // boss's turn on tick 7: 18 hits. With the reset first, there is nothing to reset yet: 12.
+  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 6; } });
+  const three = { ...team(['Hitter', 700, 'A2', 'A2'], ['Reset', 700, 'A2'], ['Hitter', 700, 'A2', 'A2']), boss: 'Brutal' };
+  assert.deepEqual([false, true].map(late => YABU.fight(data, three, { late }).hits), [18, 18]);
+
+  const worst = YABU.judge(data, three);
+  assert.deepEqual([worst.works, worst.hits, worst.tied], [false, 12, true]);
+  assert.deepEqual(worst.ticks.map(tick => tick.who), [null, null, 1, 0, 2, 1, 3]);
+  assert.deepEqual(worst.short, [{ who: 0, landed: 6, planned: 12 }, { who: 2, landed: 6, planned: 12 }]);
+  assert.equal(YABU.worksAt(data, three, 1), null);
+  assert.deepEqual(everyone(three).map(i => YABU.fixedAt(data, three, i)), [null, 699, null]);  // last of the three
+});
+
+test('of orders with as many hits, the worst is the one least ahead of the boss', () => {
+  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
+  const hitter = ['Hitter', 500, 'A2'], lead = ['Lead', 500];
+  for (const level of [team(hitter, lead), team(lead, hitter)]) {
+    near(YABU.judge(data, level).ahead, 105 - 2.1);  // a tick later, going second, 140 - 2.8
+  }
+});
+
+test('the hits planned are those of each skill in the form its user will be in', () => {
+  const twin = team(['Twin', 12, 'A2', 'A2', 'A3', 'A2', 'A2']);  // Change, Bite, Change Back, Change, Bite
+  const { hits, short } = YABU.judge(DATA, twin);
+  assert.equal(hits, 3);
+  assert.deepEqual(short, [{ who: 0, landed: 3, planned: 6 }]);
+});
+
+test('why a team cannot be played', () => {
+  const twin = (...slots) => having(1, { name: 'Twin', skills: picks(slots) });
+  const gift = on => having(1, { name: 'Gift', skills: [[{ skill: 'A2', on }], []] });
+  for (const [given, line] of [
+    [T, null],
+    [{ ...T, leader: null }, null],
+    [{ ...T, leader: 5 }, null],  // one with no aura
+    [{ ...T, presence: 0, champions: [T.champions[0]] }, null],
+    [having(1, { skills: [[], []] }), null],
+    [having(1, { skills: [[{ skill: 'A3', on: 9 }], []] }), null],
+    [having(1, { journal: 6, gems: 1 }), null],
+    [having(1, { gems: 2 }), null],
+    [having(1, { name: 'Twin', speed2: 700, skills: picks(['A2', 'A2'], ['A3', 'A2']) }), null],
+    [gift(0), null],
+
+    [[T], "This isn't a team"],
+    [{ ...T, boss: 'Nightmare' }, 'The boss has to be one of Easy, Brutal'],
+    [{ ...T, boss: 'constructor' }, 'The boss has to be one of Easy, Brutal'],
+    [{ ...T, champions: [] }, 'A team needs one to six champions'],
+    [{ ...T, champions: [...T.champions, T.champions[1]] }, 'A team needs one to six champions'],
+    [{ ...T, leader: 6 }, "The leader has to be a champion's place in the team, 0 to 5, or null for none"],
+    [{ ...T, leader: undefined }, "The leader has to be a champion's place in the team, 0 to 5, or null for none"],
+    [{ ...T, presence: 7 }, 'Intimidating Presence has to be a whole number from 0 to 6'],
+
+    [having(1, { name: undefined }), 'Champion 2 has no name'],
+    [having(1, { name: 'Hitz' }), 'Champion 2: there is no champion called "Hitz"'],
+    [having(1, { name: '__proto__' }), 'Champion 2: there is no champion called "__proto__"'],
+    [having(1, { name: 'Hits\n\u001b[2J\u009b' }), 'Champion 2: there is no champion called "Hits??[2J?"'],
+    [having(1, { speed: 0 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
+    [having(1, { speed: 701 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
+    [having(1, { speed: 330.5 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
+    [having(1, { speed2: 320 }), 'Champion 2 (Hits): it has no other form for a second speed'],
+    ...[0, null].map(speed2 => [having(1, { name: 'Twin', speed2, skills: [[], []] }),
+      'Champion 2 (Twin): the speed in the other form has to be a whole number from 1 to 700']),
+    [having(1, { supersonic: 'yes' }), 'Champion 2 (Hits): Supersonic has to be true or false'],
+    [having(1, { crit: undefined }), 'Champion 2 (Hits): 100% crit has to be true or false'],
+    [having(1, { journal: 7 }), 'Champion 2 (Hits): the Journal has to be a whole number from 0 to 6'],
+    [having(1, { gems: 3 }), 'Champion 2 (Hits): the Invigorated gems have to be a whole number from 0 to 2'],
+    [having(1, { gems: 2, journal: 1 }), 'Champion 2 (Hits): beside a Journal there is room for 1 Invigorated gem, not 2'],
+
+    [having(1, { skills: [[]] }), 'Champion 2 (Hits): the skills have to be two lists, before the reset and after it'],
+    [having(1, { skills: [{ skill: 'A3' }, []] }),
+      'Champion 2 (Hits): the skills have to be two lists, before the reset and after it'],
+    [having(1, { skills: [[], [null]] }), 'Champion 2 (Hits): a pick has no skill'],
+    [having(1, { skills: picks(['A2']) }),'Champion 2 (Hits): it has no skill "A2"'],
+    [twin('A3'), 'Champion 2 (Twin): it has no skill "A3" in its base form'],
+    [twin('A2', 'A2', 'A3', 'A3'), 'Champion 2 (Twin): it has no skill "A3" in its base form'],
+    [twin('A2', 'A4'), 'Champion 2 (Twin): it has no skill "A4" in its other form'],
+    [gift(), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
+    [gift(6), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
+    [gift(1), 'Champion 2 (Gift): its A2 needs another ally to be used on'],  // itself
+  ]) assert.equal(YABU.problem(DATA, given), line);
+
+  const any = dataWith({ Gift: ({ forms: [{ skills }] }) => { skills[1].aim = 'ally'; } });
+  assert.equal(YABU.problem(any, gift(1)), null);
+  assert.equal(YABU.problem(any, gift()), 'Champion 2 (Gift): its A2 needs an ally to be used on');
+});
+
+test('whatever a link holds, it is either named as a problem or played', () => {
+  const whole = {
+    boss: 'Brutal', leader: 0, presence: 6,
+    champions: [
+      { ...own('Twin', 350, picks(['A2', 'A2'], ['A3'])), speed2: 340 },
+      own('Gift', 340, [[{ skill: 'A2', on: 0 }], []]),
+    ],
+  };
+  const deep = JSON.parse('['.repeat(1e5) + ']'.repeat(1e5));
+  const odd = [undefined, null, true, 0, -1, 1, 1.5, 7, Infinity, '', 'A1', '__proto__', [], [[], []], { length: 1 },
+    JSON.parse('{"__proto__": 1}'), deep];
+  const wrong = ['constructor', {}];  // these fit nowhere
+
+  function check(given, misfit) {
+    const line = YABU.problem(DATA, given);
+    if (line === null) {
+      assert.ok(!misfit);
+      YABU.judge(DATA, given);
+      for (const i of everyone(given)) [YABU.worksAt(DATA, given, i), YABU.fixedAt(DATA, given, i)];
+    } else assert.match(line, /^\S.*\S$/u);
+  }
+  // Every place in the team, with each value in turn put there; undefined takes the place away.
+  function* places(value, path = []) {
+    yield path;
+    if (typeof value === 'object') for (const key in value) yield* places(value[key], [...path, key]);
+  }
+  function withAt([key, ...rest], value, at) {
+    if (key === undefined) return value;
+    const copy = Array.isArray(at) ? [...at] : { ...at };
+    copy[key] = withAt(rest, value, at[key]);
+    return copy;
+  }
+  assert.equal(YABU.problem(DATA, whole), null);
+  for (const path of places(whole)) {
+    for (const value of odd) check(withAt(path, value, whole), false);
+    for (const value of wrong) check(withAt(path, value, whole), true);
+  }
+});

@@ -1,27 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
-const DATA = require('./made_up.json');
+const { DATA, near, team, dataWith } = require('./helpers.js');
 const CASES = require('./cases.json');
 
-const near = (got, want, within = 1e-6) => assert.ok(Math.abs(got - want) < within, `${got}, not ${want}`);
 const all = fight => fight.ticks.flatMap(tick => tick.turns);
 const teamOf = name => CASES.find(c => c.name === name).team;
-
-// A team on Easy, with no aura and no gear: each champion's name, its speed and the slots picked for it.
-const team = (...champions) => ({
-  boss: 'Easy', leader: null, presence: 0,
-  champions: champions.map(([name, speed, ...slots]) => ({
-    name, speed, supersonic: false, journal: 0, gems: 0, crit: false, skills: [slots.map(skill => ({ skill })), []],
-  })),
-});
-
-// The made-up data with some of its champions changed.
-function dataWith(changes) {
-  const data = structuredClone(DATA);
-  for (const [name, change] of Object.entries(changes)) change(YABU.champion(data, name));
-  return data;
-}
 
 // A case's turns are [place or "boss", tick, turn meter]; its slots [place, form, slot, the planned one that waits], one a
 // turn, Extra Turns among them.

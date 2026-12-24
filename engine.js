@@ -1,5 +1,5 @@
-// The fight against the Abyss Devourer, tick by tick, up to the boss's first turn. No dependencies: it runs as it is in a
-// browser and in Node.
+// The fight against the Abyss Devourer, tick by tick, up to the boss's first turn, and what it says of a team. No
+// dependencies: it runs as it is in a browser and in Node.
 const YABU = (function () {
   const TICK = 0.07;            // of the speed, added to a turn meter each tick
   const FULL = 100 - 1e-9;      // a turn meter that gives a turn
@@ -7,10 +7,15 @@ const YABU = (function () {
   const HITS = 18;              // the HP% hits a team needs
   const MOST_TICKS = 400;       // past either of these, the next turn is the boss's
   const MOST_TURNS = 200;
+  const MOST_SPEED = 700;
+  const MOST_CHAMPIONS = 6;
+  const MOST_GEMS = 2;          // of Invigorated, one fewer beside a Journal
 
   const champion = (data, name) => data.champions.find(c => c.name === name);
 
   const skillOf = (form, slot) => form.skills.find(s => s.slot === slot);
+
+  const isMorph = skill => skill.does.some(e => e.do === 'morph');
 
   // Whether an aura or a boost reaches a champion: some are for one affinity or faction alone.
   const isFor = (gift, record) =>
@@ -26,21 +31,55 @@ const YABU = (function () {
     return listed + gain * (1 + data.presence[team.presence]);
   }
 
-  function fight(data, team, { speeds, late } = {}) {
-    const boss = team.champions.length;
-    const tm = Array(boss + 1).fill(0);
-    const side = team.champions.map((own, who) => {
+  // Each pick with its skill and the form its user will be in by then. It ends at one the form has no skill for.
+  function plan(record, picks) {
+    const planned = [];
+    let form = 0;
+    for (const pick of picks) {
+      const skill = skillOf(record.forms[form], pick.skill);
+      planned.push({ pick, form, skill });
+      if (!skill) break;
+      if (isMorph(skill)) form = 1 - form;
+    }
+    return planned;
+  }
+
+  // What all the fights of a team have in common, whatever the speeds.
+  function prepare(data, team) {
+    const champions = team.champions.map((own, who) => {
       const record = champion(data, own.name);
       const [first, second] = record.forms;
       const listed = [own.speed];
       if (second) listed.push(own.speed2 ?? own.speed + second.speed - first.speed);
+      const picks = own.skills.flat();
+      const forms = plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : [first];
+      return {
+        who, own, record, listed, picks,
+        gains: record.forms.map((_, form) => speed(data, team, who, form, 0)),
+        cooldowns: record.forms.map(form => Object.fromEntries(form.skills.map(s => [s.slot, 0]))),
+        unsure: forms.flatMap(form => form.passives.filter(p => p.unsure)),
+      };
+    });
+    return { data, champions, bossSpeed: data.bosses[team.boss] };
+  }
+
+  // Plays a fight up to the boss's first turn, or until `enough` hits have landed.
+  //   speeds  listed speeds in place of the team's, by place
+  //   first   picks who goes first of those who tie
+  //   watch   {who, step, room}: `room` is narrowed to how far the listed speed of `who` can go, up for a `step` of 1 or
+  //           down for -1, with every tick still giving the same turn
+  function play({ data, champions, bossSpeed }, { speeds, first, watch, enough = Infinity }) {
+    const boss = champions.length;
+    const tm = Array(boss + 1).fill(0);
+    const side = champions.map(({ who, own, record, listed, picks, gains, cooldowns }) => {
       const moved = (speeds?.[who] ?? own.speed) - own.speed;
       return {
-        who, own, record,
+        who, own, record, picks,
         form: 0,
-        speeds: listed.map((s, form) => speed(data, team, who, form, s + moved)),
-        cooldowns: record.forms.map(form => Object.fromEntries(form.skills.map(s => [s.slot, 0]))),
-        picks: own.skills.flat(),
+        speeds: listed.map((s, form) => s + moved + gains[form]),
+        perSpeed: 0,            // what each point of its speed has added to its turn meter
+        cooldowns: cooldowns.map(form => ({ ...form })),
+        used: 0,                // how many of the picks
         haste: null,
       };
     });
@@ -88,11 +127,12 @@ const YABU = (function () {
       const form = c.form, cooldowns = c.cooldowns[form];
       taken++;
       tm[c.who] = 0;
+      c.perSpeed = 0;
       for (const slot in cooldowns) cooldowns[slot] = Math.max(0, cooldowns[slot] - 1);
 
-      const planned = c.picks[0];
+      const planned = c.picks[c.used];
       const waits = planned && cooldowns[planned.skill] > 0 ? planned.skill : null;
-      const pick = planned && !waits ? c.picks.shift() : { skill: 'A1' };
+      const pick = planned && !waits ? c.picks[c.used++] : { skill: 'A1' };
       const skill = skillOf(c.record.forms[form], pick.skill);
       cooldowns[skill.slot] = skill.cooldown;
       if (skill.unsure || (!c.own.crit && skill.does.some(e => e.crits))) note(c.who, skill.name, skill.text);
@@ -136,36 +176,186 @@ const YABU = (function () {
       if (ticks.length > MOST_TICKS || taken >= MOST_TURNS) return boss;
       const top = Math.max(...tm);
       if (top < FULL) return null;
-      const level = [...tm.keys()].filter(i => top - tm[i] <= LEVEL);
-      if (level.includes(boss)) return boss;
-      if (level.length > 1) tied = true;
-      return level.at(late ? -1 : 0);
+      if (top - tm[boss] <= LEVEL) return boss;
+      const level = [];
+      for (const c of side) if (top - tm[c.who] <= LEVEL) level.push(c.who);
+      if (level.length === 1) return level[0];
+      tied = true;
+      return first(level);
     }
 
-    for (const c of side) {
-      const morphs = c.picks.some(p => skillOf(c.record.forms[0], p.skill).does.some(e => e.do === 'morph'));
-      for (const form of morphs ? c.record.forms : c.record.forms.slice(0, 1)) {
-        for (const p of form.passives) if (p.unsure) note(c.who, p.unsure, p.text);
-      }
+    // A turn meter is linear in its champion's speed, and no other turn meter depends on that. So a turn stays whose it is
+    // until the watched turn meter, on its way up, comes level with the highest, or on its way down, with the next.
+    function narrow(turn) {
+      const { who, step } = watch;
+      if ((turn === who) !== (step < 0)) return;
+      const rest = Math.max(...tm.filter((_, i) => i !== who));
+      const gap = turn === who ? tm[who] - Math.max(FULL, rest + LEVEL) : Math.max(FULL, rest - LEVEL) - tm[who];
+      watch.room = Math.min(watch.room, gap / side[who].perSpeed);
     }
+
+    for (const { who, unsure } of champions) for (const p of unsure) note(who, p.unsure, p.text);
 
     for (;;) {
-      for (const c of side) tm[c.who] += c.speeds[c.form] * (1 + (c.haste ? c.haste.percent / 100 : 0)) * TICK;
-      tm[boss] += data.bosses[team.boss] * TICK;
+      for (const c of side) {
+        const pace = 1 + (c.haste ? c.haste.percent / 100 : 0);
+        tm[c.who] += c.speeds[c.form] * pace * TICK;
+        c.perSpeed += pace * TICK;
+      }
+      tm[boss] += bossSpeed * TICK;
       const haste = side.map(c => c.haste && { percent: c.haste.percent, turns: c.haste.turns });
       const tick = { tm: [...tm], haste, who: null, turns: [] };
       ticks.push(tick);
       tick.who = next();
-      if (tick.who === boss) return { ticks, hits, ahead, by, tied, uncounted };
+      if (watch) narrow(tick.who);
       if (tick.who === null) continue;
+      if (tick.who === boss) break;
       takeTurn(side[tick.who], tick);
       while (waiting > 0 && taken < MOST_TURNS) {
         waiting--;
         takeTurn(side[tick.who], tick);
       }
+      if (hits >= enough) break;
     }
+    return { ticks, hits, ahead, by, tied, uncounted };
   }
 
-  return { fight, champion, speed };
+  function fight(data, team, { speeds, late } = {}) {
+    return play(prepare(data, team), { speeds, first: level => level.at(late ? -1 : 0) });
+  }
+
+  // The fights a team can have: at each tie, each of those level in turn goes first.
+  function* orders(prepared, options) {
+    const path = [];            // for each tie, who goes first, then who is still to try
+    let tie;
+    function first(level) {
+      if (tie === path.length) path.push(level);
+      return path[tie++][0];
+    }
+    do {
+      tie = 0;
+      yield play(prepared, { ...options, first });
+      while (path.at(-1)?.length === 1) path.pop();
+      path.at(-1)?.shift();
+    } while (path.length);
+  }
+
+  // The worst fight a team can have, whether the team works, and who lands fewer hits than their picks hold.
+  function judge(data, team) {
+    const prepared = prepare(data, team);
+    let worst = null;
+    for (const fight of orders(prepared)) {
+      if (!worst || (fight.hits - worst.hits || fight.ahead - worst.ahead) < 0) worst = fight;
+    }
+    const short = prepared.champions.map(({ who, record, picks }) => {
+      const hits = plan(record, picks).flatMap(({ skill }) => skill.does.filter(e => e.do === 'hits'));
+      return { who, landed: worst.by[who], planned: hits.reduce((sum, e) => sum + e.count, 0) };
+    });
+    return { ...worst, works: worst.hits >= HITS, short: short.filter(c => c.landed < c.planned) };
+  }
+
+  // The first listed speed, from champion i's present one up for a `step` of 1 or down for -1, at which the team works, or
+  // at which it doesn't, as `wanted`. Null where there is none.
+  function seek(data, team, i, step, wanted) {
+    const prepared = prepare(data, team), speeds = [];
+    let { speed } = team.champions[i];
+    while (speed >= 1 && speed <= MOST_SPEED) {
+      speeds[i] = speed;
+      const watch = { who: i, step, room: Infinity };
+      let works = true;
+      for (const fight of orders(prepared, { speeds, watch, enough: HITS })) {
+        works = fight.hits >= HITS;
+        if (!works) break;
+      }
+      if (works === wanted) return speed;
+      speed += step * (1 + Math.max(0, Math.floor(watch.room)));
+    }
+    return null;
+  }
+
+  // The whole listed speeds around champion i's present one with which the team works: [least, most], the most null where
+  // the highest speed there is works too. Null where the team fails.
+  function worksAt(data, team, i) {
+    const below = seek(data, team, i, -1, false);
+    if (below === team.champions[i].speed) return null;
+    const above = seek(data, team, i, 1, false);
+    return [below === null ? 1 : below + 1, above === null ? null : above - 1];
+  }
+
+  // The listed speed nearest to champion i's present one with which the team works, the higher of two as near, or null.
+  function fixedAt(data, team, i) {
+    const { speed } = team.champions[i];
+    const above = seek(data, team, i, 1, true), below = seek(data, team, i, -1, true);
+    if (above === null || below === null) return above ?? below;
+    return above - speed <= speed - below ? above : below;
+  }
+
+  const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
+  const isWhole = (value, least, most) => Number.isInteger(value) && value >= least && value <= most;
+  const wholeFrom = (least, most) => `a whole number from ${least} to ${most}`;
+
+  // Text that may come from a link, made safe to print in a line.
+  const quoted = text => `"${text.slice(0, 40).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '?')}"`;
+
+  // Why a team can't be played, in one line, or null. The team can be anything that JSON can hold.
+  function problem(data, team) {
+    if (!isObject(team)) return "This isn't a team";
+    const { boss, leader, presence, champions } = team;
+    if (typeof boss !== 'string' || !Object.hasOwn(data.bosses, boss)) {
+      return `The boss has to be one of ${Object.keys(data.bosses).join(', ')}`;
+    }
+    if (!Array.isArray(champions) || !isWhole(champions.length, 1, MOST_CHAMPIONS)) {
+      return 'A team needs one to six champions';
+    }
+    const last = champions.length - 1, stars = data.presence.length - 1;
+    if (leader !== null && !isWhole(leader, 0, last)) {
+      return `The leader has to be a champion's place in the team, 0 to ${last}, or null for none`;
+    }
+    if (!isWhole(presence, 0, stars)) return `Intimidating Presence has to be ${wholeFrom(0, stars)}`;
+    for (const [i, own] of champions.entries()) {
+      const place = `Champion ${i + 1}`;
+      if (!isObject(own) || typeof own.name !== 'string') return `${place} has no name`;
+      const record = champion(data, own.name);
+      if (!record) return `${place}: there is no champion called ${quoted(own.name)}`;
+      const wrong = problemOfGear(data, own, record) ?? problemOfPicks(own.skills, record, i, last);
+      if (wrong) return `${place} (${record.name}): ${wrong}`;
+    }
+    return null;
+  }
+
+  function problemOfGear(data, own, record) {
+    const levels = data.journal.length - 1;
+    if (!isWhole(own.speed, 1, MOST_SPEED)) return `the speed has to be ${wholeFrom(1, MOST_SPEED)}`;
+    if (own.speed2 !== undefined) {
+      if (record.forms.length === 1) return 'it has no other form for a second speed';
+      if (!isWhole(own.speed2, 1, MOST_SPEED)) return `the speed in the other form has to be ${wholeFrom(1, MOST_SPEED)}`;
+    }
+    if (typeof own.supersonic !== 'boolean') return 'Supersonic has to be true or false';
+    if (typeof own.crit !== 'boolean') return '100% crit has to be true or false';
+    if (!isWhole(own.journal, 0, levels)) return `the Journal has to be ${wholeFrom(0, levels)}`;
+    if (!isWhole(own.gems, 0, MOST_GEMS)) return `the Invigorated gems have to be ${wholeFrom(0, MOST_GEMS)}`;
+    if (own.journal && own.gems === MOST_GEMS) return 'beside a Journal there is room for 1 Invigorated gem, not 2';
+    return null;
+  }
+
+  function problemOfPicks(skills, record, i, last) {
+    if (!Array.isArray(skills) || skills.length !== 2 || !skills.every(Array.isArray)) {
+      return 'the skills have to be two lists, before the reset and after it';
+    }
+    const picks = skills.flat();
+    if (!picks.every(pick => isObject(pick) && typeof pick.skill === 'string')) return 'a pick has no skill';
+    for (const { pick, form, skill } of plan(record, picks)) {
+      const where = record.forms.length > 1 ? ` in its ${form ? 'other' : 'base'} form` : '';
+      if (!skill) return `it has no skill ${quoted(pick.skill)}${where}`;
+      const another = skill.aim === 'other ally';
+      if (!another && skill.aim !== 'ally') continue;
+      if (!isWhole(pick.on, 0, last) || (another && pick.on === i)) {
+        return `its ${skill.slot} needs ${another ? 'another' : 'an'} ally to be used on`;
+      }
+    }
+    return null;
+  }
+
+  return { fight, judge, worksAt, fixedAt, problem, champion, speed };
 })();
 if (typeof module !== 'undefined') module.exports = YABU;
