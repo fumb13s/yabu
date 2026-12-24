@@ -5,7 +5,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const { build, source } = require('../build.js');
-const { browser } = require('./helpers.js');
+const { browser } = require('./browser.js');
 
 const BUILT = build();
 

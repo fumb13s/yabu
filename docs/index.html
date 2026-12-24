@@ -2072,8 +2072,7 @@ const PAGE = (function () {
       'turn it is ready. Nothing lit: A1.' },
   ];
 
-  // What a row's controls are called: by its place. With the champion's name in its label, a control would be drawn anew as
-  // the name field is left, and lose the focus or the click that was on its way to it.
+  // What a row's controls are called, as its name field is.
   const placeName = i => `Champion ${i + 1}`;
 
   function gemsHtml(data, own, i, lone) {
@@ -2097,23 +2096,26 @@ const PAGE = (function () {
       'Nothing lit: the next skill picked, or else A1.';
   }
 
-  // The buttons of a set of picks: a group for each pick, and one for a next pick where there can be one.
+  // The buttons of a set of picks: a group for each pick, and one for a next pick where there can be one. Each has an id, by
+  // which `renew` knows it again: a skill's button goes by what it reads.
   function picksHtml(data, team, i, set) {
     const record = engine.champion(data, team.champions[i].name), size = team.champions.length;
     const sets = plannedSets(record, team.champions[i]), planned = sets[set], start = set ? formAfter(sets[0]) : 0;
 
     function buttonHtml(skill, n, lit) {
       const { slot } = skill, on = lit?.skill === skill, nobody = engine.allies(skill, i, size)?.length === 0;
+      const reads = buttonName(skill);
       return tag('button', {
-        type: 'button', class: on && 'on', id: `pick-${i}-${set}-${n}-${slot}`, ...control('pick', { i, set, n, slot }),
+        type: 'button', class: on && 'on', id: `pick-${i}-${set}-${n}-${reads}`, ...control('pick', { i, set, n, slot }),
         'aria-pressed': `${on}`, 'aria-disabled': nobody && 'true',
         'data-tip': skillTip(skill) + (nobody ? '\nThere is nobody else in the team to use it on.' : ''),
-      }, esc(buttonName(skill)));
+      }, esc(reads));
     }
     function whomHtml({ skill, pick: { on } }, n) {
       const reached = engine.allies(skill, i, size), names = labels(data, team);
       return reached ? ' ' + tag('select', {
-        ...control('on', { i, set, n }), 'aria-label': `${placeName(i)}: whom ${buttonName(skill)} is used on`,
+        ...control('on', { i, set, n }), id: `on-${i}-${set}-${n}`,
+        'aria-label': `${placeName(i)}: whom ${buttonName(skill)} is used on`,
         'data-tip': 'Whom the skill is used on.',
       }, reached.map(place => option(place, names[place], on))) : '';
     }
@@ -2125,8 +2127,10 @@ const PAGE = (function () {
         ? tag('span', { class: 'then', 'data-tip': thenTip(last) }, last ? 'then' : 'other form') : '';
       const when = [`${set ? 'after' : 'before'} the reset`, n && 'then', form && 'in the other form'];
       const buttons = record.forms[form].skills.map(skill => buttonHtml(skill, n, lit));
-      const group = { class: 'seg', role: 'group', 'aria-label': `${placeName(i)}: ${when.filter(Boolean).join(', ')}` };
-      return between + tag('span', group, buttons) + (lit ? whomHtml(lit, n) : '');
+      return between + tag('span', {
+        class: 'seg', id: `picks-${i}-${set}-${n}`, role: 'group',
+        'aria-label': `${placeName(i)}: ${when.filter(Boolean).join(', ')}`,
+      }, buttons) + (lit ? whomHtml(lit, n) : '');
     }).join('');
   }
 
@@ -2232,7 +2236,46 @@ const PAGE = (function () {
 
   // ---- The document
 
-  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus.
+  const DESCRIBED = 'aria-describedby';  // what the tooltips give an element, and no HTML here has
+
+  // Makes `old` hold what `next` does, and keeps each element that is in both, by its id, or else by its place. So what has
+  // the focus, or a menu open, keeps it for as long as it is there. `typing` is a field to be left alone.
+  function renew(old, next, typing) {
+    let at = old.firstChild;
+    function drop() {
+      const gone = at;
+      at = at.nextSibling;
+      gone.remove();
+    }
+    for (const to of [...next.childNodes]) {
+      let from = at;
+      while (to.id && from && from.id !== to.id) from = from.nextSibling;
+      if (from?.nodeName !== to.nodeName || (from.id && !to.id)) {
+        old.insertBefore(to, at);
+        continue;
+      }
+      while (at !== from) drop();
+      at = from.nextSibling;
+      if (from === typing) continue;
+      if (to.nodeName === '#text') {
+        if (from.data !== to.data) from.data = to.data;
+        continue;
+      }
+      for (const { name } of [...from.attributes]) {
+        if (!to.hasAttribute(name) && name !== DESCRIBED) from.removeAttribute(name);
+      }
+      for (const { name, value } of to.attributes) if (from.getAttribute(name) !== value) from.setAttribute(name, value);
+      const { value } = to;     // before its options are taken from it
+      renew(from, to, typing);
+      // What was put in a field or picked from a menu counts for more than its attributes.
+      if (to.type === 'checkbox') from.checked = to.checked;
+      else if (['INPUT', 'SELECT'].includes(to.nodeName) && from.value !== value) from.value = value;
+    }
+    while (at) drop();
+  }
+
+  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus. It returns what
+  // brings the box up to date with what is drawn.
   function tooltips(document, window) {
     const box = document.getElementById('tip');
     let shown = null;           // what the box is for
@@ -2257,39 +2300,37 @@ const PAGE = (function () {
       const holder = target.matches(':focus-visible') && target.closest('[data-tip]');
       if (!holder) return;
       show(holder);
-      target.setAttribute('aria-describedby', 'tip');
+      target.setAttribute(DESCRIBED, 'tip');
       const { left, right, top, bottom } = holder.getBoundingClientRect();
       place(left, right, top - 6, bottom + 6);
     });
     // On a tap the box is up before the focus leaves what was tapped last.
     document.addEventListener('focusout', ({ target }) => { if (target.closest('[data-tip]') === shown) hide(); });
-    // A click can put another button in the place of the one clicked, with something else to say.
-    document.addEventListener('click', ({ target }) => {
-      const clicked = target.closest('[data-tip]');
-      if (clicked?.id) show(document.getElementById(clicked.id));
-    });
     document.addEventListener('touchmove', hide);
     document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
+    return () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
   }
 
   function start(document, window, data) {
-    const $ = id => document.getElementById(id);
+    const $ = id => document.getElementById(id), renewTip = tooltips(document, window);
     let team;
     let before;                 // the team as it was when the field in use was entered, for typing to start from
     let lone = [];              // for each champion with one gem, which of the two it is
     let drawn = {};             // the HTML last put in each part
+    let typing = null;          // the field in use, where what it holds is the user's and not the team's
+    let due = false;            // whether what is drawn is behind the team
+    let pressing = false;       // whether the mouse or a finger is down
 
-    // A field in use is left as it is. A button in use keeps the focus.
     function put(id, html) {
       if (drawn[id] === html) return;
-      const active = document.activeElement, inUse = $(id).contains(active);
-      drawn[id] = null;
-      if (inUse && active.tagName !== 'BUTTON') return;
-      $(id).innerHTML = drawn[id] = html;
-      if (inUse) $(active.id)?.focus();
+      const next = document.createElement('template');
+      next.innerHTML = drawn[id] = html;
+      renew($(id), next.content, typing);
     }
 
     function update() {
+      due = false;
+      $('note').textContent = '';
       const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged);
       const parts = fightParts(data, team);
       team.champions.forEach((_, i) => {
@@ -2299,27 +2340,42 @@ const PAGE = (function () {
       parts.verdict = verdictHtml(data, team, judged, speeds);
       parts.ticks = ticksHtml(data, team, judged);
       for (const id in parts) put(id, parts[id]);
+      renewTip();
       try {
         window.history.replaceState(null, '', `#${encode(team)}`);
       } catch { /* the address stays as it is */ }
+    }
+
+    // A field left can change the team while the focus, or a press, is on its way to something else, which has to be there and
+    // to stay where it is until it has come. So the page is drawn after that: once the focus has moved, and once the mouse
+    // is up again and has made its click.
+    function updateSoon() {
+      due = true;
+      window.setTimeout(() => { if (due && !pressing) update(); });
+    }
+
+    // Whether a control pressed or changed is still there, once what is due is drawn.
+    function isThere(control) {
+      if (due) update();
+      return control.isConnected;
     }
 
     function show({ team: opened, note }) {
       team = before = opened;
       lone = [];
       drawn = {};
-      $('note').textContent = note ?? '';
       $('fight').innerHTML = fightHtml(data, team);
       $('team').innerHTML = teamHtml(data, team);
       update();
+      $('note').textContent = note ?? '';
     }
 
-    function take(next, typed = false) {
+    // Takes a team in place of the present one. Where it comes of typing, `before` stays as it is.
+    function take(next, typed = false, draw = update) {
       if (next === team) return;
       team = next;
       if (!typed) before = team;
-      $('note').textContent = '';
-      update();
+      draw();
       try {
         window.localStorage.setItem(STORED_AS, JSON.stringify(team));
       } catch { /* the team isn't remembered */ }
@@ -2327,6 +2383,7 @@ const PAGE = (function () {
 
     // A name field in use is empty, its champion's name showing through, so that its list has the three groups.
     function empty(field) {
+      typing = field;
       field.placeholder = team.champions[field.dataset.i].name;
       field.value = '';
       field.setAttribute('list', 'groups');
@@ -2353,10 +2410,22 @@ const PAGE = (function () {
       if (target !== document.activeElement || target.dataset.do !== 'name') return;
       if (target.value === team.champions[target.dataset.i].name) empty(target);
     });
+    // A menu opens as the mouse goes down, and waits for no click. Where the page isn't told that the mouse is up again, the
+    // next move without a button down says so, or the next key.
+    document.addEventListener('pointerdown', ({ target }) => { pressing = !target.closest('select'); });
+    for (const type of ['pointerup', 'pointercancel', 'pointermove', 'keydown']) {
+      document.addEventListener(type, ({ buttons }) => {
+        if (!pressing || buttons) return;
+        pressing = false;
+        if (due) updateSoon();
+      });
+    }
     document.addEventListener('input', ({ target }) => {
       const what = target.dataset.do, value = target.type === 'checkbox' ? target.checked : target.value;
       if (!what) return;
-      if (!TYPED.includes(what)) return take(change(data, team, target.dataset, value));
+      if (TYPED.includes(what)) typing = target;
+      if (!isThere(target)) return;
+      if (typing !== target) return take(change(data, team, target.dataset, value));
       const next = change(data, before, target.dataset, value);
       if (what === 'name') target.setAttribute('list', value ? 'everyone' : 'groups');
       mark(target, wrongWith(target.dataset, value, next));
@@ -2367,19 +2436,24 @@ const PAGE = (function () {
       const found = target.dataset.do === 'name' && named(data, target.value);
       if (!found) return;
       target.value = found.name;
-      take(change(data, before, target.dataset, found.name), true);
+      take(change(data, before, target.dataset, found.name), true, updateSoon);
     });
     // A field left shows what counts, whatever was typed.
     document.addEventListener('focusout', ({ target }) => {
       const { do: what, i } = target.dataset;
       if (!TYPED.includes(what)) return;
+      typing = null;
       target.value = team.champions[i]?.[what] ?? '';
       mark(target, null);
       if (what === 'name') target.setAttribute('list', 'groups');
     });
     document.addEventListener('click', ({ target }) => {
       const button = target.closest('button[data-do]');
-      if (!button || button.getAttribute('aria-disabled') === 'true') return;
+      if (!button) return;
+      // A press is meant as the button looked. Where the champion there by now has it lit, or not, as the press was to make
+      // it, there is nothing left to do.
+      const isLit = () => button.getAttribute('aria-pressed') ?? button.getAttribute('aria-checked'), was = isLit();
+      if (!isThere(button) || button.getAttribute('aria-disabled') === 'true' || isLit() !== was) return;
       const { do: what, i, n } = button.dataset;
       if (what !== 'gem') return take(change(data, team, button.dataset));
       const clicked = gemClick(team.champions[i], Number(n), lone[i]);
@@ -2395,7 +2469,6 @@ const PAGE = (function () {
     $('lists').innerHTML = listsHtml(data);
     $('key').innerHTML = hasteHtml(data, { percent: 30, turns: 2 });
     $('game').textContent = data.game;
-    tooltips(document, window);
     show(open(data, window.location.hash, stored, DEFAULT));
   }
 
