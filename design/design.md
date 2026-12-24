@@ -156,7 +156,8 @@ A passive is one of:
 | | |
 |---|---|
 | `{"at": "turn end", "part": 0.15, "to": "all"}` | a fill at the end of each of its holder's turns |
-| `{"boosts": "received", "part": 0.5}` | a boost of the fills its holder receives, or of those it gives allies, `"given"`, with a `"faction"` where it is for one alone |
+| `{"boosts": "received", "part": 0.5}` | a boost of the fills its holder receives |
+| `{"boosts": "team", "part": 0.2, "faction": "Samurai"}` | a boost of the fills everyone in the team receives, whoever gives them, or everyone of one faction; two of the same champion give it once |
 | `{"unsure": "Rune of Haste [P]", "text": "Fills …"}` | one that can't be worked out |
 
 ## A team
