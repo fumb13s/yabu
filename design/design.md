@@ -87,7 +87,8 @@ allies' cooldowns.
 
 **The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the hitter's turn meter less
 the boss's on that tick; or "Fails: 15 of 18 HP% hits before the boss moves (Gnut 3 lands 3 of 6)". Under it, what isn't
-counted.
+counted; and in a team that works, the champions whose speed is the first or last that does. The game lists speeds without their
+fraction, so there the plan can go either way.
 
 **The ticks,** a row a tick up to the boss's first turn. A column a champion, headed "**Gnut 1** 330 (355.4)", two of one
 champion numbered; then the boss; then the action, as "Gnut 1 A3: 3 hits (3 of 18)". A cell gives the turn meter to one decimal,
@@ -95,7 +96,7 @@ and the Increase SPD icon with its turns left where the champion holds it: at th
 level with the icon's middle, with as much space under the turn count as over the icon. Rows alternate in shade, whoever acts is
 framed and bold, and the boss's row is red. A planned skill still on cooldown is named in the action, in red.
 
-**Tooltips.** Each column's header explains it. A skill's gives its name, its Turn Meter fill, its MAX HP damage per hit with the
+**Tooltips.** Each column's header explains it, Speed's the hidden fraction too. A skill's gives its name, its Turn Meter fill, its MAX HP damage per hit with the
 number of hits, each "none" where it has none, then what else moves the turns. The numbers are the skill's own, without gear.
 
 **The team in the link.** The page's address changes with the team, which is written after its "#", a part browsers don't send.
