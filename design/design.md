@@ -27,9 +27,10 @@ works it out tick by tick, again on every change.
 
 ## What counts
 
-**The ticks.** Before each turn, every turn meter grows by speed × 0.07, at least once, then until the highest is at 100. The
-highest takes the turn. A turn meter has no cap, and empties as its holder's turn starts, so what a champion gains in its own
-turn is kept. An Extra Turn comes at once, with no tick before it, and empties the turn meter too.
+**The ticks.** Before each turn, every turn meter grows by speed × 0.07, at least once, then until the highest is at 100. The game
+holds 0.07 as 300647710 / 2³², a hair less, so what makes exactly 100 on paper takes one more tick. The highest takes the turn. A
+turn meter has no cap, and empties as its holder's turn starts, so what a champion gains in its own turn is kept. An Extra Turn
+comes at once, with no tick before it, and empties the turn meter too.
 
 **A tie** with the boss goes to the boss. Where champions tie, the team works only if it does whichever of them goes first.
 
@@ -49,8 +50,8 @@ cooldown waits for the first turn it is ready, with the A1 in its place; with no
 as their holder's turns start, Extra Turns among them.
 
 **Second forms.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the other form. Buffs
-stay, and the speed becomes the other form's. Everything else applies to the form a champion is in at that moment: the skills
-of the form left behind keep their cooldowns as they are, and no cut or reset reaches them.
+stay, and the speed becomes the other form's. Whichever form a champion comes to, its skills are ready, whatever cooldown they
+were left on, and only its Metamorph is on its full cooldown. Everything else applies to the form a champion is in at that moment.
 
 **Critical hits.** With 100% crit checked, every hit is critical, so what a skill does "for each critical hit" on a single
 enemy is counted. Unchecked, or for an attack on all enemies, it is named as not counted.
