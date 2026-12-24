@@ -49,8 +49,8 @@ cooldown waits for the first turn it is ready, with the A1 in its place; with no
 as their holder's turns start, Extra Turns among them.
 
 **Second forms.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the other form. Buffs
-stay, and the speed becomes the other form's. The skills of the form left behind keep their cooldowns as they are, and no reset
-reaches them. That isn't known for certain, and is the cautious reading.
+stay, and the speed becomes the other form's. Everything else applies to the form a champion is in at that moment: the skills
+of the form left behind keep their cooldowns as they are, and no cut or reset reaches them.
 
 **Critical hits.** With 100% crit checked, every hit is critical, so what a skill does "for each critical hit" on a single
 enemy is counted. Unchecked, or for an attack on all enemies, it is named as not counted.
