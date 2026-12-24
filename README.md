@@ -13,7 +13,9 @@ offline, and sends nothing anywhere.
 1. Choose the difficulty, whose aura leads the team, and the stars of Intimidating Presence if a champion has that blessing.
 2. For each champion, type the speed as the game lists it, and say whether it wears Supersonic, a Journal of Necrotos or
    Invigorated gems.
-3. Pick the skills: the first one each champion uses, and the one it uses after a teammate has reset its cooldowns.
+3. Pick the skills each champion uses, in order: those before the reset, then those after it. The names are for plans in which
+   a teammate resets cooldowns in between, but YABU doesn't wait for that. A champion uses its next skill on its next turn,
+   or, if the skill is still on cooldown then, on the first turn it is ready.
 
 The verdict follows every change. "Works at" gives the speeds each champion can have while the others stay as they are, or, in
 a team that fails, the nearest one that mends the team by itself, if there is one. The table at the bottom shows every tick.
@@ -66,8 +68,27 @@ It prints the page's table of ticks, the verdict, and the speeds that work or th
 characters wide. The exit code is 0 for a team that works, 1 for one that fails, and 2, with a line that says why, where the
 file can't be read or doesn't hold a team that can be played.
 
-To write a file for your own team, start from `tests/team.json`. "A team" in [the design](design/design.md) explains each
-field.
+To write a file for your own team, of one to six champions, start from `tests/team.json`. It needs every field in there:
+
+| Field | What it holds |
+|---|---|
+| `boss` | `"Easy"`, `"Normal"`, `"Hard"` or `"Brutal"` |
+| `leader` | the place of the champion whose aura leads, **counted from 0**: `0` is the first in the list. `null` is for none, and a champion without a speed aura counts as none |
+| `presence` | the stars of Intimidating Presence, 1 to 6, or `0` for none |
+| `name` | the champion's full name, spelled as on the page |
+| `speed` | as the game lists it, a whole number from 1 to 700 |
+| `supersonic` | `true` or `false` |
+| `journal` | the level of the Journal of Necrotos, 1 to 6, or `0` for none |
+| `gems` | how many Invigorated gems, 0 to 2, or up to 1 beside a Journal |
+| `crit` | `true` for 100% crit, else `false` |
+| `skills` | two lists, the skills before the reset and those after it, each in order. Either can be empty |
+
+A skill goes by its slot, as `{"skill": "A3"}`. Metamorph, which the page and the command call "Morph", is `"A4"`. After it,
+the slots are those of the other form, where the Metamorph back is `"A4"` too, but `"A3"` for Gharol Bloodmaul and Mezomel
+Luperfang. A skill used on one ally also needs that ally's place, counted from 0: `{"skill": "A2", "on": 1}`.
+
+Where a champion's two forms differ in base speed, `speed2` can give the speed listed in the other form. Without it, YABU
+works it out from `speed`.
 
 ## Building and testing
 
