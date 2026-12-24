@@ -1,0 +1,73 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const YABU = require('../engine.js');
+const PAGE = require('../page.js');
+const GAME = require('../data.json');
+const { build, source } = require('../build.js');
+const { browser } = require('./helpers.js');
+
+const BUILT = build();
+
+// The scripts of a page as a browser finds them, each ending at the first "</script".
+const scriptsOf = html => [...html.matchAll(/<script\b[^>]*>(.*?)<\/script/gis)].map(([, script]) => script);
+
+// The sources with one of them changed.
+const withSource = (name, change) => wanted => wanted === name ? change(source(name)) : source(wanted);
+
+test('docs/index.html is what the sources give', () => {
+  assert.ok(source('docs/index.html') === BUILT, 'docs/index.html is out of date: run node build.js');
+});
+
+test('each part is in it, whole', () => {
+  const [data, engine, page] = scriptsOf(BUILT);
+  assert.deepEqual(JSON.parse(data), GAME);
+  assert.ok(engine.trim() === source('engine.js').trim() && page.trim() === source('page.js').trim());
+  assert.ok(BUILT.includes(source('page.css')));
+});
+
+test('the one file is enough to draw the page', () => {
+  const page = browser(), [data, ...scripts] = scriptsOf(BUILT);
+  page.part('data').textContent = data;
+  const context = vm.createContext({ document: page.document, window: page.window, TextEncoder, btoa });
+  for (const script of scripts) vm.runInContext(script, context);
+  assert.ok(page.says('verdict').startsWith('Works: all 18'));
+  assert.equal(page.part('game').textContent, GAME.game);
+  assert.equal(page.window.location.hash, `#${PAGE.encode(PAGE.DEFAULT)}`);
+});
+
+test('nothing in it loads from anywhere, or sends anything', () => {
+  const team = PAGE.DEFAULT, judged = YABU.judge(GAME, team);
+  const drawn = [PAGE.fightHtml(GAME, team), PAGE.teamHtml(GAME, team), PAGE.verdictHtml(GAME, team, judged),
+    PAGE.ticksHtml(GAME, team, judged), PAGE.listsHtml(GAME)].join('');
+  const markup = BUILT.replace(/(<(script|style)\b[^>]*>).*?(?=<\/\2)/gis, '$1') + drawn;
+  const loading = new RegExp('\\s(?:src|srcset|imagesrcset|href|xlink:href|data|poster|background|manifest|action|' +
+    'formaction|ping)\\s*=\\s*["\']?([^"\'\\s>]*)', 'gi');
+  const addresses = [...markup.matchAll(loading)].map(([, address]) => address);
+  assert.ok(addresses.length > 20);  // the icons among them
+  assert.deepEqual(addresses.filter(address => !address.startsWith('data:')), []);
+  assert.doesNotMatch(markup, /http-equiv|<base\b/i);
+
+  assert.deepEqual([...BUILT.matchAll(/@import|url\(\s*["']?(?!data:).{0,40}/gi)].map(String), []);
+  const [, ...scripts] = scriptsOf(BUILT);
+  const sending = /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|Worker|import)\b|https?:/g;
+  assert.deepEqual([...scripts.join('').matchAll(sending)].map(String), []);
+});
+
+test('a page.html with one of the four places missing, or there twice, is not built', () => {
+  for (const place of ['href="page.css"', 'id="data"', 'src="engine.js"', 'src="page.js"']) {
+    assert.throws(() => build(withSource('page.html', html => html.replace(place, 'id="x"'))), /page\.html/, place);
+  }
+  assert.throws(() => build(withSource('page.html', html => html + html)), /page\.html/);
+});
+
+test('a part that would end its element early is not built in', () => {
+  for (const [name, text] of [['engine.js', '</script>'], ['page.js', '</SCRIPT '], ['page.js', '<!-- <script>'],
+    ['page.css', '</style>']]) {
+    assert.throws(() => build(withSource(name, whole => `${whole}/* ${text} */`)), new RegExp(name.replace('.', '\\.')));
+  }
+  const text = "</script><!-- <script>&amp; $$ $' $`";  // the last three mean something to `replace`
+  const [data] = scriptsOf(build(withSource('data.json', () => JSON.stringify({ text }))));
+  assert.doesNotMatch(data, /[<>&]/);
+  assert.deepEqual(JSON.parse(data), { text });
+});

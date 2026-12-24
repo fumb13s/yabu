@@ -1,0 +1,2 @@
+# The same line ends everywhere, so that the built page comes out the same everywhere.
+* text=auto eol=lf

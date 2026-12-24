@@ -320,8 +320,9 @@ const YABU = (function () {
   const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value);
   const wholeFrom = (least, most) => `a whole number from ${least} to ${most}`;
 
-  // Text that may come from a link, made safe to print in a line.
-  const quoted = text => `"${text.slice(0, 40).replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '?')}"`;
+  // Text from anywhere, made safe to print in a line.
+  const printable = text => text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '?');
+  const quoted = text => `"${printable(text.slice(0, 40))}"`;
 
   // Why a team can't be played, in one line, or null. The team can be anything that JSON can hold.
   function problem(data, team) {
@@ -384,7 +385,7 @@ const YABU = (function () {
 
   return {
     fight, judge, worksAt, fixedAt, problem, champion, speed,
-    plan, skillOf, isMorph, comes, allies, otherSpeed, isSpeed, roomForGems,
+    plan, skillOf, isMorph, comes, allies, otherSpeed, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS,
   };
 })();

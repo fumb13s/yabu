@@ -174,15 +174,8 @@ const PAGE = (function () {
     return LINK + base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  // A team from its JSON, with nothing in it but what a team has. Null for anything else.
-  function read(data, json) {
-    let team;
-    try {
-      team = JSON.parse(json);
-    } catch {
-      return null;
-    }
-    if (engine.problem(data, team)) return null;
+  // A team that can be played, with nothing in it but what a team has.
+  function tidy(data, team) {
     const { boss, leader, presence } = team, size = team.champions.length;
     const champions = team.champions.map((own, i) => {
       const { speed, supersonic, journal, gems, crit } = own, record = engine.champion(data, own.name);
@@ -194,6 +187,17 @@ const PAGE = (function () {
       return kept;
     });
     return led(data, { boss, leader, presence, champions });
+  }
+
+  // A team from its JSON. Null for anything else.
+  function read(data, json) {
+    let team;
+    try {
+      team = JSON.parse(json);
+    } catch {
+      return null;
+    }
+    return engine.problem(data, team) ? null : tidy(data, team);
   }
 
   function decode(data, text) {
@@ -265,6 +269,86 @@ const PAGE = (function () {
       ...(also ? [`Also: ${also}`] : []),
       ...(skill.unsure ? [`Does something that isn't counted: ${skill.text}`] : []),
     ].join('\n');
+  }
+
+  // ---- The verdict and the ticks in words, for the page and for the terminal
+
+  // For each champion, the speeds that work, or in a failing team the nearest that mends it.
+  const speedsOf = (data, team, { works }) =>
+    team.champions.map((_, i) => works ? engine.worksAt(data, team, i) : engine.fixedAt(data, team, i));
+
+  const WORKS_AT = 'works at';  // what heads the speeds that work
+
+  function speedsText(works, speeds) {
+    if (!works) return speeds === null ? '' : `fixed at ${speeds}`;
+    const [least, most] = speeds;
+    return most === null ? `${least}+` : least === most ? `${least}` : `${least}–${most}`;
+  }
+
+  // The verdict, then a line for what isn't counted, each `left` out with its text, and one for who stands at the edge.
+  function verdictLines(data, team, judged, speeds) {
+    const { works, hits, ahead, short, uncounted } = judged, names = labels(data, team);
+    const missed = short.map(({ who, landed, planned }) => `${names[who]} lands ${landed} of ${planned}`);
+    const lines = [{ says: works
+      ? `Works: all ${engine.HITS} HP% hits land before the boss moves, the last one ` +
+        `${ahead < 0.05 ? 'less than 0.1' : ahead.toFixed(1)} ahead of it`
+      : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves` +
+        (missed.length ? ` (${missed.join(', ')})` : ': the skills picked have no more') }];
+
+    if (uncounted.length) {
+      const left = uncounted.map(({ who, source, text }) => ({ name: `${names[who]}'s ${source}`, text }));
+      lines.push({ says: 'Not counted, may change the turns: ', left });
+    }
+    const atEdge = ([least, most], { speed }) => (speed === least && least > engine.LEAST_SPEED) || speed === most;
+    const edge = works ? names.filter((_, i) => atEdge(speeds[i], team.champions[i])) : [];
+    if (edge.length) {
+      lines.push({ says: `At the edge of what works: ${edge.join(', ')}. ` +
+        'The game lists speeds without their fraction, so this can go either way.' });
+    }
+    return lines;
+  }
+
+  const hasteText = held => `Increase SPD ${held.percent}%, ${counted(held.turns, 'more turn')}`;
+
+  // What a champion did on a tick, as "Gnut 1 A3: 3 hits (3 of 18)".
+  function action(data, own, name, turns) {
+    const { forms } = engine.champion(data, own.name);
+    const used = [], did = [];
+    for (const { form, slot, waits, hits, sum } of turns) {
+      const named = slot => buttonName(engine.skillOf(forms[form], slot));
+      const { does } = engine.skillOf(forms[form], slot);
+      const done = kind => does.find(e => e.do === kind && engine.comes(e, own));
+      const cut = done('cut');
+      used.push(named(slot) + (waits ? ` (${named(waits)} on cooldown)` : ''));
+      if (cut) did.push(cut.turns === null ? 'reset' : `cooldowns cut by ${cut.turns}`);
+      if (done('fill')) did.push('fill');
+      if (done('haste')) did.push('Increase SPD');
+      if (hits) did.push(`${counted(hits, 'hit')} (${sum} of ${engine.HITS})`);
+    }
+    return `${name} ${used.join(', ')}${did.length ? `: ${did.join(', ')}` : ''}`;
+  }
+
+  const withAura = (data, team, i, form, listed) => engine.speed(data, team, i, form, listed).toFixed(1);
+
+  // The table of ticks. What heads a column is a name, and for a champion and the boss a speed. A row holds the turn meters,
+  // the boss's last, and for each champion the Increase SPD it holds.
+  function ticksTable(data, team, judged) {
+    const names = labels(data, team), boss = names.length;
+    const heads = [
+      ['Tick'],
+      ...team.champions.map(({ speed }, i) => [names[i], `${speed} (${withAura(data, team, i, 0, speed)})`]),
+      ['Boss', data.bosses[team.boss]],
+      ['Action'],
+    ];
+    const rows = judged.ticks.map(({ tm, haste, who, turns }, n) => {
+      // Where nobody has a turn, nobody is at 100, however near.
+      const shown = tm.map(value => value.toFixed(1)).map(text => who === null && text === '100.0' ? '99.9' : text);
+      let act = '';
+      if (who === boss) act = "the boss's first turn";
+      else if (who !== null) act = action(data, team.champions[who], names[who], turns);
+      return { tick: n + 1, tm: shown, haste, who, act, waits: turns.some(turn => turn.waits) };
+    });
+    return { heads, rows };
   }
 
   // ---- HTML
@@ -351,7 +435,7 @@ const PAGE = (function () {
       'fraction, so with the first or the last speed that works, the plan can go either way.' },
     { head: 'with aura', parts: ['aura'], says: () =>
       "Speed in the fight: the speed listed plus the leader's aura." },
-    { head: 'works at', parts: ['works'], kind: 'works-at', says: () =>
+    { head: WORKS_AT, parts: ['works'], kind: 'works-at', says: () =>
       `The speeds, as listed, that still land all ${engine.HITS} HP% hits before the boss while everyone else stays ` +
       "the same. When they don't land: the nearest speed that fixes it by itself, if there is one." },
     { head: 'Supersonic', parts: ['supersonic'], kind: 'c', says: data =>
@@ -441,7 +525,7 @@ const PAGE = (function () {
         { type: 'text', list: 'groups', autocomplete: 'off', spellcheck: 'false', value: own.name }),
       speed: speed('speed', 'speed'),
       speed2: '',
-      aura: engine.speed(data, team, i, 0, own.speed).toFixed(1),
+      aura: withAura(data, team, i, 0, own.speed),
       supersonic: checkbox('supersonic', 'Supersonic'),
       journal: tag('select', { ...control('journal', { i }), 'aria-label': `${name}: Journal of Necrotos` },
         data.journal.map((_, level) => option(level, level ? `level ${level}` : 'none', own.journal))),
@@ -455,7 +539,7 @@ const PAGE = (function () {
       parts.speed2 = tag('span', { class: 'second' }, tag('span', { class: 'dim', 'data-tip': says }, 'Morph'), ' ',
         speed('speed2', 'speed in the other form'));
       parts.aura = tag('span', { class: 'level' }, parts.aura) +
-        tag('span', { class: 'level second' }, engine.speed(data, team, i, 1, own.speed2).toFixed(1));
+        tag('span', { class: 'level second' }, withAura(data, team, i, 1, own.speed2));
     }
     parts.aura = tag('span', { class: 'dim' }, parts.aura);
     return parts;
@@ -471,102 +555,52 @@ const PAGE = (function () {
     return tag('thead', {}, tag('tr', {}, head)) + tag('tbody', {}, rows);
   }
 
-  // For each champion, the speeds that work, or in a failing team the nearest that mends it.
-  const speedsOf = (data, team, { works }) =>
-    team.champions.map((_, i) => works ? engine.worksAt(data, team, i) : engine.fixedAt(data, team, i));
-
   function worksHtml(works, speeds) {
-    if (!works) return speeds === null ? '' : tag('span', { class: 'fix' }, `fixed at ${speeds}`);
-    const [least, most] = speeds;
-    return tag('span', { class: 'dim' }, most === null ? `${least}+` : least === most ? least : `${least}–${most}`);
+    const text = speedsText(works, speeds);
+    return text && tag('span', { class: works ? 'dim' : 'fix' }, text);
   }
 
   function verdictHtml(data, team, judged, speeds = speedsOf(data, team, judged)) {
-    const { works, hits, ahead, short, uncounted } = judged, names = labels(data, team);
-    const missed = short.map(({ who, landed, planned }) => `${names[who]} lands ${landed} of ${planned}`);
-    const lines = [tag('div', { class: `verdict ${works ? 'works' : 'fails'}` }, esc(works
-      ? `Works: all ${engine.HITS} HP% hits land before the boss moves, the last one ` +
-        `${ahead < 0.05 ? 'less than 0.1' : ahead.toFixed(1)} ahead of it`
-      : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves` +
-        (missed.length ? ` (${missed.join(', ')})` : ': the skills picked have no more')))];
-
-    if (uncounted.length) {
-      const left = uncounted.map(({ who, source, text }) =>
-        tag('span', { class: 'what', tabindex: 0, 'data-tip': text }, esc(`${names[who]}'s ${source}`)));
-      lines.push(tag('div', { class: 'note' }, 'Not counted, may change the turns: ', left.join(', ')));
-    }
-    const atEdge = ([least, most], { speed }) => (speed === least && least > engine.LEAST_SPEED) || speed === most;
-    const edge = works ? names.filter((_, i) => atEdge(speeds[i], team.champions[i])) : [];
-    if (edge.length) {
-      lines.push(tag('div', { class: 'note' }, `At the edge of what works: ${esc(edge.join(', '))}. ` +
-        'The game lists speeds without their fraction, so this can go either way.'));
-    }
-    return lines.join('');
+    const uncounted = ({ name, text }) => tag('span', { class: 'what', tabindex: 0, 'data-tip': text }, esc(name));
+    const [verdict, ...notes] = verdictLines(data, team, judged, speeds);
+    return tag('div', { class: `verdict ${judged.works ? 'works' : 'fails'}` }, esc(verdict.says)) +
+      notes.map(({ says, left = [] }) => tag('div', { class: 'note' }, esc(says), left.map(uncounted).join(', '))).join('');
   }
 
   // The icon of an Increase SPD with its turns left, or the room for one.
   function hasteHtml(data, held) {
     if (!held) return tag('span', { class: 'haste' });
-    const says = `Increase SPD ${held.percent}%, ${counted(held.turns, 'more turn')}`;
-    return tag('span', { class: 'haste', 'data-tip': says },
+    return tag('span', { class: 'haste', 'data-tip': hasteText(held) },
       tag('img', { src: data.images[`haste${held.percent}`], alt: 'Increase SPD' }), tag('b', {}, held.turns));
   }
 
-  // What a champion did on a tick, as "Gnut 1 A3: 3 hits (3 of 18)".
-  function action(data, own, name, turns) {
-    const { forms } = engine.champion(data, own.name);
-    const used = [], did = [];
-    for (const { form, slot, waits, hits, sum } of turns) {
-      const named = slot => buttonName(engine.skillOf(forms[form], slot));
-      const { does } = engine.skillOf(forms[form], slot);
-      const done = kind => does.find(e => e.do === kind && engine.comes(e, own));
-      const cut = done('cut');
-      used.push(named(slot) + (waits ? ` (${named(waits)} on cooldown)` : ''));
-      if (cut) did.push(cut.turns === null ? 'reset' : `cooldowns cut by ${cut.turns}`);
-      if (done('fill')) did.push('fill');
-      if (done('haste')) did.push('Increase SPD');
-      if (hits) did.push(`${counted(hits, 'hit')} (${sum} of ${engine.HITS})`);
-    }
-    return `${name} ${used.join(', ')}${did.length ? `: ${did.join(', ')}` : ''}`;
-  }
-
-  function ticksHead(data, team, names) {
-    const withAura = (i, form, listed) => engine.speed(data, team, i, form, listed).toFixed(1);
+  function ticksHead(data, team, heads) {
+    const [tick, ...rest] = heads.map(([name, speed]) => speed ? `${tag('b', {}, esc(name))} ${speed}` : name);
     const champions = team.champions.map(({ name, speed, speed2 }, i) => {
       const other = speed2 === undefined ? ''
-        : ` In the other form: ${speed2}, ${withAura(i, 1, speed2)} with the aura.`;
-      return headCell(undefined, `${name}: ${speed} speed listed, ${withAura(i, 0, speed)} with the aura.${other} ` +
-        `Below: the Turn Meter at each tick, framed when ${names[i]} acts.`,
-      `${tag('b', {}, esc(names[i]))} ${speed} (${withAura(i, 0, speed)})`);
+        : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
+      return headCell(undefined, `${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.` +
+        `${other} Below: the Turn Meter at each tick, framed when ${heads[i + 1][0]} acts.`, rest[i]);
     });
     return [
       headCell(undefined, "Each tick, every Turn Meter grows by 7% of its holder's speed. The highest at 100 or more " +
-        'takes a turn. A tie with the boss goes to the boss.', 'Tick'),
+        'takes a turn. A tie with the boss goes to the boss.', tick),
       ...champions,
-      headCell('boss', `The Abyss Devourer. All ${engine.HITS} HP% hits have to land before its first turn.`,
-        `${tag('b', {}, 'Boss')} ${data.bosses[team.boss]}`),
+      headCell('boss', `The Abyss Devourer. All ${engine.HITS} HP% hits have to land before its first turn.`, rest.at(-2)),
       headCell('l', 'Who acts on that tick, with which skill, and what it does: Turn Meter fills, Increase SPD, and ' +
-        'HP% hits with their count so far.', 'Action'),
+        'HP% hits with their count so far.', rest.at(-1)),
     ];
   }
 
   function ticksHtml(data, team, judged) {
-    const names = labels(data, team), boss = names.length;
+    const { heads, rows } = ticksTable(data, team, judged), boss = team.champions.length;
     const cell = (kind, side, html) => tag('td', { class: kind }, tag('div', { class: `cell ${side}` }, html));
-    const rows = judged.ticks.map(({ tm, haste, who, turns }, n) => {
-      // Where nobody has a turn, nobody is at 100, however near.
-      const shown = tm.map(value => value.toFixed(1)).map(text => who === null && text === '100.0' ? '99.9' : text);
-      let act = '';
-      if (who === boss) act = "the boss's first turn";
-      else if (who !== null) act = action(data, team.champions[who], names[who], turns);
-      return tag('tr', { class: who === boss && 'boss' },
-        cell(undefined, 'r', n + 1),
-        names.map((_, i) =>
-          cell(i === who && 'goes', 'apart', hasteHtml(data, haste[i]) + tag('span', {}, shown[i]))),
-        cell('boss', 'r', shown[boss]),
-        cell(turns.some(turn => turn.waits) ? 'l off' : 'l', 'l', esc(act)));
-    });
-    return tag('thead', {}, tag('tr', {}, ticksHead(data, team, names))) + tag('tbody', {}, rows);
+    const drawn = rows.map(({ tick, tm, haste, who, act, waits }) => tag('tr', { class: who === boss && 'boss' },
+      cell(undefined, 'r', tick),
+      haste.map((held, i) => cell(i === who && 'goes', 'apart', hasteHtml(data, held) + tag('span', {}, tm[i]))),
+      cell('boss', 'r', tm[boss]),
+      cell(waits ? 'l off' : 'l', 'l', esc(act))));
+    return tag('thead', {}, tag('tr', {}, ticksHead(data, team, heads))) + tag('tbody', {}, drawn);
   }
 
   // The names to pick from: the three groups, for an empty field, and everyone, for one with something typed. A browser may
@@ -741,7 +775,8 @@ const PAGE = (function () {
   }
 
   return {
-    labels, named, fresh, pick, change, gemClick, encode, decode, open, DEFAULT,
+    labels, named, fresh, pick, change, gemClick, tidy, encode, decode, open, DEFAULT,
+    speedsOf, WORKS_AT, speedsText, verdictLines, hasteText, ticksTable,
     skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };
 })();

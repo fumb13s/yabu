@@ -1,0 +1,91 @@
+# YABU: Yet Another Beholder Utility
+
+Does your RAID: Shadow Legends team land 18 HP% hits on the Abyss Devourer before the boss takes its first turn? YABU plays
+the fight tick by tick up to that turn, and tells you.
+
+An HP% hit is one that deals a part of the target's MAX HP. Gnut's Blessed Bash, for one, has three.
+
+## How to use it
+
+Download `docs/index.html` and open it in a browser, or open the page where somebody serves it. It is one file, works
+offline, and sends nothing anywhere.
+
+1. Choose the difficulty, whose aura leads the team, and the stars of Intimidating Presence if a champion has that blessing.
+2. For each champion, type the speed as the game lists it, and say whether it wears Supersonic, a Journal of Necrotos or
+   Invigorated gems.
+3. Pick the skills: the first one each champion uses, and the one it uses after a teammate has reset its cooldowns.
+
+The verdict follows every change. "Works at" gives the speeds each champion can have while the others stay as they are, or, in
+a team that fails, the nearest one that mends the team by itself, if there is one. The table at the bottom shows every tick.
+Point at a column's head, a skill or anything with a dotted line under it, and the page explains it.
+
+The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team again.
+
+## What it counts, and what it leaves out
+
+**A verdict takes these for granted.** If one isn't so, don't trust it:
+
+- Every champion is fully ascended and has all its skill books.
+- You use the skills picked, in that order. Where one is still on cooldown, the champion uses its A1 and keeps the skill for
+  the first turn it is ready. With no skill left to use, it uses its A1.
+- A champion with "100% crit" checked never fails to land a critical hit.
+
+**It counts** the leader's aura, Intimidating Presence and Increase SPD; Turn Meter fills, with what Supersonic, the Journal,
+Invigorated and some champions' passives add to them; Extra Turns; cooldowns, and what cuts or resets them; and second forms.
+The boss has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal, and nothing slows it. If it ties with a
+champion, it goes first. If two champions tie, the team works only if it does whichever of them goes first.
+
+**It names what it can't count.** Some skills and passives turn on chance, or on what happens in the fight. Those that could
+change the turns stand under the verdict, after "Not counted, may change the turns". They can help the plan or spoil it.
+
+**It leaves these out without a word**, so think of them yourself:
+
+- Other gear, masteries, Battle Skills and other blessings. What they add to the speed the game lists is counted, as part of
+  that speed. Anything else they do to speeds, Turn Meters or cooldowns isn't.
+- HP% damage that depends on something in the fight, such as Poisons or burns. Those hits aren't among the 18.
+- How much damage the hits do, and whether it is enough.
+- Anything after the boss's first turn.
+
+**Leave some room.** The game lists speeds without their fraction, so with a champion at the first or the last speed that
+works, the plan can go either way. The page says so when one is.
+
+## Not checked against a real fight
+
+YABU's results haven't been checked against a real fight yet. A verdict is what the rules above come to, not a promise.
+
+## The command
+
+With [Node](https://nodejs.org) 22, a team in a file can be checked in the terminal:
+
+```
+node yabu.js tests/team.json
+```
+
+It prints the page's table of ticks, the verdict, and the speeds that work or the ones that mend the team. A cell with
+"+30% 2t" is a champion that holds a 30% Increase SPD for 2 more of its turns. With six champions the table is about 160
+characters wide. The exit code is 0 for a team that works, 1 for one that fails, and 2, with a line that says why, where the
+file can't be read or doesn't hold a team that can be played.
+
+To write a file for your own team, start from `tests/team.json`. "A team" in [the design](design/design.md) explains each
+field.
+
+## Building and testing
+
+There is nothing to install but Node 22.
+
+```
+node build.js
+node --test "tests/*.test.js"
+```
+
+The first puts `page.html`, `page.css`, `page.js`, `engine.js` and `data.json` together into `docs/index.html`. Run it after
+changing any of them, and commit the result with the change: a test checks that the two agree.
+
+[design/design.md](design/design.md) says what the tool does and why, with the exact rules of the fight.
+
+## The data
+
+`data.json` holds the game's data for the version it names, which the page gives at its foot. After an update of the game,
+champions that are new or have changed will be missing or wrong until that file is updated.
+
+YABU isn't affiliated with the makers of RAID: Shadow Legends.

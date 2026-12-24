@@ -39,4 +39,54 @@ function dataWith(changes) {
   return data;
 }
 
-module.exports = { DATA, near, picks, own, team, T, having, at, dataWith };
+// What a reader sees of some HTML.
+const plain = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+  .replace(/&amp;/g, '&');
+const text = html => plain(html.replace(/<[^>]*>/g, ''));
+
+// As much of a browser as the page needs: its parts by id, with how often each was drawn; which control has the focus; and
+// a user who does things to controls.
+function browser({ hash = '', stored = null, blocked = false } = {}) {
+  const parts = new Map(), heard = {}, store = new Map(stored ? [['yabu', stored]] : []);
+  const refuse = () => { throw new Error('blocked'); };
+  function part(id) {
+    let html = '';
+    if (!parts.has(id)) parts.set(id, {
+      drawn: 0, focused: 0, style: {}, textContent: '',
+      get innerHTML() { return html; },
+      set innerHTML(next) { html = next; this.drawn++; },
+      contains: control => control?.inside === id,
+      focus() { this.focused++; },
+    });
+    return parts.get(id);
+  }
+  const listen = (type, listener) => (heard[type] ??= []).push(listener);
+  const document = { activeElement: null, getElementById: part, addEventListener: listen };
+  const window = {
+    location: { hash }, addEventListener: listen,
+    history: { replaceState: (state, title, url) => blocked ? refuse() : void (window.location.hash = url) },
+    get localStorage() {
+      if (blocked) refuse();
+      return { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+    },
+  };
+  // A control within a part of the page.
+  const control = (inside, dataset, value) => ({
+    inside, dataset, value, id: dataset.do, tagName: dataset.do === 'pick' || dataset.do === 'gem' ? 'BUTTON' : 'INPUT',
+    setAttribute(name, value) { this[name] = value; },
+    removeAttribute(name) { delete this[name]; },
+    getAttribute: () => null,
+    matches: () => false,
+    closest(selector) { return selector.includes('data-do') ? this : null; },
+  });
+  function does(type, target) {
+    if (type === 'focusin') document.activeElement = target;
+    if (type === 'focusout') document.activeElement = null;
+    for (const listener of heard[type] ?? []) listener({ type, target });
+  }
+  const types = (field, ...values) => values.forEach(value => { field.value = value; does('input', field); });
+  const kept = () => store.has('yabu') ? JSON.parse(store.get('yabu')) : null;
+  return { document, window, part, control, does, types, kept, says: id => text(part(id).innerHTML) };
+}
+
+module.exports = { DATA, near, picks, own, team, T, having, at, dataWith, plain, text, browser };
