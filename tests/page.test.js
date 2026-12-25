@@ -20,8 +20,8 @@ const ticks = (data, given) => PAGE.ticksHtml(data, given, YABU.judge(data, give
 
 test('short names, numbered where two would read the same', () => {
   assert.deepEqual(PAGE.labels(DATA, T), ['Fast', 'Hits 1', 'Hits 2', 'Hits 3', 'Second', 'Clock']);
-  const sentinels = team(['Sentinel', 100], ['Sunken Sentinel', 100]);  // two champions, one short name
-  assert.deepEqual(PAGE.labels(GAME, sentinels), ['Sentinel 1', 'Sentinel 2']);
+  const alike = dataWith({ Hitter: hitter => { hitter.short = 'Hits'; } });  // two champions, one short name
+  assert.deepEqual(PAGE.labels(alike, team(['Hits', 100], ['Hitter', 100])), ['Hits 1', 'Hits 2']);
 });
 
 // A champion as it comes into the first place of a team, beside others.
@@ -287,8 +287,11 @@ test('names as they are typed', () => {
   assert.equal(found('gnut'), 'Gnut');
   assert.equal(found(" ash'nar  dragonsoul"), 'Ash’nar Dragonsoul');
   assert.equal(found('lyssan'), 'Lyssandra');            // only one has that in its name
-  assert.equal(found('acolyte'), 'Acolyte');             // and not the Acolyte of the Slither
   assert.deepEqual([found('the'), found(''), found('Nobody')], [undefined, undefined, undefined]);
+
+  // One's whole name, though another has it in theirs, and comes first.
+  const data = dataWith({ Fast: fast => { fast.name = 'Hits the First'; } });
+  assert.deepEqual(['hits', 'hits t'].map(typed => PAGE.named(data, typed)?.name), ['Hits', 'Hits the First']);
 });
 
 test('the gems: the one clicked lights up or greys out', () => {
@@ -556,7 +559,8 @@ test("a skill's tooltip", () => {
   assert.ok(skillTip(GAME, 'Sydax King-killer', 'A2').includes(
     "MAX HP damage: 3.5% of the target's MAX HP per hit, 2 hits"));  // the two are listed apart
   assert.ok(skillTip(GAME, 'Astralith', 'A1').includes('15% to everyone on a critical hit'));
-  assert.ok(skillTip(GAME, 'Deephook Nagis', 'A2').includes('15% to another ally; 15% to itself'));
+  const both = dataWith({ Gift: ({ forms: [{ skills }] }) => skills[1].does.push({ do: 'fill', part: 0.15, to: 'self' }) });
+  assert.ok(skillTip(both, 'Gift', 'A2').includes('\nTurn Meter fill: 50% to another ally; 15% to itself\n'));
   assert.ok(skillTip(GAME, 'Xiloco the Encrusted', 'A2').includes("cuts an ally's cooldowns by 2 turns"));
 });
 
