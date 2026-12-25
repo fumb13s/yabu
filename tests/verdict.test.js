@@ -187,6 +187,7 @@ test('why a team cannot be played', () => {
     [having(1, { gems: 2 }), null],
     [having(1, { name: 'Twin', speed2: 700, skills: picks(['A2', 'A2'], ['A3', 'A2']) }), null],
     [gift(0), null],
+    [having(1, { name: 'Chief', skills: picks(['A3', 'A4']) }), null],  // neither can be used in this team
     [having(1, { skills: manyPicks(150, 50) }), null],
 
     [[T], "This isn't a team"],

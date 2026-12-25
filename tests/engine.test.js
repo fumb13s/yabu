@@ -120,6 +120,37 @@ test('a cooldown that nothing resets', () => {
     [[0, 'A2', null], [1, 'A3', null], [0, 'A1', 'A2']]);
 });
 
+test('a skill that cannot be used: the A1, and on to the next pick', () => {
+  const fight = YABU.fight(DATA, team(['Chief', 500, 'A3', 'A4', 'A2'], ['Hitter', 100]));
+  assert.deepEqual(all(fight).slice(0, 4).map(t => [t.slot, t.barred]),
+    [['A1', 'A3'], ['A1', 'A4'], ['A2', null], ['A1', null]]);
+});
+
+test('a skill that is there with others in the team', () => {
+  const [tick] = YABU.fight(DATA, team(['Chief', 500, 'A4'], ['Kin', 100])).ticks.filter(({ turns }) => turns.length);
+  assert.deepEqual(tick.turns.map(t => [t.who, t.slot, t.barred]), [[0, 'A4', null], [0, 'A1', null]]);
+});
+
+test('a boost that is there with others in the team', () => {
+  const data = dataWith({ Taker: ({ forms: [{ passives: [boost] }] }) => { boost.needs = { allies: 1, names: ['Kin'] }; } });
+  // The fill of 30 on tick 3 brings Taker, at 63 then, to 93, or with the boost to 108.
+  for (const [name, tm] of [['Hitter', 114], ['Kin', 129]]) {
+    near(YABU.fight(data, team(['Lead', 500, 'A2'], ['Taker', 300], [name, 100])).ticks[3].tm[1], tm);
+  }
+});
+
+test("the first time a skill is used is that of its form, and one that stands in for another's counts", () => {
+  const data = dataWith({ Twin: ({ forms }) => {
+    for (const { skills: [hit] } of forms) hit.does = [{ do: 'fill', part: 0.2, to: 'self', first: true }];
+  } });
+  const turnMeters = (...slots) => YABU.fight(data, team(['Twin', 500, ...slots])).ticks
+    .filter(({ who }) => who === 0).slice(0, 5).map(({ tm: [own] }) => own);
+  // The second A1 fills nothing. After the Metamorph on tick 9 the other form's does, at 34.3 a tick, and then no more.
+  [105, 125, 105, 122.9, 102.9].forEach((tm, i) => near(turnMeters('A1', 'A1', 'A2')[i], tm));
+  // After the Metamorph on tick 3 A3 waits, with the A1 in its place, which fills in the Extra Turn alone.
+  [105, 122.9, 102.9].forEach((tm, i) => near(turnMeters('A2', 'A3')[i], tm));
+});
+
 test('a turn tells the ally its skill was used on, if it was used on one', () => {
   const gift = having(0, { skills: [[{ skill: 'A2', on: 1 }], []] }, team(['Gift', 500], ['Lead', 100]));
   assert.deepEqual(all(YABU.fight(DATA, gift)).slice(0, 2).map(t => [t.slot, t.on]), [['A2', 1], ['A1', null]]);

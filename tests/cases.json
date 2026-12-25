@@ -207,6 +207,63 @@
      {"name": "Lead", "speed": 340, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
    "turns": [["boss", 5, 119]]},
 
+  {"name": "only with others in the team",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Chief", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2"}], []]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
+     {"name": "Hitter", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [1, 4, 114], [2, 5, 131.5]]},
+
+  {"name": "without them",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Chief", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2"}], []]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [1, 5, 105]]},
+
+  {"name": "only without others",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2"}], []]},
+     {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 125]]},
+
+  {"name": "beside them",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2"}], []]},
+     {"name": "Hitter", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 105]]},
+
+  {"name": "the first time alone",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A3"}, {"skill": "A3"}], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 125], [0, 9, 105]],
+   "slots": [[0, 0, "A3", null], [0, 0, "A3", null], [0, 0, "A1", null]]},
+
+  {"name": "not beside another who can place it",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A3"}], []]},
+     {"name": "Shy", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 105]]},
+
+  {"name": "on one champion",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Usher", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A3", "on": 1}], []]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [1, 4, 159]]},
+
+  {"name": "on any other",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Usher", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A3", "on": 1}], []]},
+     {"name": "Reset", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [1, 4, 114]]},
+
   {"name": "what isn't sure",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Luck", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
