@@ -150,7 +150,7 @@ const YABU = (function () {
     let hits = 0, ahead = null, tied = false;
     let tick = null;            // the present one
     let taken = 0;              // turns so far, the present one included
-    let waiting = 0;            // Extra Turns still to come
+    const waiting = [];         // those with an Extra Turn still to come, in the order they were given
 
     const formOf = c => c.record.forms[c.form];
     const passives = c => formOf(c).passives;
@@ -215,10 +215,10 @@ const YABU = (function () {
           if (!fixed && (!skill || slot === skill)) left[slot] = Math.max(0, left[slot] - (turns ?? Infinity));
         }
       }),
-      extra: () => { waiting++; },
-      morph: (e, to, c) => { morph(c); waiting++; },
+      extra: (e, to) => waiting.push(...to),
+      morph: (e, to, c) => { morph(c); waiting.push(c); },
       hits: ({ count }, to, c) => {
-        if (hits < HITS && hits + count >= HITS) ahead = tick.tm[c.who] - tick.tm[boss];
+        if (hits < HITS && hits + count >= HITS) ahead = tick.tm[tick.who] - tick.tm[boss];
         hits += count;
         by[c.who] += count;
       },
@@ -232,7 +232,7 @@ const YABU = (function () {
       const isFirst = !c.known.includes(skill), name = target?.record.name;
       if (isFirst) c.known.push(skill);
       const comesNow = e => comes(e, c.own) && (!e.first || isFirst) &&
-        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting) &&
+        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting.includes(c)) &&
         (e.do !== 'spread' || c.haste);
       for (const e of skill.does) {
         if (!comesNow(e)) continue;
@@ -307,10 +307,7 @@ const YABU = (function () {
       if (tick.who === null) continue;
       if (tick.who === boss) break;
       takeTurn(side[tick.who]);
-      while (waiting > 0 && taken < MOST_TURNS) {
-        waiting--;
-        takeTurn(side[tick.who]);
-      }
+      while (waiting.length && taken < MOST_TURNS) takeTurn(waiting.shift());
       if (hits >= enough) break;
     }
     return { ticks, hits, ahead, by, tied, uncounted };

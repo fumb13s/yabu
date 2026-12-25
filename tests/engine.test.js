@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
-const { DATA, near, team, having, dataWith } = require('./helpers.js');
+const { DATA, near, team, having, dataWith, ALL_AT_ONCE } = require('./helpers.js');
 const CASES = require('./cases.json');
 
 const all = fight => fight.ticks.flatMap(tick => tick.turns);
@@ -241,6 +241,40 @@ test('Extra Turns that wait together, and one that comes only where none does', 
   assert.equal(turns([{ do: 'extra' }, { do: 'extra' }]), 3);
   assert.equal(turns([{ do: 'extra' }, { do: 'extra', once: true }]), 2);
   assert.equal(turns([{ do: 'extra', once: true }]), 2);
+});
+
+// Usher with its first skill used on an ally, at 500, so that it has the turn of tick 3.
+const ushering = (ally, on = 1) => having(0, { skills: [[{ skill: 'A2', on }], []] }, team(['Usher', 500], ally));
+
+test("Extra Turns come in the order they were given, and one's own is none of another's", () => {
+  const ally = { do: 'extra', to: 'target' }, own = { do: 'extra' }, once = { do: 'extra', once: true };
+  for (const [does, turns] of [
+    [[ally, own], [0, 1, 0]],
+    [[own, ally], [0, 0, 1]],
+    [[ally, once], [0, 1, 0]],
+    [[ally, own, once], [0, 1, 0]],
+  ]) {
+    const data = dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[1].does = does; } });
+    assert.deepEqual(YABU.fight(data, ushering(['Hitter', 100])).ticks[2].turns.map(t => t.who), turns);
+  }
+});
+
+test("an ally's Extra Turn is a turn as any other, and nobody ties for it", () => {
+  const data = dataWith({ Long: ({ forms: [{ passives }] }) => { passives.push({ at: 'turn end', part: 0.15, to: 'self' }); } });
+  const given = having(1, { skills: [[{ skill: 'A2', on: 0 }], []] }, team(['Long', 500, 'A3', 'A3'], ['Usher', 490]));
+  const { ticks, tied } = YABU.fight(data, given);
+  assert.deepEqual([ticks[3].who, ticks[3].turns.map(t => [t.who, t.slot, t.waits])], [1, [[1, 'A2', null], [0, 'A1', 'A3']]]);
+  // Its turn meter went from 60.5 to 0, and to 15 at the end. Its Increase SPD had 2 turns left, as its A3 has now.
+  near(ticks[4].tm[0], 15 + 45.5);
+  assert.deepEqual(hasteOn(5, { ticks }), [[30, 1], null]);
+  assert.deepEqual(all({ ticks }).filter(t => t.who === 0).slice(1, 4).map(t => t.waits), ['A3', 'A3', null]);
+  assert.equal(tied, false);
+});
+
+test("the 18th hit in an ally's Extra Turn counts from the turn meter that gave the tick's turn", () => {
+  const { hits, by, ahead } = YABU.fight(ALL_AT_ONCE, { ...ushering(['Hitter', 100, 'A2']), boss: 'Brutal' });
+  assert.deepEqual([hits, by], [18, [0, 18]]);
+  near(ahead, 105 - 71.4);  // Hitter is at 21 itself
 });
 
 test("a second form's unsure passive is named only where a Morph is picked", () => {

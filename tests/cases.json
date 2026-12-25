@@ -280,6 +280,15 @@
      {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
    "turns": [[0, 3, 105], [0, 6, 132.5]]},
 
+  {"name": "an Extra Turn for an ally",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Usher", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2", "on": 1}], []]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2"}], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 105], [1, 8, 105]],
+   "slots": [[0, 0, "A2", null], [1, 0, "A2", null], [0, 0, "A1", null]]},
+
   {"name": "one cooldown alone",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Nimble", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
