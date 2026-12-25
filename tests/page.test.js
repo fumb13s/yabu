@@ -593,20 +593,20 @@ test('a speed typed digit by digit: what is typed stays, all else follows', () =
 test('while a speed cannot count it is marked, and the one from before counts', () => {
   const page = opened(DATA, { hash: linkTo(T) });
   const field = page.find('speed', 1);
-  const mark = () => ['aria-invalid', 'data-tip'].map(name => field.getAttribute(name));
+  const mark = () => [field.getAttribute('aria-invalid'), page.says('wrong')];
   const now = () => ['verdict', 'ticks', 'works-1'].map(page.says);
   const before = now();
   page.click(field);
   for (const value of ['', '0', '701', '3.5']) {
     page.fill('3');  // which counts
-    assert.deepEqual([page.kept(), ...mark()], [at(1, 3), 'false', null]);
+    assert.deepEqual([page.kept(), ...mark()], [at(1, 3), 'false', '']);
     page.fill(value);
     assert.deepEqual([field.value, ...mark()],
       [value, 'true', 'This has to be a whole number from 1 to 700. Until then, 330 counts.']);
     assert.deepEqual([page.kept(), now()], [T, before]);
   }
   page.tab();  // the field shows the speed that counts again
-  assert.deepEqual([field.value, ...mark()], ['330', 'false', null]);
+  assert.deepEqual([field.value, ...mark()], ['330', 'false', '']);
   page.tab(true);
   page.fill('331');
   page.tab();
@@ -628,7 +628,7 @@ test("a second form's speed keeps its distance while the first is typed, and is 
   page.click(field);
   page.fill('4', '');
   assert.deepEqual(speeds(), [345, 315]);
-  assert.match(field.getAttribute('data-tip'), /Until then, 315 counts\.$/);
+  assert.match(page.says('wrong'), /Until then, 315 counts\.$/);
   page.fill('410');
   assert.deepEqual(speeds(), [345, 410]);
 });
@@ -772,8 +772,11 @@ test('a gem that a Journal blocks can be lit once the Journal is off', () => {
   assert.equal(lit(), 'true');
 });
 
-// The tooltip that is up, if one is.
+const placeOf = box => [box.style.left, box.style.top];
+// The tooltip that is up, if one is, and the reason for a mark, if one can be seen: what they say, and where.
 const tipOf = page => page.part('tip').style.display === 'block' ? page.says('tip') : null;
+const reasonOf = page => page.part('wrong').style.opacity === '0' ? null : page.says('wrong') || null;
+const boxesOf = page => [tipOf(page), reasonOf(page), ...placeOf(page.part('wrong'))];
 // Puts a field at a place in the window, in a table that shows from 50 to 1350.
 function putAt(field, left, top) {
   field.getBoundingClientRect = () => ({ left, right: left + 70, top, bottom: top + 30 });
@@ -781,88 +784,109 @@ function putAt(field, left, top) {
 }
 
 test('why a field is marked is shown beside it, and told, for as long as it is marked', () => {
-  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('speed', 1), { style } = page.part('tip');
+  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('speed', 1), gem = page.find('gem', 1, { n: 0 });
   for (const each of [field, page.find('name', 1)]) putAt(each, 200, 300);
-  const said = () => [tipOf(page), page.says('wrong')];
   const why = 'This has to be a whole number from 1 to 700. Until then, 330 counts.';
   page.click(field);
-  assert.deepEqual(said(), [null, '']);
+  assert.equal(reasonOf(page), null);
   page.fill('701');
-  assert.deepEqual([...said(), style.left, style.top], [why, why, '200px', '336px']);
-  assert.equal(field.getAttribute('aria-describedby'), 'wrong');  // which says so whatever the box is for
+  const beside = [null, why, '200px', '336px'];
+  assert.deepEqual([boxesOf(page), field.getAttribute('aria-describedby')], [beside, 'wrong']);
 
-  // The mouse takes the box away only to what has a tooltip of its own, and never over what is typed.
+  // It stays there wherever the mouse goes, beside the tooltip of what that is on, and Escape takes that tooltip alone.
   for (const on of [page.part('verdict'), field]) {
     page.hover(on, { x: 210, y: 305 });
-    assert.deepEqual([...said(), style.left, style.top], [why, why, '200px', '336px']);
+    assert.deepEqual(boxesOf(page), beside);
   }
-  page.hover(page.find('gem', 1, { n: 0 }), { x: 600, y: 300 });
-  assert.deepEqual([...said(), style.left, style.top], ['Invigorated: not worn', why, '614px', '314px']);
-  page.leaveWindow();
-  assert.deepEqual([...said(), style.left, style.top], [why, why, '200px', '336px']);
+  for (const leave of [page.leaveWindow, page.escape]) {
+    page.hover(gem, { x: 600, y: 300 });
+    assert.deepEqual([boxesOf(page), placeOf(page.part('tip'))],
+      [['Invigorated: not worn', ...beside.slice(1)], ['614px', '314px']]);
+    leave();
+    assert.deepEqual([boxesOf(page), page.says('tip')], [beside, '']);  // a hidden box has nothing to read out either
+    page.leaveWindow();
+  }
 
   const told = page.part('wrong').firstChild;
   page.fill('7010');
   assert.equal(page.part('wrong').firstChild, told);  // told once, not at each letter
   page.fill('70');
-  assert.deepEqual([...said(), page.says('tip')], [null, '', '']);  // a hidden box has nothing to read out either
-  assert.equal(field.getAttribute('aria-describedby'), null);
+  assert.deepEqual([page.says('wrong'), field.getAttribute('aria-describedby')], ['', null]);
   page.fill('');
-  assert.deepEqual(said(), [why, why]);
+  assert.equal(reasonOf(page), why);
   page.click(page.find('gem', 2, { n: 0 }));
-  assert.deepEqual([...said(), page.kept().champions[2].gems], ['Invigorated: worn', '', 1]);
+  assert.deepEqual([tipOf(page), page.says('wrong'), page.kept().champions[2].gems], ['Invigorated: worn', '', 1]);
 
   page.click(page.find('name', 1));
   page.type('qq');
-  assert.deepEqual(said(), Array(2).fill('There is no champion with this in its name.'));
+  assert.deepEqual(boxesOf(page), [null, 'There is no champion with this in its name.', '200px', '336px']);
   page.tab();
-  assert.deepEqual(said(), [null, '']);
+  assert.equal(page.says('wrong'), '');
 });
 
-test('the reason for a mark stays by its field as the page is scrolled, and goes while the field is out of sight', () => {
-  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('speed', 1), { style } = page.part('tip');
-  const scrolledTo = (left, top) => {
-    putAt(field, left, top);
-    page.scroll();
-    return tipOf(page) && [style.left, style.top];
-  };
+test('the reason for a mark goes with its field, and is out of sight while the field is, but not told again', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('speed', 1), box = page.part('wrong');
   page.click(field);
   page.fill('');
-  assert.deepEqual(scrolledTo(200, 300), ['200px', '336px']);
-  assert.deepEqual(scrolledTo(120, 100), ['120px', '136px']);
-  // Over the top of the window, under it, and over either edge of the box the table scrolls in.
-  for (const [left, top] of [[200, -40], [200, 890], [-20, 300], [1340, 300]]) {
-    assert.equal(scrolledTo(left, top), null, `${left}, ${top}`);
-    page.hover(page.part('ticks'));
-    page.hover(page.part('verdict'));
-    assert.equal(tipOf(page), null, `${left}, ${top}`);
-    assert.deepEqual(scrolledTo(200, 300), ['200px', '336px']);
+  const told = box.firstChild;
+  for (const move of [page.scroll, page.resize]) {
+    const movedTo = (left, top) => {
+      putAt(field, left, top);
+      move();
+      return reasonOf(page) && placeOf(box);
+    };
+    assert.deepEqual([movedTo(200, 300), movedTo(120, 100)], [['200px', '336px'], ['120px', '136px']]);
+    // Over the top of the window, under it, and over either edge of the box the table scrolls in.
+    for (const [left, top] of [[200, -40], [200, 890], [-20, 300], [1340, 300]]) {
+      assert.equal(movedTo(left, top), null, `${left}, ${top}`);
+      page.hover(page.part('ticks'));
+      assert.equal(reasonOf(page), null, `${left}, ${top}`);
+      assert.deepEqual([movedTo(200, 300), box.firstChild === told], [['200px', '336px'], true]);
+    }
   }
-  page.drag(field);
-  assert.deepEqual([tipOf(page), style.top], [page.says('wrong'), '336px']);
 
+  // A tooltip stays where it is, until a finger drags the page.
   page.hover(page.find('gem', 1, { n: 0 }), { x: 600, y: 300 });
-  assert.deepEqual([scrolledTo(200, 200), tipOf(page)], [['614px', '314px'], 'Invigorated: not worn']);
+  page.scroll();
+  assert.deepEqual([tipOf(page), placeOf(page.part('tip'))], ['Invigorated: not worn', ['614px', '314px']]);
+  page.drag(field);
+  assert.deepEqual(boxesOf(page), [null, page.says('wrong'), '200px', '336px']);
 });
 
-test('Escape takes a tooltip away, and the reason for a mark until something else is typed', () => {
-  const page = opened(DATA, { hash: linkTo(T) });
-  page.tab();
-  assert.match(tipOf(page), /^The boss's speed/);
+test('the reason for a mark never covers what is typed', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('speed', 1), box = page.part('wrong');
+  box.size = { width: 330, height: 52 };
+  page.click(field);
+  page.fill('');
+  for (const height of [900, 200, 120, 60]) {  // from a window with room for both to one with room for neither
+    page.window.innerHeight = height;
+    for (let top = -10; top < height - 20; top += 5) {
+      putAt(field, 200, top);
+      page.scroll();
+      const y = parseFloat(box.style.top);
+      assert.ok(y >= top + 30 || y + 52 <= top, `${height}: the field at ${top}, the box at ${y}`);
+    }
+  }
+});
+
+test('a tooltip is under what it is for, or over it, and inside the window', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), tip = page.part('tip'), boss = page.find('boss').closest('[data-tip]');
+  const byMouse = (x, y) => (page.hover(page.find('gem', 1, { n: 0 }), { x, y }), placeOf(tip).map(parseFloat));
+  tip.size = { width: 300, height: 100 };  // in a window of 1400 by 900, to whose edges it leaves 8
+  assert.deepEqual([byMouse(600, 300), byMouse(1078, 778)], [[614, 314], [1092, 792]]);
+  assert.deepEqual([byMouse(1079, 300), byMouse(600, 779)], [[765, 314], [614, 665]]);
+  tip.size = { width: 1390, height: 895 };
+  assert.deepEqual(byMouse(600, 300), [8, 8]);
+
+  tip.size = { width: 300, height: 100 };
+  for (const [left, top, place] of [[100, 200, ['100px', '236px']], [1200, 800, ['1000px', '694px']]]) {
+    boss.getBoundingClientRect = () => ({ left, right: left + 100, top, bottom: top + 30 });
+    page.document.focus(null);
+    page.tab();
+    assert.deepEqual([tipOf(page)?.slice(0, 16), placeOf(tip)], ["The boss's speed", place]);
+  }
   page.escape();
   assert.equal(tipOf(page), null);
-
-  page.click(page.find('speed', 1));
-  page.fill('');
-  const why = tipOf(page);
-  assert.match(why, /^This has to be/);
-  page.escape();
-  page.hover(page.find('speed', 1));
-  page.scroll();
-  page.leaveWindow();
-  assert.deepEqual([tipOf(page), page.says('wrong')], [null, why]);  // it is still marked
-  page.fill('0');
-  assert.equal(tipOf(page), why);
 });
 
 test('a tap on one thing after another shows what each says', () => {
@@ -1009,8 +1033,9 @@ test('a link opened from a marked field leaves nothing of the mark', () => {
     const page = opened(DATA, { hash: linkTo(T), tellsOfLoss });
     page.click(page.find('speed', 3));
     page.fill('');
-    assert.ok(tipOf(page) && page.says('wrong'));
+    assert.ok(reasonOf(page));
     page.goTo(linkTo(at(3, 300)));
-    assert.deepEqual([tipOf(page), page.says('wrong'), page.find('speed', 3).value], [null, '', '300']);
+    page.scroll();
+    assert.deepEqual([page.says('wrong'), page.find('speed', 3).value], ['', '300']);
   }
 });

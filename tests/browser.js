@@ -164,6 +164,10 @@ class Element extends Node {
     return !this.hidden && (['BUTTON', 'INPUT', 'SELECT'].includes(this.nodeName) || this.hasAttribute('tabindex'));
   }
   focus() { this.document.focus(this); }
+  // Nothing is laid out here: where an element is, and how large, is for a test to say. One that isn't shown has no size.
+  size = { width: 0, height: 0 };
+  get offsetWidth() { return this.style.display === 'none' ? 0 : this.size.width; }
+  get offsetHeight() { return this.style.display === 'none' ? 0 : this.size.height; }
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0 }; }
 }
 
@@ -263,6 +267,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
       over = null;
     },
     scroll() { document.fire('scroll', document); },
+    resize() { document.fire('resize', window); },
     click,
     // The finger is up before anything of the mouse comes. After a drag nothing of it does.
     tap(on, place) {

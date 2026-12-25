@@ -75,15 +75,16 @@ tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
 
 [data-tip] { cursor: help; }
 th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
-#tip {
-  position: fixed; z-index: 1; display: none; max-width: min(330px, calc(100vw - 16px));
+/* The tooltip, and the reason why a field is marked, under the tooltip where they meet. */
+#tip, #wrong {
+  position: fixed; max-width: min(330px, calc(100vw - 16px));
   padding: 8px 10px; border: 1px solid #3a4050; border-radius: 8px;
   background: #0d0f14; color: #e8e8ea; box-shadow: 0 6px 24px #0008;
   font: 12px/1.4 system-ui, sans-serif; white-space: pre-line; pointer-events: none;
 }
-
-/* For a screen reader alone. */
-.unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#tip { z-index: 2; display: none; }
+#wrong { z-index: 1; }
+#wrong:empty { opacity: 0; }
 
 .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin-bottom: .8rem; }
 input, select {
