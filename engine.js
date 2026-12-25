@@ -152,7 +152,8 @@ const YABU = (function () {
       };
     });
 
-    const ticks = [], uncounted = [], by = side.map(() => 0);
+    const ticks = [], uncounted = [];
+    const by = side.map(() => 0);  // the hits of the skills picked for each, so of no A1 that joined or wasn't picked
     let hits = 0, ahead = null, tied = false;
     let tick = null;            // the present one
     let turn = null;            // the present one: `joined`, the places of those who joined, `did`, the effects that came
@@ -212,7 +213,7 @@ const YABU = (function () {
       c.cooldowns = cooldownsIn(formOf(c), true);
     }
 
-    // What each effect does to those it reaches, `to`, where `c` uses the skill, or `joins` with it.
+    // What each effect does to those it reaches, `to`, where `c` uses the skill, or joins with it. `picked` is as in `use`.
     const effects = {
       fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
       haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
@@ -226,12 +227,12 @@ const YABU = (function () {
       }),
       extra: (e, to) => waiting.push(...to),
       morph: (e, to, c) => { morph(c); waiting.push(c); },
-      hits: ({ count }, to, c, joins) => {
+      hits: ({ count }, to, c, picked) => {
         if (hits < HITS && hits + count >= HITS) ahead = tick.tm[tick.who] - tick.tm[boss];
         hits += count;
         turn.hits += count;
         turn.sum += count;
-        if (!joins) by[c.who] += count;
+        if (picked) by[c.who] += count;
       },
       join: (e, to) => {
         turn.joined.push(...to.map(({ who }) => who));
@@ -240,8 +241,8 @@ const YABU = (function () {
     };
 
     // Plays what a skill does, used by `c` on `target`, if on any, in its turn, or as the A1 with which it `joins` in
-    // another's. That one has nobody join in turn.
-    function use(c, skill, { target, joins = false }) {
+    // another's. That one has nobody join in turn. `picked` is whether the skill was picked for that turn.
+    function use(c, skill, { target, joins = false, picked = false }) {
       if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
         note({ who: c.who, form: c.form, slot: skill.slot }, skill);
       }
@@ -256,7 +257,7 @@ const YABU = (function () {
         const to = reach(e.to ?? (e.do === 'spread' ? 'others' : 'self'), c, target);
         if (!to.length || !comesNow(e, to)) continue;
         turn.did.push(e);
-        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c, joins);
+        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c, picked);
       }
     }
 
@@ -272,12 +273,12 @@ const YABU = (function () {
       const barred = planned && !planned.usable ? planned.slot : null;
       const waits = planned && !barred && cooldowns[planned.slot] > 0 ? planned.slot : null;
       if (planned && !waits) c.used++;
-      const skill = planned && !barred && !waits ? planned : skillAt(c, 'A1');
+      const picked = Boolean(planned) && !barred && !waits, skill = picked ? planned : skillAt(c, 'A1');
       const on = allies(skill, c.who, side.length) && pick.on;
       cooldowns[skill.slot] = skill.cooldown;
       turn = { who: c.who, form, slot: skill.slot, on, waits, barred, joined: [], did: [], hits: 0, sum: hits };
       tick.turns.push(turn);
-      use(c, skill, { target: side[on] });
+      use(c, skill, { target: side[on], picked });
 
       for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to, c), p.part);
       if (c.haste && c.haste.placed !== taken && --c.haste.turns === 0) c.haste = null;
@@ -360,7 +361,7 @@ const YABU = (function () {
     return { tick, level: levelIn(fight.ticks[tick].tm), first: other.ticks[tick].who, hits: other.hits };
   }
 
-  // The worst fight a team can have, whether the team works, and who lands fewer hits than their picks hold. In a team that
+  // The worst fight a team can have, whether the team works, and whose picks land fewer hits than they hold. In a team that
   // fails, `better` is where the fight with the most hits parts from the worst, or null where none has more than the worst.
   function judge(data, team) {
     const prepared = prepare(data, team);

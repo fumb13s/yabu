@@ -196,6 +196,24 @@ test('the hits planned are those of each skill in the form its user will be in',
   assert.deepEqual(short, [{ who: 0, landed: 3, planned: 6 }]);
 });
 
+test('a hit of an A1 is one of those the picks hold only where that A1 was picked', () => {
+  const data = { ...dataWith({ Nick: ({ forms: [{ skills }] }) => {
+    skills.push({ slot: 'A2', name: 'Stab', cooldown: 4, aim: 'enemy', does: [{ do: 'hits', count: 3, part: 0.1 }] },
+      { slot: 'A3', name: 'Wake', cooldown: 3, aim: 'none', does: [], never: true, text: 'Revives an ally.' });
+  } }), bosses: { Easy: 110 } };
+  // Nick acts on ticks 3, 6, 9 and 12, and the boss on tick 13, before a second Stab is ready.
+  for (const [slots, landed, short] of [
+    [['A2', 'A2'], 3, [{ who: 0, landed: 3, planned: 6 }]],  // three in place of the one that waits
+    [['A2'], 3, []],                                         // three after the last pick
+    [['A3', 'A2'], 3, []],                                   // one in place of what can't be used, two after the last
+    [['A1', 'A2', 'A1'], 5, []],                             // two picked, one after them
+    [['A1', 'A2', 'A1', 'A2'], 5, [{ who: 0, landed: 5, planned: 8 }]],
+  ]) {
+    const judged = YABU.judge(data, team(['Nick', 500, ...slots]));
+    assert.deepEqual([judged.hits, judged.by, judged.short], [6, [landed], short]);
+  }
+});
+
 test("a hit of a joined A1 is none of those its owner's picks hold", () => {
   const { hits, short } = YABU.judge(DATA, { ...team(['Band', 500, 'A2'], ['Nick', 100, 'A1']), boss: 'Brutal' });
   assert.equal(hits, 1);
