@@ -336,7 +336,9 @@ test('what is down to luck stands first and in amber, apart from what else is no
   // The lines under the verdict, each with its colour's class.
   const notes = given => [...verdict(DATA, given).matchAll(/<div class="([a-z]+)">(.*?)<\/div>/g)]
     .map(([, kind, html]) => [kind, text(html), tips(html)]);
-  const luck = "Down to luck, not counted: Dice's Odds [P] (25%), Dice's A1 (20%)", why = ['Now and then.', 'Maybe an Extra Turn.'];
+  const luck = "Down to luck, not counted: Dice's Odds [P] (25%), Dice's A1 (20%)";
+  // The game's text can name the chance without books.
+  const why = ['A chance of 25%: Now and then.', 'A chance of 20% with all skill books: Maybe an Extra Turn.'];
   assert.deepEqual(notes(team(['Dice', 500, 'A2'])), [['fix', luck, why]]);
   assert.deepEqual(notes(team(['Dice', 500, 'A2'], ['Kin', 100])), [['fix', luck, why],
     ['note', "Not counted, may change the turns: Dice's Grudge [P]", ['With a Dwarf.']]]);

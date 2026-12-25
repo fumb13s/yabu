@@ -438,9 +438,13 @@ const PAGE = (function () {
       : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves` +
         (missed.length ? ` (${missed.join(', ')})` : ': the skills picked have no more') }];
 
-    const leftOut = ({ who, source, form, slot, text, luck }) => ({
-      name: `${names[who]}'s ${source ?? slot + (form ? ' in the other form' : '')}${luck ? ` (${percent(luck)})` : ''}`, text,
-    });
+    // The game's text of a skill can name the chance it has without books.
+    function leftOut({ who, source, form, slot, text, luck }) {
+      const name = `${names[who]}'s ${source ?? slot + (form ? ' in the other form' : '')}`;
+      if (!luck) return { name, text };
+      const chance = percent(luck);
+      return { name: `${name} (${chance})`, text: `A chance of ${chance}${source ? '' : ' with all skill books'}: ${text}` };
+    }
     const [lucky, unsure] = [u => u.luck, u => !u.luck].map(is => uncounted.filter(is).map(leftOut));
     if (lucky.length) lines.push({ says: 'Down to luck, not counted: ', left: lucky, isLuck: true });
     if (unsure.length) lines.push({ says: 'Not counted, may change the turns: ', left: unsure });
