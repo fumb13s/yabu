@@ -145,6 +145,37 @@ test("a turn that changes the form ends with the new form's passives", () => {
   near(ticks[3].tm[1], 63 + 15 + 15 + 21);  // the second 15 as the Extra Turn ends
 });
 
+test('Increase SPD stays through a Metamorph, with its turns', () => {
+  const data = dataWith({ Lead: lead => { lead.forms[0].skills.find(s => s.slot === 'A3').does[0].turns = 3; } });
+  const { ticks } = YABU.fight(data, team(['Lead', 500, 'A3'], ['Twin', 490, 'A2']));
+  assert.deepEqual(ticks[3].turns.map(t => [t.who, t.form, t.slot]), [[1, 0, 'A2'], [1, 1, 'A1']]);
+  assert.deepEqual(ticks[4].haste[1], { percent: 30, turns: 1 });  // two of the three ran down in those turns
+  near(ticks[4].tm[1], 480 * 1.3 * 0.07);
+});
+
+// The turn meters of Twin and Lead on tick 5, after a fill of 30 that Lead gives everyone on tick 4: with Twin in its base
+// form, then with Twin in the other, since tick 3. Twin's passive boosts fills by a half in the base form, and by a fifth in
+// the other.
+const boosted = boosts => [[], ['A2']].map(slots => {
+  const data = dataWith({ Twin: ({ forms: [base, other] }) => {
+    base.passives.push({ boosts, part: 0.5 });
+    other.passives.push({ boosts, part: 0.2 });
+  } });
+  return YABU.fight(data, team(['Twin', 500, ...slots], ['Lead', 490, 'A2'])).ticks[4].tm.slice(0, 2);
+});
+
+test('a boost of what its holder receives is that of the form it is in', () => {
+  const [base, other] = boosted('received');
+  [35 + 45 + 35, 30 + 34.3].forEach((tm, i) => near(base[i], tm));
+  [34.3 + 36 + 34.3, 30 + 34.3].forEach((tm, i) => near(other[i], tm));
+});
+
+test('a boost of what the team receives is that of the form its holder is in', () => {
+  const [base, other] = boosted('team');
+  [35 + 45 + 35, 45 + 34.3].forEach((tm, i) => near(base[i], tm));
+  [34.3 + 36 + 34.3, 36 + 34.3].forEach((tm, i) => near(other[i], tm));
+});
+
 test('Extra Turns that wait together, and one that comes only where none does', () => {
   const turns = does => {
     const data = dataWith({ Lead: lead => { lead.forms[0].skills.find(s => s.slot === 'A4').does = does; } });
