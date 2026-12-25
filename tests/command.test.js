@@ -8,7 +8,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const { report } = require('../yabu.js');
 const TEAM = require('./team.json');
-const { DATA, team, T, having, at, TIE, dataWith, text } = require('./helpers.js');
+const { DATA, team, T, having, at, gift, TIE, dataWith, text } = require('./helpers.js');
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yabu-'));
 test.after(() => fs.rmSync(folder, { recursive: true }));
@@ -85,8 +85,7 @@ test('the table, lined up, and the verdict of a team that nothing mends', () => 
 
 test("the words are the page's", () => {
   const luck = team(['Luck', 500, 'A2'], ['Luck', 400]);
-  const gift = having(1, { name: 'Gift', skills: [[{ skill: 'A2', on: 3 }], []] });
-  for (const given of [T, at(1, 314), at(3, 300), TIE, luck, gift]) {
+  for (const given of [T, at(1, 314), at(3, 300), TIE, luck, gift(3)]) {
     const judged = YABU.judge(DATA, given), { works, lines } = report(DATA, given);
     assert.equal(works, judged.works);
 

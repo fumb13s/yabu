@@ -4,7 +4,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const {
-  DATA, picks, own, team, T, having, at, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
+  DATA, picks, own, team, T, having, at, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
 } = require('./helpers.js');
 const { browser } = require('./browser.js');
 
@@ -57,8 +57,8 @@ test('a skill for one ally comes with the first it can go to', () => {
   assert.deepEqual([on(0, 6), on(2, 6)], [[{ skill: 'A2', on: 1 }], [{ skill: 'A2', on: 0 }]]);
   assert.deepEqual([on(0, 1), on()], [[], []]);  // alone, it has nobody
 
-  const gift = PAGE.pick(DATA, own('Gift', 300, picks()), 1, 0, 'A2', 0, 3);
-  assert.deepEqual(gift.skills, [[], [{ skill: 'A2', on: 1 }]]);
+  const picked = PAGE.pick(DATA, own('Gift', 300, picks()), 1, 0, 'A2', 0, 3);
+  assert.deepEqual(picked.skills, [[], [{ skill: 'A2', on: 1 }]]);
   assert.equal(PAGE.pick(DATA, own('Gift', 300, picks()), 0, 0, 'A2', 0, 1).skills[0].length, 0);
   assert.deepEqual(PAGE.pick(GAME, own('Djamarsa', 300, picks()), 0, 0, 'A2', 0, 1).skills[0], [{ skill: 'A2', on: 0 }]);
 });
@@ -133,9 +133,7 @@ test('what each control does', () => {
   assert.deepEqual(change({ do: 'crit', i: '1' }, true), having(1, { crit: true }));
   assert.deepEqual(change({ do: 'journal', i: '1' }, '6'), having(1, { journal: 6 }));
   assert.deepEqual(change({ do: 'pick', i: '1', set: '1', n: '0', slot: 'A3' }), having(1, { skills: picks(['A3']) }));
-  const gift = having(1, { name: 'Gift', skills: [[{ skill: 'A2', on: 0 }], []] });
-  const moved = change({ do: 'on', i: '1', set: '0', n: '0' }, '4', gift);
-  assert.deepEqual(moved.champions[1].skills, [[{ skill: 'A2', on: 4 }], []]);
+  assert.deepEqual(change({ do: 'on', i: '1', set: '0', n: '0' }, '4', gift(0)), gift(4));
 });
 
 test('a speed counts only as a whole number from 1 to 700', () => {
@@ -324,8 +322,7 @@ test('what a turn did, in words', () => {
   assert.ok(said(twin(true)).includes('Twin Morph, A2: fill, 3 hits (3 of 18)'));
   assert.ok(said(twin(false)).includes('Twin Morph, A2: 3 hits (3 of 18)'));  // no crits, no fill
   assert.ok(text(ticks(hitting(1), team(['Hitter', 500, 'A2']))).includes('Hitter A2: 1 hit (1 of 18)'));
-  const gift = having(1, { name: 'Gift', skills: [[{ skill: 'A2', on: 3 }], []] });
-  assert.ok(said(gift).includes('Gift A2 on Hits 2: fill'));
+  assert.ok(said(gift(3)).includes('Gift A2 on Hits 2: fill'));
 });
 
 test("a skill's tooltip", () => {
@@ -406,14 +403,14 @@ test("the team's table", () => {
 });
 
 test('a skill for one ally has a menu of whom, or nobody to go to', () => {
-  const gift = (...others) => ({ ...team(['Gift', 300], ...others) });
-  const three = having(0, { skills: [[{ skill: 'A2', on: 2 }], []] }, gift(['Hits', 300], ['Hits', 300]));
+  const giver = (...others) => team(['Gift', 300], ...others);
+  const three = having(0, { skills: [[{ skill: 'A2', on: 2 }], []] }, giver(['Hits', 300], ['Hits', 300]));
   const menu = PAGE.teamHtml(DATA, three).match(/<select data-do="on".*?<\/select>/)[0];
   assert.equal(text(menu.replace(/<\/option>/g, ' ')).trim(), 'Hits 1 Hits 2');
   assert.ok(menu.includes('<option value="2" selected>'));
-  assert.ok(!PAGE.teamHtml(DATA, gift(['Hits', 300])).includes('data-do="on"'));
-  assert.equal(count(PAGE.teamHtml(DATA, gift(['Hits', 300])), 'aria-disabled'), 0);
-  assert.equal(count(PAGE.teamHtml(DATA, gift()), 'aria-disabled'), 2);  // before the reset, and after it
+  assert.ok(!PAGE.teamHtml(DATA, giver(['Hits', 300])).includes('data-do="on"'));
+  assert.equal(count(PAGE.teamHtml(DATA, giver(['Hits', 300])), 'aria-disabled'), 0);
+  assert.equal(count(PAGE.teamHtml(DATA, giver()), 'aria-disabled'), 2);  // before the reset, and after it
 });
 
 test('whose aura can lead, and what it comes to', () => {
@@ -481,8 +478,8 @@ test('a team in a link, there and back', () => {
   const data = dataWith({ Twin: twin => { twin.name = 'Ash’nar'; } });
   const twin = having(1, { name: 'Ash’nar', speed2: 300, skills: picks(['A2', 'A2'], ['A3', 'A1']) });
   assert.deepEqual(PAGE.decode(data, PAGE.encode(twin)), twin);
-  const gift = having(1, { name: 'Gift', skills: [[], [{ skill: 'A2', on: 3 }]] });
-  assert.deepEqual(PAGE.decode(DATA, PAGE.encode(gift)), gift);
+  const later = having(1, { name: 'Gift', skills: [[], [{ skill: 'A2', on: 3 }]] });
+  assert.deepEqual(PAGE.decode(DATA, PAGE.encode(later)), later);
 });
 
 test('a link that cannot be read gives no team', () => {

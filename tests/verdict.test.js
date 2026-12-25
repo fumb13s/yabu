@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
 const {
-  DATA, near, picks, own, team, T, having, at, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
+  DATA, near, picks, own, team, T, having, at, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
 } = require('./helpers.js');
 
 const everyone = of => of.champions.map((_, i) => i);
@@ -19,7 +19,7 @@ const hair = speed => ({ ...team(['Lead', 500, 'A2'], ['Hitter', 240, 'A2'], ['C
 
 // After Reset's fill, Second at 260 is a millionth ahead of Cut on tick 4, the most that is still a tie. From 261 on it goes
 // first, and its own fill gives Hitter a turn before the boss.
-const EDGE = receiving({ Reset: 0.09333336333333332, Second: 0.09333338333333333, Cut: 0.09333333333333332 });
+const EDGE = receiving({ Second: 0.09333338333333333, Cut: 0.09333333333333332 });
 const edge = speed => ({
   boss: 'Brutal', leader: null, presence: 0,
   champions: [own('Reset', 490, picks(['A2']), { supersonic: true }), own('Second', speed, picks(['A3'])),
@@ -164,7 +164,6 @@ test('the hits planned are those of each skill in the form its user will be in',
 
 test('why a team cannot be played', () => {
   const twin = (...slots) => having(1, { name: 'Twin', skills: picks(slots) });
-  const gift = on => having(1, { name: 'Gift', skills: [[{ skill: 'A2', on }], []] });
   const many = (before, after) => having(1, { skills: picks(Array(before).fill('A3'), Array(after).fill('A3')) });
   for (const [given, line] of [
     [T, null],
