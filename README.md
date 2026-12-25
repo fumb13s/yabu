@@ -7,8 +7,7 @@ An HP% hit is one that deals a part of the target's MAX HP. Gnut's Blessed Bash,
 
 ## How to use it
 
-Download `docs/index.html` and open it in a browser, or open the page where somebody serves it. It is one file, works
-offline, and sends nothing anywhere.
+Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anywhere.
 
 1. Pick your champions: click a name and choose from the list, or type any other name and press Enter. Then choose the
    difficulty, whose aura leads the team, and the stars of Intimidating Presence if a champion has that blessing. Commanding
@@ -27,7 +26,7 @@ The verdict follows every change. "Works at" gives the speeds each champion can 
 a team that fails, the nearest one that mends the team by itself, if there is one. The table at the bottom shows every tick.
 Point at a column's head, a skill or anything with a dotted line under it, and the page explains it.
 
-The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team again.
+The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team for anyone.
 
 ## What it counts, and what it leaves out
 
@@ -109,8 +108,8 @@ node build.js
 node --test "tests/*.test.js"
 ```
 
-The first puts `page.html`, `page.css`, `page.js`, `engine.js` and `data.json` together into `docs/index.html`. Run it after
-changing any of them, and commit the result with the change: a test checks that the two agree.
+The first puts `page.html`, `page.css`, `page.js`, `engine.js` and `data.json` together into `docs/index.html`, which GitHub
+Pages serves. Run it after changing any of them, and commit the result with the change: a test checks that the two agree.
 
 [design/design.md](design/design.md) says what the tool does and why, with the exact rules of the fight.
 
