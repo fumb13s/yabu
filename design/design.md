@@ -107,8 +107,8 @@ where the user chose it.
 | Column | What it holds |
 |---|---|
 | Champion | a field with a list to pick from, and any other champion of the data by typing, with names suggested. The champion changes on Enter or on a click in the list; a field left otherwise shows the old one again. For a name that isn't there: "YABU doesn't have this champion at the moment. It has every mythical and legendary, as of 12.00.0, and some epics and rares.", with the version from the data |
-| Speed | as the game lists it, a whole number from 1 to 700; a second one for the other form, where its base speed differs, filled in by the difference. It moves with the first, also where other speeds are tried for "works at" |
-| with aura | the two added up |
+| Speed | as the game lists it, a whole number from 1 to 700; a second one beside it for the other form, where its base speed differs, filled in by the difference. It moves with the first, also where other speeds are tried for "works at". Their tooltips say which form each is for |
+| with aura | the two added up, for each form where there are two speeds |
 | works at | "314–456", the speeds that work with the others as they are, "314+" where even 700 does; in a failing team "fixed at 314", the nearest that mends it alone, or nothing |
 | Supersonic | a checkbox |
 | Journal | none, or level 1 to 6 |
@@ -141,8 +141,9 @@ can't be used, is named in the action, in red.
 its MAX HP damage per hit with the number of hits, each "none" where it has none, then what else moves the turns. The numbers are
 the skill's own, without gear, and as they are in this team. What needs others in the team says whom, whether they are there or
 not. What isn't counted beside a teammate says so, and names the teammate. Where something isn't counted, the game's own text
-follows, with why: it can't be worked out, it is down to luck, or it is left out on purpose. What a passive does that is left out
-on purpose is said where a champion's name heads its column of ticks.
+follows, with why: it can't be worked out, it is down to luck, it is left out on purpose, or "100% crit" is unchecked. The names
+under the verdict say it in the same words. What hangs on a debuff that has to land says so too, with the text. What a passive
+does, counted or left out on purpose, is said where a champion's name heads its column of ticks.
 
 **The team in the link.** The page's address changes with the team, which is written after its "#", a part browsers don't send.
 The page opens with the team in the link, else the last one typed in this browser, else its default. Where the link can't be read,
@@ -150,7 +151,8 @@ a note says so until the user closes it. So it does where the link's team or the
 data doesn't have, and gives the reason.
 
 **The width.** Both tables fill the box they stand in, which has one width for every team, with room for the widest usual row on
-one line. In a narrower window the box is as wide as that allows, and the tables scroll sideways in it.
+one line. In a narrower window the box is as wide as that allows, and the tables scroll sideways in it. Every row of the team is
+one line high: the Speed column is as wide as one field, or as two where a champion of the team has two speeds.
 
 The page follows the system's light or dark theme. Its foot gives the game version its data is from, says whether its results
 were checked against a real fight, and that it isn't affiliated with the game's makers.
