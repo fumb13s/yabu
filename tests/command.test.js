@@ -13,12 +13,14 @@ const { DATA, team, T, having, at, dataWith, text } = require('./helpers.js');
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yabu-'));
 test.after(() => fs.rmSync(folder, { recursive: true }));
 
-// Runs the command in a folder that isn't the repo's.
-function run(...files) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [path.join(__dirname, '../yabu.js'), ...files],
-    { cwd: folder, encoding: 'utf8' });
+const inRepo = name => path.join(__dirname, '..', name);
+
+// Runs a script in a folder that isn't the repo's.
+function runScript(script, ...files) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [script, ...files], { cwd: folder, encoding: 'utf8' });
   return { status, stdout, stderr };
 }
+const run = (...files) => runScript(inRepo('yabu.js'), ...files);
 
 // A file in that folder, by its name.
 function written(name, content) {
@@ -133,4 +135,19 @@ test('what cannot be played: one line on why, and nothing else', () => {
     assert.match(stderr, /^\P{C}+\n$/u);
     assert.ok(stderr.startsWith(says), stderr);
   }
+});
+
+test("an error in the command itself isn't taken for a team that fails", () => {
+  const copied = name => written(name, fs.readFileSync(inRepo(name)));
+  const command = copied('yabu.js'), file = written('team.json', JSON.stringify(TEAM));
+  const alone = runScript(command, file);
+  assert.deepEqual([alone.status, alone.stdout], [2, '']);
+  assert.match(alone.stderr, /Cannot find module '\.\/engine\.js'/);
+
+  copied('engine.js');
+  copied('page.js');
+  written('data.json', '{}');
+  const noData = runScript(command, file);
+  assert.deepEqual([noData.status, noData.stdout], [2, '']);
+  assert.match(noData.stderr, /^TypeError: .+\n[^]*engine\.js:\d+/);  // what went wrong, and where
 });

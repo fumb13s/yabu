@@ -1,6 +1,15 @@
 // A team file's ticks and verdict in the terminal.
 //   node yabu.js <team file>
-// The exit code is 0 where the team works, 1 where it fails, and 2 where there is no team to play.
+// The exit code is 0 where the team works, 1 where it fails, and 2 where there is no verdict.
+
+// Node ends with 1 on an error that nothing catches. This comes first, for the files below may not load.
+if (require.main === module) {
+  process.on('uncaughtException', error => {
+    console.error(error);
+    process.exitCode = 2;
+  });
+}
+
 const fs = require('node:fs');
 const path = require('node:path');
 const YABU = require('./engine.js');

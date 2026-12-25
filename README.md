@@ -66,7 +66,7 @@ node yabu.js tests/team.json
 It prints the page's table of ticks, the verdict, and the speeds that work or the ones that mend the team. A cell with
 "+30% 2t" is a champion that holds a 30% Increase SPD for 2 more of its turns. With six champions the table is about 160
 characters wide. The exit code is 0 for a team that works, 1 for one that fails, and 2, with a line that says why, where the
-file can't be read or doesn't hold a team that can be played.
+file can't be read or doesn't hold a team that can be played. An error in the command itself gives 2 as well.
 
 To write a file for your own team, of one to six champions, start from `tests/team.json`. It needs every field in there:
 
