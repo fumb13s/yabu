@@ -71,8 +71,9 @@ th b { font-weight: 600; }
 .c { text-align: center; }
 .dim { color: var(--text-secondary); }
 .fix { color: var(--warning); font-weight: 600; }
-/* The x stands in room that belongs to the note's last word, so that it never gets a line of its own. */
-#note:not(:empty) { padding-right: 2rem; }
+/* The x stands in room that belongs to the note's last word, so that it never gets a line of its own. A name quoted in the
+   note can be a single word too long for a line, and breaks then. */
+#note:not(:empty) { padding-right: 2rem; overflow-wrap: anywhere; }
 #close {
   width: 1.7rem; margin-left: -1.7rem; padding: .25rem 0; border: 0;
   background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
