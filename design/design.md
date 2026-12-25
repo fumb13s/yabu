@@ -144,7 +144,8 @@ on purpose is said where a champion's name heads its column of ticks.
 
 **The team in the link.** The page's address changes with the team, which is written after its "#", a part browsers don't send.
 The page opens with the team in the link, else the last one typed in this browser, else its default. Where the link can't be read,
-a note says so until the user closes it.
+a note says so until the user closes it. So it does where the link's team or the last one can't be played, as with a champion the
+data doesn't have, and gives the reason.
 
 **The width.** Both tables fill the box they stand in, which has one width for every team, with room for the widest usual row on
 one line. In a narrower window the box is as wide as that allows, and the tables scroll sideways in it.
