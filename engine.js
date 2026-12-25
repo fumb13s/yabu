@@ -29,12 +29,15 @@ const YABU = (function () {
     return place !== i && (names ? names.includes(name) : champion(data, name).faction === faction);
   });
 
+  // Whether so many of those others are in the team, or more.
+  const areThere = (data, team, i, those) => among(data, team, i, those).length >= those.allies;
+
   // Champion i's record as it is in its team: whether each skill is `usable`, what of it comes here in `does` and the rest in
   // `left`, and only the passives that are there.
   function member(data, team, i) {
     const record = champion(data, team.champions[i].name);
-    const areThere = those => among(data, team, i, those).length >= those.allies;
-    const holds = ({ needs, unless }) => (!needs || areThere(needs)) && (!unless || !areThere(unless));
+    const holds = ({ needs, unless }) =>
+      (!needs || areThere(data, team, i, needs)) && (!unless || !areThere(data, team, i, unless));
     const inTeam = skill => ({
       ...skill,
       usable: !skill.never && holds(skill),
@@ -490,7 +493,7 @@ const YABU = (function () {
   }
 
   return {
-    fight, judge, worksAt, fixedAt, problem, whoIsIn, champion, among, member, speed,
+    fight, judge, worksAt, fixedAt, problem, whoIsIn, champion, among, areThere, member, speed,
     plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isObject, isWhole, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };

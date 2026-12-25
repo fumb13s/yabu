@@ -434,6 +434,8 @@ test('who counts as another in the team', () => {
     assert.deepEqual([2, 0].map(i => YABU.among(DATA, kins, i, those)), [[0, 1], [1]]);
   }
   assert.deepEqual(YABU.among(DATA, kins, 0, { names: ['Hitter', 'Chief'] }), [2]);
+  const areThere = (i, allies) => YABU.areThere(DATA, kins, i, { allies, faction: 'Dwarves' });
+  assert.deepEqual([areThere(2, 1), areThere(2, 2), areThere(2, 3), areThere(0, 2)], [true, true, false, false]);
 });
 
 test('what a champion is in its team', () => {

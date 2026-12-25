@@ -329,10 +329,10 @@ const PAGE = (function () {
 
     // An effect that doesn't come here, after the reason: whom it needs, or the teammates that keep it from coming.
     function left(e) {
-      const does = effectText(name, size, skill.aim, e, true);
-      const against = e.unless ? engine.among(data, team, i, e.unless).map(place => labels(data, team)[place]) : [];
-      if (against.length < (e.unless?.allies ?? 1)) return `Only ${needs(e)}: ${does}`;
-      const why = e.first ? ', who can place the same debuff' : '';
+      const { unless, first } = e, does = effectText(name, size, skill.aim, e, true);
+      if (!unless || !engine.areThere(data, team, i, unless)) return `Only ${needs(e)}: ${does}`;
+      const against = engine.among(data, team, i, unless).map(place => labels(data, team)[place]);
+      const why = first ? ', who can place the same debuff' : '';
       return `Not beside ${series(against, 'and')}${why}: ${put(does, needs(e))}`;
     }
 
