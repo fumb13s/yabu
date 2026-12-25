@@ -305,10 +305,11 @@ const PAGE = (function () {
 
   // The line for a tie that costs hits. They only "can land", as there may be further ties to settle.
   function tieText(names, { tick, level, first, hits }) {
-    const [worse, others] = level.length === 2 ? ['worse', 'other'] : ['worst', 'others'];
+    const [other, ...more] = level.filter(who => who !== first).map(who => names[who]);
+    const [order, rest] = more.length ? ['worst', 'the others'] : ['worse', other];
     const landed = hits < engine.HITS ? counted(hits, 'hit') : `all ${engine.HITS} hits`;
-    return `${joined(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and this is the ${worse} order. ` +
-      `With ${names[first]} first, ${landed} can land: make it a point faster, or the ${others} a point slower.`;
+    return `${joined(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and this is the ${order} order. ` +
+      `With ${names[first]} first, ${landed} can land: make it a point faster, or ${rest} a point slower.`;
   }
 
   // The verdict, then a line for what isn't counted, each `left` out with its text, one for a tie that costs a failing team

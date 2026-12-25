@@ -242,7 +242,7 @@ test('what is not counted, with its text to read', () => {
 test('a tie that costs a failing team hits: who ties, what another order can land, and what to do', () => {
   const note = (given, data = DATA) => verdict(data, given).match(/<div class="note">([^<]* tie on [^<]*)<\/div>/)?.[1];
   assert.equal(note(TIE), 'Fast and Clock tie on tick 9, and this is the worse order. ' +
-    'With Fast first, 15 hits can land: make it a point faster, or the other a point slower.');
+    'With Fast first, 15 hits can land: make it a point faster, or Clock a point slower.');
   assert.deepEqual([at(0, 341, TIE), at(5, 339, TIE)].map(given => YABU.judge(DATA, given).hits), [15, 15]);
   assert.equal(note(at(0, 341, TIE)), undefined);
 
