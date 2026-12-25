@@ -72,13 +72,13 @@ class Element extends Node {
     this.childNodes.splice(next ? this.childNodes.indexOf(next) : this.childNodes.length, 0, node);
     node.parentNode = this;
   }
-  // The focus is lost with what has it.
+  // The focus is lost with what has it, of which not every browser tells.
   remove() {
     const { document } = this, had = this.contains(document.activeElement) ? document.activeElement : null;
     super.remove();
     if (!had) return;
     document.activeElement = document.body;
-    document.fire('focusout', had);
+    if (document.tellsOfLoss) document.fire('focusout', had);
   }
   contains(node) {
     for (; node; node = node.parentNode) if (node === this) return true;
@@ -166,13 +166,13 @@ class Element extends Node {
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0 }; }
 }
 
-function browser({ hash = '', stored = null, blocked = false, agent = '' } = {}) {
+function browser({ hash = '', stored = null, blocked = false, agent = '', tellsOfLoss = true } = {}) {
   const heard = {}, store = new Map(stored ? [['yabu', stored]] : []);
   const refuse = () => { throw new Error('blocked'); };
   const listen = (type, listener) => (heard[type] ??= []).push(listener);
 
   const document = {
-    byKey: false, addEventListener: listen,
+    byKey: false, tellsOfLoss, addEventListener: listen,
     createElement: name => new Element(document, name),
     getElementById: id => document.body.first(element => element.id === id),
     fire: (type, target, more) => { for (const listener of heard[type] ?? []) listener({ type, target, ...more }); },
@@ -300,14 +300,14 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
         document.fire('input', field, offered ? {} : { inputType: 'insertText' });
       }
     },
-    // Picks from the list of the field in use. Chrome sends keys that are none, and only where the text changes tells of it,
-    // but not of how it came. A browser that says so gives an `inputType`, and tells of the change as the field is left.
+    // Picks from the list of the field in use. Chrome sends keys that are none, and only where the text changes tells of it.
+    // With an `inputType`, '' for none, it is a browser that sends no keys, and tells of the change as the field is left.
     choose(value, inputType) {
       const field = document.activeElement, list = document.getElementById(field.getAttribute('list'));
       assert.ok(list.childNodes.some(option => option.value === value), `${value} isn't in the list`);
       const changes = field.value !== value;
       field.edit(value);
-      if (inputType) return changes && document.fire('input', field, { inputType });
+      if (inputType !== undefined) return changes && document.fire('input', field, { inputType });
       document.fire('keydown', field);
       if (changes) document.fire('input', field);
       field.tell();

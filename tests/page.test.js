@@ -616,7 +616,7 @@ test('a champion typed by name comes on Enter, and not before', () => {
 });
 
 test('a champion picked from the list comes at once', () => {
-  for (const inputType of [undefined, 'insertReplacementText']) {  // Chrome's way, and Firefox's
+  for (const inputType of [undefined, '', 'insertReplacementText']) {  // Chrome's way, one without its keys, and Firefox's
     const page = opened(DATA, { hash: linkTo(T) }), field = page.find('name', 0);
     const isThere = name => {
       assert.deepEqual([inUse(page), field.value, field.placeholder], [field, name, name]);
@@ -895,4 +895,15 @@ test('a link pasted into the open page opens its team', () => {
   page.goTo(linkTo(T));
   assert.deepEqual([page.says('note'), page.controls()[0]], ['', page.find('boss')]);
   assert.equal(page.find('speed', 3).value, '324');
+});
+
+test('a link opened from a marked field leaves nothing of the mark', () => {
+  for (const tellsOfLoss of [true, false]) {  // of the focus that is lost with the field
+    const page = opened(DATA, { hash: linkTo(T), tellsOfLoss });
+    page.click(page.find('speed', 3));
+    page.fill('');
+    assert.ok(tipOf(page) && page.says('wrong'));
+    page.goTo(linkTo(at(3, 300)));
+    assert.deepEqual([tipOf(page), page.says('wrong'), page.find('speed', 3).value], [null, '', '300']);
+  }
 });

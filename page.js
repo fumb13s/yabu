@@ -802,6 +802,8 @@ const PAGE = (function () {
       drawn = {};
       $('fight').innerHTML = fightHtml(data, team);
       $('team').innerHTML = teamHtml(data, team);
+      typing = null;            // the field in use is gone, of which not every browser tells
+      $('wrong').textContent = '';
       update();
       say(note);
     }
