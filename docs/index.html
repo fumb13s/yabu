@@ -1853,13 +1853,13 @@ const PAGE = (function () {
   const having = (team, i, change) => seated(team, i, { ...team.champions[i], ...change });
 
   // A champion as it comes into a team at place i, with the speed listed there: no gear, and its last skill that, in this team,
-  // surely fills everyone, cuts cooldowns or has HP% hits.
+  // surely fills everyone, cuts allies' cooldowns or has HP% hits.
   function fresh(data, team, i, name) {
     const record = engine.champion(data, name), crit = record.groups.includes('hits'), { speed } = team.champions[i];
     const own = { name, speed, ...NO_GEAR, crit, skills: [[], []] };
     if (hasTwoSpeeds(record)) own.speed2 = within(engine.otherSpeed(record, speed));
-    const helps = e => engine.comes(e, { crit }) &&
-      (e.do === 'hits' || e.do === 'cut' || (e.do === 'fill' && (e.to === 'all' || e.to === 'others')));
+    const helps = e => engine.comes(e, { crit }) && (e.do === 'hits' || (e.do === 'cut' && e.to !== 'self') ||
+      (e.do === 'fill' && (e.to === 'all' || e.to === 'others')));
     const { skills } = engine.member(data, seated(team, i, own), i).forms[0];
     const best = skills.findLast(skill => skill.usable && skill.does.some(helps));
     return best ? [0, 1].reduce((now, set) => pick(data, seated(team, i, now), i, set, 0, best.slot), own) : own;

@@ -44,6 +44,8 @@ test('a champion comes with no gear and its best skill picked', () => {
     skills[1].does = [{ do: 'fill', part: 0.2, to: 'all', crits: 1 }];
   } });
   assert.deepEqual(slotsOf(fresh(luckier, 'Late', 300)), [[], []]);  // it fills only where every hit is critical
+  const slower = dataWith({ Nimble: ({ forms: [{ skills }] }) => { skills[2].does = []; } });
+  assert.deepEqual(slotsOf(fresh(slower, 'Nimble', 300, 'Hits')), [[], []]);  // it cuts no cooldown but its own
 });
 
 test('the best skill of a champion that comes is one that does something in the team it comes into', () => {
