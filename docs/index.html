@@ -1501,8 +1501,8 @@ const PAGE = (function () {
   // The chance of what isn't counted for it. The game's text of a skill can name the one it has without books.
   const downToLuck = (luck, books = '') => `Down to luck, a chance of ${percent(luck)}${books}, so not counted`;
 
-  // Why something of champion i's skill, as from `engine.member`, isn't counted, or why it can't be used: a line for each
-  // reason, with the game's text after the last.
+  // Why something of champion i's skill, as from `engine.member`, isn't counted, and what it hangs on, or why it can't be
+  // used: a line for each, with the game's text after the last.
   function skillReasons(data, team, i, skill) {
     const own = team.champions[i];
     const why = skill.usable ? [
@@ -1511,6 +1511,7 @@ const PAGE = (function () {
       skill.unsure && "Does something that can't be worked out, so not counted",
       skill.partly && 'Some of it is left out on purpose',
       !skill.does.every(e => engine.comes(e, own)) && 'Not counted without 100% crit',
+      [...skill.does, ...skill.left].some(e => e.first) && 'Only as it places a debuff, which is taken to land',
     ].filter(Boolean) : [
       skill.never ? "Can't be used before the boss's first turn"
         : `Can't be used in this team, only ${needsText(own.name, skill.needs, 'it')}`,

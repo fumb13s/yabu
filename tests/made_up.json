@@ -143,7 +143,8 @@
        {"slot": "A2", "name": "Alone", "cooldown": 1, "aim": "none", "does": [
          {"do": "fill", "part": 0.2, "to": "self", "unless": {"allies": 1, "names": ["Hitter"]}}]},
        {"slot": "A3", "name": "Brand", "cooldown": 1, "aim": "enemy", "does": [
-         {"do": "fill", "part": 0.2, "to": "self", "first": true, "unless": {"allies": 1, "names": ["Nick", "Shy"]}}]}]}]},
+         {"do": "fill", "part": 0.2, "to": "self", "first": true, "unless": {"allies": 1, "names": ["Nick", "Shy"]}}],
+        "text": "Brands."}]}]},
     {"name": "Taker", "short": "Taker", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
      "forms": [{"speed": 100, "passives": [{"boosts": "received", "part": 0.5}], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []}]}]},

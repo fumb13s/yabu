@@ -669,12 +669,13 @@ test('what a skill does only without some others, by its tooltip: those in the t
   const none = ['Turn Meter fill: none', 'MAX HP damage: none'];
   assert.deepEqual(says('Shy', 'A2'), ['Turn Meter fill: 20% to itself', 'MAX HP damage: none']);
   assert.deepEqual(says('Shy', 'A2', 'Hits', 'Hitter'), [...none, 'Not beside Hitter: 20% Turn Meter fill to itself']);
-  // What comes the first time alone hangs on a debuff.
+  // What comes the first time alone hangs on a debuff, and that is said whether it comes here or not.
   const debuff = 'who can place the same debuff: 20% Turn Meter fill to itself';
-  assert.deepEqual(says('Shy', 'A3'), ['Turn Meter fill: 20% to itself, the first time', 'MAX HP damage: none']);
-  assert.deepEqual(says('Shy', 'A3', 'Nick'), [...none, `Not beside Nick, ${debuff}`]);
+  const lands = 'Only as it places a debuff, which is taken to land: Brands.';
+  assert.deepEqual(says('Shy', 'A3'), ['Turn Meter fill: 20% to itself, the first time', 'MAX HP damage: none', lands]);
+  assert.deepEqual(says('Shy', 'A3', 'Nick'), [...none, `Not beside Nick, ${debuff}`, lands]);
   assert.deepEqual(says('Shy', 'A3', 'Nick', 'Hits', 'Shy', 'Nick'),
-    [...none, `Not beside Nick 1, Shy 2 and Nick 2, ${debuff}`]);
+    [...none, `Not beside Nick 1, Shy 2 and Nick 2, ${debuff}`, lands]);
 
   // One that needs some and is spoiled by others says whom it needs either way.
   const both = mustering({ needs: { allies: 1, names: ['Kin'] }, unless: { allies: 2, names: ['Nick'] } });
@@ -716,6 +717,9 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
   assert.deepEqual(last(lucky, 'Chief', 'A4', 'Kin').slice(1),
     [pact, 'Down to luck, a chance of 50% with all skill books, so not counted: With a Dwarf.']);
   assert.deepEqual(last(lucky, 'Chief', 'A4').slice(1), [`${missing}: With a Dwarf.`]);
+  const branding = dataWith({ Shy: ({ forms: [{ skills }] }) => { skills[2].partly = true; } });
+  assert.deepEqual(last(branding, 'Shy', 'A3'),
+    ['Some of it is left out on purpose', 'Only as it places a debuff, which is taken to land: Brands.']);
 });
 
 test('what a passive does that is left out on purpose, over its champion\'s column of ticks', () => {
