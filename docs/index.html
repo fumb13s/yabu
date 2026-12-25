@@ -2127,6 +2127,8 @@ const PAGE = (function () {
     });
     // On a tap the box is up before the focus leaves what was tapped last.
     document.addEventListener('focusout', ({ target }) => { if (target.closest('[data-tip]') === shown) hide(); });
+    // Who types in a field has read its own.
+    document.addEventListener('input', ({ target }) => { if (target === shown && target.matches('input')) hide(); });
     document.addEventListener('touchmove', hide);
     document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
     return () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);

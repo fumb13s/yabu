@@ -1337,33 +1337,53 @@ test('why a field is marked is shown beside it, and told, for as long as it is m
   assert.equal(page.says('wrong'), '');
 });
 
-test("a field's own tooltip, and that of the one beside it, give way to why the field is marked", () => {
+// A page with a champion of two speeds: its two fields, what their tooltips say, and one of its gems.
+function openedWithTwin() {
   const page = opened(DATA, { hash: linkTo(having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() })) });
-  const [first, second] = ['speed', 'speed2'].map(what => page.find(what, 1));
-  for (const field of [first, second]) putAt(field, 200, 300);
-  const [base, alt] = [/^Speed in the base form/, /^Speed in the alt form/];
+  const fields = ['speed', 'speed2'].map(what => page.find(what, 1));
+  for (const field of fields) putAt(field, 200, 300);
+  return { page, fields, says: fields.map(field => field.getAttribute('data-tip')), gem: page.find('gem', 1, { n: 0 }) };
+}
+
+test("a field's tooltip goes as something is typed in it, and comes back with the next visit of the mouse", () => {
+  const { page, fields: [first, second], says: [base, alt], gem } = openedWithTwin();
   page.click(first);
+  assert.equal(tipOf(page), base);
   page.fill('34');
-  assert.match(tipOf(page), base);
+  assert.equal(tipOf(page), null);
+  page.hover(first);  // where the mouse is still
+  assert.equal(tipOf(page), null);
+  page.hover(gem);
+  page.fill('345');
+  assert.equal(tipOf(page), 'Invigorated: not worn');  // it isn't the field's
+  page.hover(first);
+  assert.equal(tipOf(page), base);
+
+  // By the keyboard too.
+  page.tab();
+  assert.deepEqual([inUse(page), tipOf(page), second.getAttribute('aria-describedby')], [second, alt, 'tip']);
+  page.type('3');
+  assert.deepEqual([tipOf(page), second.getAttribute('aria-describedby')], [null, null]);
+  page.fill('');
+  assert.deepEqual([tipOf(page), second.getAttribute('aria-describedby')], [null, 'wrong']);
+});
+
+test('no field shows its tooltip where the reason for a mark stands', () => {
+  const { page, fields: [first, second], says: [, alt], gem } = openedWithTwin();
+  page.click(first);
+  page.hover(second);
+  assert.equal(tipOf(page), alt);
   page.fill('701');
-  for (const on of [first, second]) {
+  for (const on of [second, first, second]) {
     page.hover(on);
     assert.equal(tipOf(page), null);
     assert.match(reasonOf(page), /330 counts\.$/);
   }
-  page.hover(page.find('gem', 1, { n: 0 }));
+  page.hover(gem);
   assert.equal(tipOf(page), 'Invigorated: not worn');
   page.fill('345');
   page.hover(second);
-  assert.match(tipOf(page), alt);
-
-  // By the keyboard too.
-  page.tab();
-  assert.deepEqual([inUse(page), second.getAttribute('aria-describedby')], [second, 'tip']);
-  assert.match(tipOf(page), alt);
-  page.fill('');
-  assert.deepEqual([tipOf(page), second.getAttribute('aria-describedby')], [null, 'wrong']);
-  assert.match(reasonOf(page), /315 counts\.$/);
+  assert.equal(tipOf(page), alt);
 });
 
 test('the reason for a mark goes with its field, and is out of sight while the field is, but not told again', () => {
