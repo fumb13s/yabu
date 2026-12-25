@@ -491,7 +491,7 @@ const YABU = (function () {
 
   return {
     fight, judge, worksAt, fixedAt, problem, whoIsIn, champion, among, member, speed,
-    plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
+    plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isObject, isWhole, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };
 })();

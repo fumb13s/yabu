@@ -860,49 +860,69 @@ test('names and texts come out escaped, wherever they stand', () => {
   }
 });
 
+// The team that comes of a team put in a link.
+const relayed = (data, given) => PAGE.decode(data, PAGE.encode(given)).team;
+
 test('a team in a link, there and back', () => {
-  assert.deepEqual(PAGE.decode(DATA, PAGE.encode(T)), T);
+  assert.deepEqual(relayed(DATA, T), T);
   assert.match(PAGE.encode(T), /^1[\w-]+$/);
   const data = dataWith({ Twin: twin => { twin.name = 'Ash’nar'; } });
   const twin = having(1, { name: 'Ash’nar', speed2: 300, skills: picks(['A2', 'A2'], ['A3', 'A1']) });
-  assert.deepEqual(PAGE.decode(data, PAGE.encode(twin)), twin);
+  assert.deepEqual(relayed(data, twin), twin);
   const later = having(1, { name: 'Gift', skills: [[], [{ skill: 'A2', on: 3 }]] });
-  assert.deepEqual(PAGE.decode(DATA, PAGE.encode(later)), later);
+  assert.deepEqual(relayed(DATA, later), later);
 });
 
-test('a link that cannot be read gives no team', () => {
+test('a link that cannot be read gives nothing, and one whose team cannot be played the reason', () => {
   const link = PAGE.encode(T);
   for (const bad of ['', '1', '1%%%', '1é', link.slice(0, -9), link.slice(0, 40), link.slice(1), '2' + link.slice(1),
-    PAGE.encode(having(1, { name: 'Nobody' })), PAGE.encode(at(1, 701)), PAGE.encode(gift()), PAGE.encode(null),
-    '1' + Buffer.from('"\xff"', 'latin1').toString('base64url')]) assert.equal(PAGE.decode(DATA, bad), null, bad);
+    ...[null, 7, 'T', [T]].map(PAGE.encode), '1' + Buffer.from('"\xff"', 'latin1').toString('base64url')]) {
+    assert.deepEqual(PAGE.decode(DATA, bad), {}, bad);
+  }
+  for (const given of [having(1, { name: 'Nobody' }), at(1, 701), gift(), {}]) {
+    assert.deepEqual(PAGE.decode(DATA, PAGE.encode(given)), { reason: YABU.problem(DATA, given) });
+  }
 });
 
 test('a link brings only what a team has', () => {
   const extra = having(1, { nick: '<b>', skills: [[{ skill: 'A3', on: 2, note: 'x' }], [{ skill: 'A3' }]] });
-  assert.deepEqual(PAGE.decode(DATA, PAGE.encode({ ...extra, title: 'x' })), T);
+  assert.deepEqual(relayed(DATA, { ...extra, title: 'x' }), T);
   // One with no aura gives way to one who has it, if there is one. "None" stays.
-  const leader = given => PAGE.decode(DATA, PAGE.encode(given)).leader;
+  const leader = given => relayed(DATA, given).leader;
   assert.deepEqual([leader({ ...T, leader: 1 }), leader({ ...T, leader: null })], [0, null]);
   assert.equal(leader({ ...having(0, { name: 'Glad', skills: picks() }), leader: 1 }), null);
   // The page shows a second speed where the base speeds differ, so it is there then, and only then.
   const twin = having(1, { name: 'Twin', skills: picks() });
-  assert.equal(PAGE.decode(DATA, PAGE.encode(twin)).champions[1].speed2, 320);
+  assert.equal(relayed(DATA, twin).champions[1].speed2, 320);
   const same = { ...team(['Arne the White', 300]), boss: 'Hard' };
-  assert.ok(!('speed2' in PAGE.decode(GAME, PAGE.encode(having(0, { speed2: 200 }, same))).champions[0]));
+  assert.ok(!('speed2' in relayed(GAME, having(0, { speed2: 200 }, same)).champions[0]));
 });
 
-test('the team the page opens with', () => {
-  const [linked, stored] = [at(1, 340), at(1, 341)];
-  const link = '#' + PAGE.encode(linked), json = JSON.stringify(stored);
-  const open = (hash, stored) => PAGE.open(DATA, hash, stored, T);
-  assert.deepEqual(open(link, json), { team: linked, note: null });
-  assert.deepEqual(open('', json), { team: stored, note: null });
-  assert.deepEqual(open('', null), { team: T, note: null });
-  assert.deepEqual(open('', '{"boss"'), { team: T, note: null });
-  assert.deepEqual(open('', JSON.stringify(at(1, 0))), { team: T, note: null });
-  const [last, own] = [open(link.slice(0, 50), json), open('#x', null)];
-  assert.deepEqual([last.team, own.team], [stored, T]);
-  for (const { note } of [last, own]) assert.match(note, /link couldn't be read/);
+test('the team the page opens with, and what is said where it is another than asked for', () => {
+  const [linked, stored] = [at(1, 340), at(1, 341)], [gone, slow] = [having(1, { name: 'Hitz' }), at(1, 0)];
+  const link = '#' + PAGE.encode(linked);
+  const open = (hash, kept) => {
+    const { team, note } = PAGE.open(DATA, hash, typeof kept === 'object' && kept ? JSON.stringify(kept) : kept, T);
+    return [team, note];
+  };
+  assert.deepEqual([open(link, stored), open(link, gone), open(link, null)], Array(3).fill([linked, null]));
+  assert.deepEqual([open('', stored), open('', null)], [[stored, null], [T, null]]);
+  for (const nothing of ['', '{"boss"', 'null', '7', '[]']) assert.deepEqual(open('', nothing), [T, null], nothing);
+
+  // Why a team can't be played ends like a sentence, whether or not it does so by itself.
+  const reason = 'Champion 2: YABU doesn\'t have "Hitz" at the moment. ' +
+    'It has every mythical and legendary, as of 12.00.0, and some epics and rares.';
+  const isSlow = 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700.';
+  assert.deepEqual(open('', gone), [T, `Your last team can't be shown. ${reason}`]);
+  assert.deepEqual(open('', slow), [T, `Your last team can't be shown. ${isSlow}`]);
+
+  // A link has the say, whatever the stored team is.
+  const unread = "The link couldn't be read. It may have been cut short. The team below isn't the one it was for.";
+  for (const [bad, note] of [[link.slice(0, 50), unread], ['#x', unread], ['#' + PAGE.encode(null), unread],
+    ['#' + PAGE.encode(gone), `The team in the link can't be shown. ${reason}`],
+    ['#' + PAGE.encode(slow), `The team in the link can't be shown. ${isSlow}`]]) {
+    assert.deepEqual([stored, gone, null].map(kept => open(bad, kept)), [stored, T, T].map(team => [team, note]));
+  }
 });
 
 test('the default team works', () => {
@@ -910,7 +930,7 @@ test('the default team works', () => {
   const { champions, leader, presence } = PAGE.DEFAULT, judged = YABU.judge(GAME, PAGE.DEFAULT);
   assert.deepEqual([champions[leader]?.name, presence], ['Lyssandra', 6]);
   assert.ok(judged.works && judged.hits === 18 && judged.ahead.toFixed(1) === '24.8');
-  assert.deepEqual(PAGE.decode(GAME, PAGE.encode(PAGE.DEFAULT)), PAGE.DEFAULT);
+  assert.deepEqual(relayed(GAME, PAGE.DEFAULT), PAGE.DEFAULT);
 });
 
 function opened(data, options) {
@@ -1354,7 +1374,7 @@ test('whatever a typed name is left for gets it, as if nothing had been typed', 
 
 test('a link that cannot be read is said, until the user closes the note', () => {
   for (const close of [page => page.click(page.part('close')), page => (page.tab(), page.enter())]) {
-    const page = opened(GAME, { hash: linkTo(T), stored: JSON.stringify(PAGE.DEFAULT) });
+    const page = opened(GAME, { hash: linkTo(T).slice(0, 50), stored: JSON.stringify(PAGE.DEFAULT) });
     page.click(page.find('boss'));
     page.fill('Hard');
     assert.equal(page.kept().boss, 'Hard');
@@ -1371,6 +1391,20 @@ test('a link that cannot be read is said, until the user closes the note', () =>
     page.click(page.part('verdict'));
     assert.equal(inUse(page), page.document.body);
   }
+});
+
+test('why a team cannot be shown is said over the one that is, until the user closes the note', () => {
+  const gone = having(0, { name: 'Hitz' }, PAGE.DEFAULT), left = page => [page.says('note'), page.window.location.hash];
+  const page = opened(GAME, { stored: JSON.stringify(gone) });
+  assert.match(page.says('note'), /^Your last team can't be shown\. Champion 1: YABU doesn't have "Hitz" at the moment\. /);
+  assert.ok(page.says('verdict').startsWith('Works: all 18'));  // the default team
+  page.click(page.part('close'));
+  assert.deepEqual(left(page), ['', linkTo(PAGE.DEFAULT)]);
+
+  page.goTo(linkTo(gone));
+  assert.match(page.says('note'), /^The team in the link can't be shown\. Champion 1: /);
+  page.goTo(linkTo(PAGE.DEFAULT));
+  assert.deepEqual(left(page), ['', linkTo(PAGE.DEFAULT)]);
 });
 
 test('a link pasted into the open page opens its team', () => {

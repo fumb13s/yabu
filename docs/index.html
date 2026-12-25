@@ -1739,7 +1739,7 @@ const YABU = (function () {
 
   return {
     fight, judge, worksAt, fixedAt, problem, whoIsIn, champion, among, member, speed,
-    plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
+    plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isObject, isWhole, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };
 })();
@@ -1964,34 +1964,41 @@ const PAGE = (function () {
     return led(data, { boss, leader, presence, champions });
   }
 
-  // A team from its JSON. Null for anything else.
+  // The `team` a JSON text holds or, for one that can't be played, the `reason`. Neither where it holds no team at all.
   function read(data, json) {
-    let team;
+    let held;
     try {
-      team = JSON.parse(json);
+      held = JSON.parse(json);
     } catch {
-      return null;
+      return {};
     }
-    return engine.problem(data, team) ? null : tidy(data, team);
+    if (!engine.isObject(held)) return {};
+    const reason = engine.problem(data, held);
+    return reason ? { reason } : { team: tidy(data, held) };
   }
 
+  // The same of a link's text.
   function decode(data, text) {
-    if (!text.startsWith(LINK)) return null;
+    if (!text.startsWith(LINK)) return {};
     try {
       const bytes = atob(text.slice(LINK.length).replace(/-/g, '+').replace(/_/g, '/'));
       return read(data, new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes, c => c.charCodeAt(0))));
     } catch {
-      return null;
+      return {};
     }
   }
 
   const UNREAD = "The link couldn't be read. It may have been cut short. The team below isn't the one it was for.";
+  const notShown = (which, reason) => `${which} can't be shown. ${reason.replace(/\.?$/, '.')}`;
 
-  // The team to open with: the link's, else the one stored, else the fallback.
+  // The team to open with: the link's, else the one stored, else the fallback. The note says why it isn't the link's or, without
+  // a link, the stored one.
   function open(data, hash, stored, fallback) {
-    const link = hash.replace(/^#/, ''), linked = decode(data, link);
-    if (linked) return { team: linked, note: null };
-    return { team: (stored && read(data, stored)) || fallback, note: link ? UNREAD : null };
+    const link = hash.replace(/^#/, ''), linked = decode(data, link), last = read(data, stored);
+    let note = null;
+    if (link && !linked.team) note = linked.reason ? notShown('The team in the link', linked.reason) : UNREAD;
+    if (!link && last.reason) note = notShown('Your last team', last.reason);
+    return { team: linked.team ?? last.team ?? fallback, note };
   }
 
   const both = slot => [[{ skill: slot }], [{ skill: slot }]];
