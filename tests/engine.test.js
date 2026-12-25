@@ -458,7 +458,7 @@ test('what a champion is in its team', () => {
   const twin = YABU.champion(DATA, 'Twin'), asItIs = skill => ({ ...skill, usable: true, left: [] });
   assert.deepEqual(beside('Twin'),
     { ...twin, forms: twin.forms.map(form => ({ ...form, skills: form.skills.map(asItIs) })) });
-  // The file's own record stays as it was, whatever the tests before this one did: so it is read anew.
+  // `member` leaves the file's own record as it was. Earlier tests have called it too, so a copy taken here wouldn't do.
   assert.deepEqual(DATA, JSON.parse(fs.readFileSync(require.resolve('./made_up.json'), 'utf8')));
 });
 

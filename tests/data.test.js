@@ -229,8 +229,8 @@ test('what can be named as not counted has a text, and nothing is both unsure an
 
 // Whether something comes whoever is in the team, whatever is critical and however often it was used.
 const isSure = thing => !['needs', 'unless', 'on', 'notOn', 'first', 'crits'].some(word => word in thing);
-// For each group, whether a skill belongs there: a fill or a cut has to be sure, but any HP% hits will do, as 100% crit is
-// for all who have some. Passives don't count: the page picks a skill for who comes.
+// For each group, whether a skill belongs there: a fill or a cut has to be sure, but any HP% hits will do, for the page
+// checks 100% crit by that group. Passives don't count: the page picks a skill for who comes.
 const GROUPS = {
   fills: skill => isSure(skill) && skill.does.some(e => e.do === 'fill' && ['all', 'others'].includes(e.to) && isSure(e)),
   hits: skill => skill.does.some(e => e.do === 'hits'),

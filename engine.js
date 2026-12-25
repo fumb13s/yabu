@@ -251,8 +251,8 @@ const YABU = (function () {
       // Whether what the data asks for is so: critical hits, the first time, one ally or any other, no Extra Turn waiting.
       const isMet = e => comes(e, c.own) && (!e.first || isFirst) &&
         (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting.includes(c));
-      // Whether there is anything for it to do: not where it reaches nobody, where nobody holds the Increase SPD it shares or
-      // makes longer, or where a joined A1 would have others join.
+      // Whether there is anything for it to do: not where it reaches nobody, where its user has no Increase SPD to share, where
+      // nobody has one to make longer, or where a joined A1 would have others join.
       const hasUse = (e, to) => to.length > 0 && (e.do !== 'spread' || c.haste) &&
         (e.do !== 'prolong' || to.some(other => other.haste)) && (e.do !== 'join' || !joins);
       for (const e of skill.does) {
