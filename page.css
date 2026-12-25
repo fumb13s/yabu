@@ -110,12 +110,18 @@ input[aria-invalid=true] { border-color: var(--error); outline: 2px solid var(--
   border: 1px solid var(--border); border-radius: 6px;
 }
 .seg button {
-  font: inherit; border: 0; border-left: 1px solid var(--border); padding: .12rem .5rem; cursor: pointer;
+  position: relative; font: inherit; border: 0; border-left: 1px solid var(--border); padding: .12rem .5rem; cursor: pointer;
   background: var(--bg-primary); color: var(--text-secondary);
 }
 .seg button:first-child { border-left: 0; }
 .seg button[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }
-.seg button[aria-disabled=true] { cursor: not-allowed; opacity: .4; }
+.seg button.out { opacity: .4; }     /* it can't be used */
+.seg button[aria-disabled=true] { cursor: not-allowed; }
+/* Something it does is down to luck: a dot in its corner, which takes no room. */
+.seg button.luck::after {
+  content: ''; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--warning);
+}
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .seg button[aria-pressed=true]:focus-visible { outline-color: #fff; }
 .seg + select, .then { vertical-align: middle; }

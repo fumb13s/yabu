@@ -40,7 +40,10 @@ const PAGE = (function () {
 
   // ---- Picks. In here each comes with its skill, and the form its user is in by then, as from `engine.plan`.
 
-  const givesExtraTurn = skill => skill.does.some(e => e.do === 'extra' || e.do === 'morph');
+  // Whether a pick gives its own user an Extra Turn. One that comes the first time alone is over where `earlier`, the picks
+  // before it, have that skill.
+  const givesExtraTurn = ({ skill }, earlier) => skill.usable && skill.does.some(e => e.do === 'morph' ||
+    (e.do === 'extra' && e.to !== 'target' && !(e.first && earlier.some(p => p.skill === skill))));
 
   // Those before the reset, and those after it.
   function plannedSets(record, own) {
@@ -50,26 +53,31 @@ const PAGE = (function () {
 
   const formAfter = (planned, form = 0) => (form + planned.filter(p => engine.isMorph(p.skill)).length) % 2;
 
-  // A skill picked, on the first ally it can go to where it is for one. Null where there is nobody, or no such skill.
+  // Whether champion i's skill, as `engine.member` has it, is for an ally where there is none, and whether it can be used at all.
+  const hasNobody = (skill, i, size) => engine.allies(skill, i, size)?.length === 0;
+  const canUse = (skill, i, size) => skill.usable && !hasNobody(skill, i, size);
+
+  // A skill picked, on the first ally it can go to where it is for one. Null where it can't be used, or isn't there.
   function choose(record, form, slot, i, size) {
     const skill = engine.skillOf(record.forms[form], slot);
-    if (!skill) return null;
+    if (!skill || !canUse(skill, i, size)) return null;
     const reached = engine.allies(skill, i, size);
-    if (reached?.length === 0) return null;
     return { form, skill, pick: reached ? { skill: slot, on: reached[0] } : { skill: slot } };
   }
 
-  // A click on a skill's button, the n-th pick of a set: clears the lit one and what follows it, or picks it, with a
-  // next pick where it gives an Extra Turn. It does nothing where that would be more picks than a champion can have.
-  function pick(data, own, set, n, slot, i = 0, size = 1) {
-    const record = engine.champion(data, own.name), sets = plannedSets(record, own);
-    const start = set ? formAfter(sets[0]) : 0;
+  // Champion i after a click on a skill's button, the n-th pick of a set. That clears the lit one and what follows it, or picks
+  // it, with a next pick where it gives an Extra Turn. It does nothing where that would be more picks than a champion can have.
+  function pick(data, team, i, set, n, slot) {
+    const own = team.champions[i], size = team.champions.length;
+    const record = engine.member(data, team, i), sets = plannedSets(record, own);
+    const before = set ? sets[0] : [], start = formAfter(before);
     const now = sets[set].slice(0, n), next = sets[set].slice(n + 1);
     if (sets[set][n]?.pick.skill !== slot) {
       const chosen = choose(record, formAfter(now, start), slot, i, size);
       if (!chosen) return own;
+      const opensNext = givesExtraTurn(chosen, [...before, ...now]);
       now.push(chosen);
-      if (givesExtraTurn(chosen.skill)) {
+      if (opensNext) {
         const form = formAfter(now, start);
         now.push(...(next[0]?.form === form ? next : [choose(record, form, 'A1', i, size)]));
       }
@@ -89,16 +97,20 @@ const PAGE = (function () {
 
   const hasTwoSpeeds = ({ forms: [first, second] }) => second !== undefined && second.speed !== first.speed;
 
-  // A champion as it joins a team, at place i of `size`: no gear, and its last skill that surely fills the team, cuts
-  // cooldowns or has HP% hits.
-  function fresh(data, name, speed, i = 0, size = 1) {
-    const record = engine.champion(data, name), crit = record.groups.includes('hits');
-    const helps = e => engine.comes(e, { crit }) &&
-      (e.do === 'hits' || e.do === 'cut' || (e.do === 'fill' && (e.to === 'all' || e.to === 'others')));
-    const best = record.forms[0].skills.findLast(skill => skill.does.some(helps));
+  const seated = (team, i, own) => ({ ...team, champions: team.champions.with(i, own) });
+  const having = (team, i, change) => seated(team, i, { ...team.champions[i], ...change });
+
+  // A champion as it comes into a team at place i, with the speed listed there: no gear, and its last skill that, in this team,
+  // surely fills everyone, cuts cooldowns or has HP% hits.
+  function fresh(data, team, i, name) {
+    const record = engine.champion(data, name), crit = record.groups.includes('hits'), { speed } = team.champions[i];
     const own = { name, speed, ...NO_GEAR, crit, skills: [[], []] };
     if (hasTwoSpeeds(record)) own.speed2 = within(engine.otherSpeed(record, speed));
-    return best ? [0, 1].reduce((picked, set) => pick(data, picked, set, 0, best.slot, i, size), own) : own;
+    const helps = e => engine.comes(e, { crit }) &&
+      (e.do === 'hits' || e.do === 'cut' || (e.do === 'fill' && (e.to === 'all' || e.to === 'others')));
+    const { skills } = engine.member(data, seated(team, i, own), i).forms[0];
+    const best = skills.findLast(skill => skill.usable && skill.does.some(helps));
+    return best ? [0, 1].reduce((now, set) => pick(data, seated(team, i, now), i, set, 0, best.slot), own) : own;
   }
 
   const hasAura = (data, own) => Boolean(engine.champion(data, own.name).aura);
@@ -117,13 +129,9 @@ const PAGE = (function () {
     return { ...team, leader: bestLeader(data, team) };
   }
 
-  const having = (team, i, change) =>
-    ({ ...team, champions: team.champions.with(i, { ...team.champions[i], ...change }) });
-
   function swap(data, team, i, name) {
-    const { name: old, speed } = team.champions[i];
-    if (name === old) return team;
-    const next = { ...team, champions: team.champions.with(i, fresh(data, name, speed, i, team.champions.length)) };
+    if (name === team.champions[i].name) return team;
+    const next = seated(team, i, fresh(data, team, i, name));
     // The best aura leads where the leader is gone, and where nobody could lead before, as "none" was nobody's choice then.
     const isOpen = i === team.leader || !team.champions.some(own => hasAura(data, own));
     return isOpen ? { ...next, leader: bestLeader(data, next) } : next;
@@ -154,8 +162,7 @@ const PAGE = (function () {
       const journal = Number(value), { gems } = team.champions[i];
       return having(team, i, { journal, gems: Math.min(gems, engine.roomForGems({ journal })) });
     },
-    pick: (data, team, { i, set, n, slot }) =>
-      having(team, i, pick(data, team.champions[i], set, n, slot, i, team.champions.length)),
+    pick: (data, team, { i, set, n, slot }) => seated(team, i, pick(data, team, i, set, n, slot)),
     on: (data, team, { i, set, n }, value) => {
       const { skills } = team.champions[i], moved = { ...skills[set][n], on: Number(value) };
       return having(team, i, { skills: skills.with(set, skills[set].with(n, moved)) });
@@ -534,26 +541,29 @@ const PAGE = (function () {
   }
 
   // Why a next pick stands after another, or the first is of the other form.
-  function thenTip(last) {
+  function thenTip(last, isExtra) {
     if (!last) return 'The skills of the form it is in after the reset.';
-    if (!givesExtraTurn(last)) return 'On its next turn.';
-    return `On the Extra Turn, which comes at once${engine.isMorph(last) ? ', in the other form' : ''}. ` +
+    if (!isExtra) return 'On its next turn.';
+    return `On the Extra Turn, which comes at once${engine.isMorph(last.skill) ? ', in the other form' : ''}. ` +
       'Nothing lit: the next skill picked, or else A1.';
   }
 
   // The buttons of a set of picks: a group for each pick, and one for a next pick where there can be one. Each has an id, by
   // which `renew` knows it again: a skill's button goes by what it reads.
   function picksHtml(data, team, names, i, set) {
-    const record = engine.champion(data, team.champions[i].name), size = team.champions.length, who = names[i];
-    const sets = plannedSets(record, team.champions[i]), planned = sets[set], start = set ? formAfter(sets[0]) : 0;
+    const record = engine.member(data, team, i), size = team.champions.length, who = names[i];
+    const sets = plannedSets(record, team.champions[i]), planned = sets[set];
+    const before = set ? sets[0] : [], start = formAfter(before);
+    const isExtra = n => givesExtraTurn(planned[n], [...before, ...planned.slice(0, n)]);
 
+    // A lit one can be cleared, also where it can't be used any more.
     function buttonHtml(skill, n, lit) {
-      const { slot } = skill, on = lit?.skill === skill, nobody = engine.allies(skill, i, size)?.length === 0;
-      const reads = buttonName(skill);
+      const { slot } = skill, on = lit?.skill === skill, isOut = !canUse(skill, i, size), reads = buttonName(skill);
       return tag('button', {
         type: 'button', id: `pick-${i}-${set}-${n}-${reads}`, ...control('pick', { i, set, n, slot }),
-        'aria-pressed': `${on}`, 'aria-disabled': nobody && 'true',
-        'data-tip': skillTip(skill) + (nobody ? '\nThere is nobody else in the team to use it on.' : ''),
+        class: isOut ? 'out' : on && skill.luck && 'luck',
+        'aria-pressed': `${on}`, 'aria-disabled': isOut && !on && 'true',
+        'data-tip': skillTip(skill) + (hasNobody(skill, i, size) ? '\nThere is nobody else in the team to use it on.' : ''),
       }, esc(reads));
     }
     function whomHtml({ skill, pick: { on } }, n) {
@@ -565,11 +575,11 @@ const PAGE = (function () {
       }, reached.map(place => option(place, names[place], on))) : '';
     }
 
-    const asksMore = !planned.length || givesExtraTurn(planned.at(-1).skill);
+    const asksMore = !planned.length || isExtra(planned.length - 1);
     return (asksMore ? [...planned, null] : planned).map((lit, n) => {
-      const form = formAfter(planned.slice(0, n), start), last = planned[n - 1]?.skill;
+      const form = formAfter(planned.slice(0, n), start), last = planned[n - 1];
       const between = last || form
-        ? tag('span', { class: 'then', 'data-tip': thenTip(last) }, last ? 'then' : 'other form') : '';
+        ? tag('span', { class: 'then', 'data-tip': thenTip(last, last && isExtra(n - 1)) }, last ? 'then' : 'other form') : '';
       const when = [`${set ? 'after' : 'before'} the reset`, n && 'then', form && 'in the other form'];
       const buttons = record.forms[form].skills.map(skill => buttonHtml(skill, n, lit));
       return between + tag('span', {
