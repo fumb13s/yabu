@@ -196,6 +196,14 @@ test('the hits planned are those of each skill in the form its user will be in',
   assert.deepEqual(short, [{ who: 0, landed: 3, planned: 6 }]);
 });
 
+test('the hits planned are those that come in this team', () => {
+  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].needs = { allies: 1, names: ['Kin'] }; } });
+  // The boss acts on tick 5, before Hitter does.
+  const short = ally => YABU.judge(data, { ...team(['Hitter', 300, 'A2'], [ally, 100]), boss: 'Brutal' }).short;
+  assert.deepEqual(short('Cut'), []);
+  assert.deepEqual(short('Kin'), [{ who: 0, landed: 0, planned: 3 }]);
+});
+
 test('a hit of an A1 is one of those the picks hold only where that A1 was picked', () => {
   const data = { ...dataWith({ Nick: ({ forms: [{ skills }] }) => {
     skills.push({ slot: 'A2', name: 'Stab', cooldown: 4, aim: 'enemy', does: [{ do: 'hits', count: 3, part: 0.1 }] },
