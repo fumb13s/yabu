@@ -679,52 +679,63 @@ const PAGE = (function () {
     while (at) drop();
   }
 
-  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus. It returns what
-  // brings the box up to date with what is drawn.
+  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus, and else for why the
+  // field in use is marked. It returns what brings the box up to date with what is drawn, and what brings it to a field.
   function tooltips(document, window) {
     const box = document.getElementById('tip');
     let shown = null;           // what the box is for
     function show(holder) {
       shown = holder;
-      if (holder) box.textContent = holder.getAttribute('data-tip');
+      box.textContent = holder?.getAttribute('data-tip') ?? '';
       box.style.display = holder ? 'block' : 'none';
     }
     const hide = () => show(null);
     // Below and to the right of what it is for, or else above or to the left.
     function place(left, right, top, bottom) {
-      if (box.style.display !== 'block') return;
       const x = left + box.offsetWidth > window.innerWidth - 8 ? right - box.offsetWidth : left;
       const y = bottom + box.offsetHeight > window.innerHeight - 8 ? top - box.offsetHeight : bottom;
       box.style.left = `${Math.max(8, x)}px`;
       box.style.top = `${Math.max(8, y)}px`;
     }
     const placeBy = ({ clientX: x, clientY: y }) => place(x + 14, x - 14, y - 14, y + 14);
+    // For what has the focus, which the box then describes to a screen reader too.
+    function showFor(inUse, holder = inUse) {
+      show(holder);
+      inUse.setAttribute(DESCRIBED, 'tip');
+      const { left, right, top, bottom } = holder.getBoundingClientRect();
+      place(left, right, top - 6, bottom + 6);
+    }
+    // Where there is nothing else to show. A field has a tooltip only while it is marked.
+    function showMark() {
+      const inUse = document.activeElement;
+      if (inUse?.matches('input[data-tip]')) showFor(inUse);
+      else hide();
+    }
     // A tap on what was tapped last, as after a drag that hid the box, brings no `mouseover`.
     for (const type of ['mouseover', 'mousedown']) {
       document.addEventListener(type, event => {
-        show(event.target.closest('[data-tip]'));
+        const holder = event.target.closest('[data-tip]');
+        if (!holder) return showMark();
+        show(holder);
         placeBy(event);
       });
     }
-    document.addEventListener('mousemove', placeBy);
-    document.addEventListener('mouseout', ({ relatedTarget }) => { if (!relatedTarget) hide(); });
+    document.addEventListener('mousemove', event => { if (shown?.contains(event.target)) placeBy(event); });
+    document.addEventListener('mouseout', ({ relatedTarget }) => { if (!relatedTarget) showMark(); });
     document.addEventListener('focusin', ({ target }) => {
       const holder = target.matches(':focus-visible') && target.closest('[data-tip]');
-      if (!holder) return;
-      show(holder);
-      target.setAttribute(DESCRIBED, 'tip');
-      const { left, right, top, bottom } = holder.getBoundingClientRect();
-      place(left, right, top - 6, bottom + 6);
+      if (holder) showFor(target, holder);
     });
     // On a tap the box is up before the focus leaves what was tapped last.
     document.addEventListener('focusout', ({ target }) => { if (target.closest('[data-tip]') === shown) hide(); });
     document.addEventListener('touchmove', hide);
     document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
-    return () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
+    const renewTip = () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
+    return { renewTip, showFor };
   }
 
   function start(document, window, data) {
-    const $ = id => document.getElementById(id), renewTip = tooltips(document, window);
+    const $ = id => document.getElementById(id), { renewTip, showFor } = tooltips(document, window);
     let team;
     let entered;                // the team as it was when the field in use was entered, for typing to start from
     let lone = [];              // for each champion with one gem, which of the two it is
@@ -789,11 +800,17 @@ const PAGE = (function () {
       field.setAttribute('list', 'groups');
     }
 
-    // Marks a field with what is wrong with it, or with nothing, clears the mark.
+    // Marks the field in use with what is wrong with it, shown beside it and told to a screen reader. '' clears the mark.
     function mark(field, wrong) {
       field.setAttribute('aria-invalid', Boolean(wrong));
-      if (wrong) field.setAttribute('data-tip', wrong);
-      else field.removeAttribute('data-tip');
+      if ($('wrong').textContent !== wrong) $('wrong').textContent = wrong;  // told once, not at each letter
+      if (wrong) {
+        field.setAttribute('data-tip', wrong);
+        showFor(field);
+      } else {
+        for (const name of ['data-tip', DESCRIBED]) field.removeAttribute(name);
+        renewTip();
+      }
     }
 
     // Puts the champion of that name, if there is one, in the row of the name field in use.
@@ -819,7 +836,7 @@ const PAGE = (function () {
       typing = target;
       if (what === 'name') {
         target.setAttribute('list', value ? 'everyone' : 'groups');
-        mark(target, namedLike(data, value).length ? null : 'There is no champion with this in its name.');
+        mark(target, namedLike(data, value).length ? '' : 'There is no champion with this in its name.');
         // A pick from the list isn't typing: Chrome says nothing of how its text came, and Firefox that it replaced the old.
         if (!inputType || inputType === 'insertReplacementText') bring(target, value);
         return;
@@ -827,7 +844,7 @@ const PAGE = (function () {
       // While what is typed can't count, the speed the field was entered with does, and not the last digit that was deleted.
       const next = change(data, entered, target.dataset, value);
       take(next ?? entered, true);
-      mark(target, next ? null : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
+      mark(target, next ? '' : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
         `Until then, ${entered.champions[target.dataset.i][what]} counts.`);
     });
     // On Enter part of a name will do, where it is one champion's alone.
@@ -840,7 +857,7 @@ const PAGE = (function () {
       if (!TYPED.includes(what)) return;
       typing = null;
       target.value = team.champions[i]?.[what] ?? '';
-      mark(target, null);
+      mark(target, '');
       if (what === 'name') target.setAttribute('list', 'groups');
     });
     document.addEventListener('click', ({ target }) => {

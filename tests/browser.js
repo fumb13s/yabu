@@ -223,8 +223,9 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     return at;
   }
 
-  // What is drawn as the mouse goes down can move what it is on, and then no click comes.
-  const words = () => document.body.childNodes.filter(({ id }) => id !== 'tip').map(node => node.textContent).join('');
+  // What is drawn as the mouse goes down can move what it is on, and then no click comes. Two of the page's parts take no room.
+  const words = () => document.body.childNodes.filter(({ id }) => !['tip', 'wrong'].includes(id))
+    .map(node => node.textContent).join('');
   function click(on, place) {
     const at = moveTo(on, place), among = words();
     document.byKey = selected = false;
@@ -251,6 +252,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
       return document.body.first(({ dataset }) => wanted.every(([key, value]) => dataset[key] === String(value)));
     },
 
+    hover: moveTo,
     click,
     // The finger is up before anything of the mouse comes. After a drag nothing of it does.
     tap(on, place) {

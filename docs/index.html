@@ -89,6 +89,8 @@ th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
   font: 12px/1.4 system-ui, sans-serif; white-space: pre-line; pointer-events: none;
 }
 
+.unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* for a screen reader alone */
+
 .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin-bottom: .8rem; }
 input, select {
   font: inherit; color: var(--text-primary); background: var(--bg-primary);
@@ -190,6 +192,7 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 
 <div id="lists"></div>
 <div id="tip" role="tooltip"></div>
+<div id="wrong" role="alert" class="unseen"></div>
 
 <script type="application/json" id="data">
 {"game": "12.00.0", "bosses": {"Easy": 120, "Normal": 200, "Hard": 280, "Brutal": 340}, "presence": [0, 0.025, 0.025, 0.075, 0.075, 0.15, 0.35], "journal": [0, 0.15, 0.18, 0.21, 0.24, 0.27, 0.3], "supersonic": 0.3, "invigorated": 0.1, "images": {"haste15": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAA0CAYAAADFeBvrAAAD00lEQVR42u2a32sjVRTHPzsziZOmXaZ0ibukDNoWVqEitml3u1QfxJoly4IPvvoqXZT1B775L4hPxa0P+qyoIBbCdgsi7mpomm3Bl0VKGwwtKWVDhzbbXNPOrA8zbTfpaptk0kxiDwxz58c9N9/7vd9zJmfmDAc2BrwMdD1x7m+8bVvOfgm4A2yfcU6MAz2AWdahWQDt2VeKw0yP2h3p1UY+eg04R9NYAQAjMXlLrKSWgNcloBdAGxl/s7nAHJg2Mn7DafYowHlgGwLtsmTWdWDTkv/zuiwd6nGEv8CThx0AEi1mLQdIacSgIU2l/3kNgPUNYe8NwZYQFIseBuT325qJDoaJDoa5+JwdczoCPrq7gk/t89n38wAkHqyxsGiUXCsWzcYz9Pm7w1yNdAOgquqR93/y9sB+W+zC7bkMH9+61zoaujqkE43op0GhPnlcOJmkylHU/XwDhV2QvcBQfHa1tfJQrYCmkhmmkpn/r4akuitUgZnUOqqiVtx9LS/47m4adrG3ZmbItExvaqhqQI9tQDP3V70HaGo2U3Ef67HFTGrFWwwFnE02TYQQleUgRWWzsNM6Sy6be+RdDU2nqstFP/yabh2GFhbXefCX4bFnOSd3RAfDCAGqcvzRs1sCvw9Ms0UYasmagllFbj2RmsL0/VU+/HIWxW8S6QsBEOkLIQf8aG0+tKCPzqD/UD9ZrhyUq4DK624Bx/vEzVFil/WKfIk8+GSJ4o51AFDywJKrBgxAb7iDkOb3loaqBePJoPD+9RdrAtMXPkt6TZxsUPg3zcQu6Xz6zis1TYgsW95haOKD0Zp9hLQ2RvvPNx7QxM1RV/wEVT+vvnShcYAuaKrrQaAaQEolGjkE4pxdJ3hjIMzYQJixgW5X2da0A10CFC0Xg0Lsks5bV0pnX31Gch2EG3WZYwO6PqLjdZOOC+baZe+DOZqhvbxyQsyIstqbkd/Y/0/l2rNcbFjn2nBj2Ln7R859DcWTGd6buEdsWCfos9/X1Gq35+yyll8pnc+NgrU/JkD890x9gkI8mSGezNCpwvScTnRIrwhYNveIhcV1ZuZXnaKJ/UO19tLycPqhqK+G5LJy7EZe5ptfMvz42wqdwRThZ+33pJGLXQy90MWV/tJE+HMiy/xyjvnlHAvp3CF/m9ulpSrZhbRf1cOp2LHIGoKsYc9o6s8ckz9BQH16keS0pnAKqHTJrQE9UMibVqC9FmeFIzRtHustaUUjlkgSkCTsj+cwEpN3gIfNyIqRmPzCaS43+weAm2XHX++tgZSzPwu0lawSb9vehC8B3wL5fwBv2CvihU78/wAAAABJRU5ErkJggg==", "haste30": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAA0CAYAAADFeBvrAAAGKUlEQVR42t2aa0xTZxjHf9CKh+EFrMEKWMXUCwtBLFDEYTSoEctMlmXJEo0u25xfNC4ao8n8sGThyy7ZMkLM3IxuJhqTLdkysq4NSPYBh9yqKItTK80ql66x0qHIGVDch3MsnF64uNJSn+RNL+e8533//T//53nOc5qAZIuArYBWHgDDzG6bI7+65HEZeJggg9kzDghxBohxwC6ogZ2ARsgq1qaWHH6HODRvY9VZsatpGNiZKDNEvIIJ2PsiNaABUCX6IrqIb1Q14XFVYtCMSCyrSeQFsxcOkHqmF0hPFcjNTgXA3SdKr16RR6LI0NAsBvRMMyZjJiZjJi+vXAzA/OQ5ZGlSQs757AcbAI23XPx+0xugMaWmfE8DNPk0CgxVHzJSYcwCQBCESc8/9oZhLPQ+FrG0dGFp6cba2j07NGRu7v5f88uLsigvypxeyF4oj1VGXXwGhQQlmJU66b2gyZofUZdLFiApSQVqYWoTRgK/EOVsNIBIH8KoMKE4dhRoKC/IwtLWhW2gG/Gx+G/ENWRtdT7XvOPfNdDt6ZPcdoJrmIw6TJJnsTVvIQCWti4ABpy2nqiE7amAqWt3kpM1H1ORDlORtOEFAUFle9FyJZ+iF0trF9Y2SbfD/a4nMwLI0uKkXN7UZFZ73Uldu5Nt63R88GauUuzzlIDEkRBryezMSNgeFOV8MTwEI2KwlgI2VN9xmw8vNmAq0FH5ViEQeL6o+CiolZ8rf6zH2gSQFt1KIWR4v+6k8mIDAGXrlGx6/ukHwHZX0lJtu13OU8rEWnMlSqWPubnbn1xDATG3S0Orhsp9pZTlLw867879bj+QuvZ7APQ+CIyeabGp5cbbofMNYy4TBoxm4QJKFi6gZG22rDMJ2PdXHGPsNDmjV5wO+3x4RRFtQJQy37STKkBZbiaVu4vx+fDrxt3vxXbHTnmhPiArwaZ86btNuRLrB09dBYSw929R11Dl7mIAUuaOAU5fkAp0ceS0RU6aerbk64PmHjx1FfMkdV7EAdW2uZ6vjpPZOfq1FWvbPUrWODEVS25XsSGbX1q6JgUT88TqeOAie7FWAaq8UM+R0xYuXXZgbpJ0c6iKKZdUES9OtxdkBucUIH1eEoZlqXQ43AhqEEdEOjofUNPcgTgiSnlKHl+8W86ujdkkC4J/QLI0fPKI5S14e6ebVrubQn06havSx8Ab9NTa7NTa7EFzPtlv4OP9BmUPxRcDhiayQn16MKMGPSfOWKm5ap+dTZLatm6On27i2Df1nK/rUDK0KjQggANVVg58KUW5mqt2jp+xceKMLXo9hcC+W7J8perDpZg2KMuZVStSePRUUGhLYKw2+/y9V3n70zZqmp5Q8dEF+vpVONxJMJrs7x2oEnzRZygUmDsut5Rb8nLDh+z1yzGsHZRquD+TcfQkwWj4RkhUwnYoMONNv0TpbpZrf43dGF5z0tc/ta5OVAAd2pUTFsxqbbqfJT+YGx0cPdckMZcvzXP0JEW3LxdOM6ZiHSf3rp9w7mqtkp26P5zs2Wng9YIV5GSkcaunj0t1vyr7cgm+2ES56vdLp3X++QYbecu0nNy1npwM6RYgJyONzXna2Ift6sPTA9Pu7OXGfRf7Sg1BxzbnLY0doKWpwqRBIJztfSW0e26JECB1OI0EgVgs5ZBthky2GzLZbsia9mJrMpaSmBD6mCAwc0HBVKzjtY3KX1+Ym/hcIJSNjpkvr8IC2lWiIx4tMRSYig2xAVOWr40gQ8/ySpSYEUP0tus7XGM7Go0AQyajjgpjbNipv+6OvIbMzU4OVjdgMupImcOUW7oTmaVFajklqZXe3Tc46l9z/GvEg4K52Ym52UmaANYWHTuKdNMC1usZ4NpdN7U2qaHx7IlEYK/a8UCc2SinGlXWTn2PVVz6zclPV7pIS2klc4n0nLRwjYaitRo25ioTYX1jL7ZOD7ZOD9ccnqDr9T8ZUNZq0QzbCqkOj9LrFen1Sr9o620PX/0sPeAab4MjszRsx7u9kH+88ACayWq5QBucRNO+GVPJhOZJBB4CeBurzsUpKb3exqqz8nvFHwAD6/ehOPCu8fY3cEEFDAJ24CX5wDy/18SH/l3y/r8FBv8DuOgYE+FaEUcAAAAASUVORK5CYII=", "invigorated": "data:image/png;base64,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"}, "champions": [
@@ -2324,52 +2327,63 @@ const PAGE = (function () {
     while (at) drop();
   }
 
-  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus. It returns what
-  // brings the box up to date with what is drawn.
+  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus, and else for why the
+  // field in use is marked. It returns what brings the box up to date with what is drawn, and what brings it to a field.
   function tooltips(document, window) {
     const box = document.getElementById('tip');
     let shown = null;           // what the box is for
     function show(holder) {
       shown = holder;
-      if (holder) box.textContent = holder.getAttribute('data-tip');
+      box.textContent = holder?.getAttribute('data-tip') ?? '';
       box.style.display = holder ? 'block' : 'none';
     }
     const hide = () => show(null);
     // Below and to the right of what it is for, or else above or to the left.
     function place(left, right, top, bottom) {
-      if (box.style.display !== 'block') return;
       const x = left + box.offsetWidth > window.innerWidth - 8 ? right - box.offsetWidth : left;
       const y = bottom + box.offsetHeight > window.innerHeight - 8 ? top - box.offsetHeight : bottom;
       box.style.left = `${Math.max(8, x)}px`;
       box.style.top = `${Math.max(8, y)}px`;
     }
     const placeBy = ({ clientX: x, clientY: y }) => place(x + 14, x - 14, y - 14, y + 14);
+    // For what has the focus, which the box then describes to a screen reader too.
+    function showFor(inUse, holder = inUse) {
+      show(holder);
+      inUse.setAttribute(DESCRIBED, 'tip');
+      const { left, right, top, bottom } = holder.getBoundingClientRect();
+      place(left, right, top - 6, bottom + 6);
+    }
+    // Where there is nothing else to show. A field has a tooltip only while it is marked.
+    function showMark() {
+      const inUse = document.activeElement;
+      if (inUse?.matches('input[data-tip]')) showFor(inUse);
+      else hide();
+    }
     // A tap on what was tapped last, as after a drag that hid the box, brings no `mouseover`.
     for (const type of ['mouseover', 'mousedown']) {
       document.addEventListener(type, event => {
-        show(event.target.closest('[data-tip]'));
+        const holder = event.target.closest('[data-tip]');
+        if (!holder) return showMark();
+        show(holder);
         placeBy(event);
       });
     }
-    document.addEventListener('mousemove', placeBy);
-    document.addEventListener('mouseout', ({ relatedTarget }) => { if (!relatedTarget) hide(); });
+    document.addEventListener('mousemove', event => { if (shown?.contains(event.target)) placeBy(event); });
+    document.addEventListener('mouseout', ({ relatedTarget }) => { if (!relatedTarget) showMark(); });
     document.addEventListener('focusin', ({ target }) => {
       const holder = target.matches(':focus-visible') && target.closest('[data-tip]');
-      if (!holder) return;
-      show(holder);
-      target.setAttribute(DESCRIBED, 'tip');
-      const { left, right, top, bottom } = holder.getBoundingClientRect();
-      place(left, right, top - 6, bottom + 6);
+      if (holder) showFor(target, holder);
     });
     // On a tap the box is up before the focus leaves what was tapped last.
     document.addEventListener('focusout', ({ target }) => { if (target.closest('[data-tip]') === shown) hide(); });
     document.addEventListener('touchmove', hide);
     document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
-    return () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
+    const renewTip = () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
+    return { renewTip, showFor };
   }
 
   function start(document, window, data) {
-    const $ = id => document.getElementById(id), renewTip = tooltips(document, window);
+    const $ = id => document.getElementById(id), { renewTip, showFor } = tooltips(document, window);
     let team;
     let entered;                // the team as it was when the field in use was entered, for typing to start from
     let lone = [];              // for each champion with one gem, which of the two it is
@@ -2434,11 +2448,17 @@ const PAGE = (function () {
       field.setAttribute('list', 'groups');
     }
 
-    // Marks a field with what is wrong with it, or with nothing, clears the mark.
+    // Marks the field in use with what is wrong with it, shown beside it and told to a screen reader. '' clears the mark.
     function mark(field, wrong) {
       field.setAttribute('aria-invalid', Boolean(wrong));
-      if (wrong) field.setAttribute('data-tip', wrong);
-      else field.removeAttribute('data-tip');
+      if ($('wrong').textContent !== wrong) $('wrong').textContent = wrong;  // told once, not at each letter
+      if (wrong) {
+        field.setAttribute('data-tip', wrong);
+        showFor(field);
+      } else {
+        for (const name of ['data-tip', DESCRIBED]) field.removeAttribute(name);
+        renewTip();
+      }
     }
 
     // Puts the champion of that name, if there is one, in the row of the name field in use.
@@ -2464,7 +2484,7 @@ const PAGE = (function () {
       typing = target;
       if (what === 'name') {
         target.setAttribute('list', value ? 'everyone' : 'groups');
-        mark(target, namedLike(data, value).length ? null : 'There is no champion with this in its name.');
+        mark(target, namedLike(data, value).length ? '' : 'There is no champion with this in its name.');
         // A pick from the list isn't typing: Chrome says nothing of how its text came, and Firefox that it replaced the old.
         if (!inputType || inputType === 'insertReplacementText') bring(target, value);
         return;
@@ -2472,7 +2492,7 @@ const PAGE = (function () {
       // While what is typed can't count, the speed the field was entered with does, and not the last digit that was deleted.
       const next = change(data, entered, target.dataset, value);
       take(next ?? entered, true);
-      mark(target, next ? null : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
+      mark(target, next ? '' : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
         `Until then, ${entered.champions[target.dataset.i][what]} counts.`);
     });
     // On Enter part of a name will do, where it is one champion's alone.
@@ -2485,7 +2505,7 @@ const PAGE = (function () {
       if (!TYPED.includes(what)) return;
       typing = null;
       target.value = team.champions[i]?.[what] ?? '';
-      mark(target, null);
+      mark(target, '');
       if (what === 'name') target.setAttribute('list', 'groups');
     });
     document.addEventListener('click', ({ target }) => {

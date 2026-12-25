@@ -658,10 +658,45 @@ test('a click on a skill or a gem, which keeps the focus', () => {
   assert.deepEqual([0, 1].map(n => page.find('gem', 1, { n }).getAttribute('aria-checked')), ['false', 'true']);
 });
 
+// The tooltip that is up, if one is.
+const tipOf = page => page.part('tip').style.display === 'block' ? page.says('tip') : null;
+
+test('why a field is marked is shown beside it, and told, for as long as it is marked', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('speed', 1), { style } = page.part('tip');
+  field.getBoundingClientRect = () => ({ left: 200, right: 270, top: 300, bottom: 330 });
+  const said = () => [tipOf(page), page.says('wrong')];
+  const why = 'This has to be a whole number from 1 to 700. Until then, 330 counts.';
+  page.click(field);
+  assert.deepEqual(said(), [null, '']);
+  page.fill('701');
+  assert.deepEqual([...said(), style.left, style.top], [why, why, '200px', '336px']);
+  assert.equal(field.getAttribute('aria-describedby'), 'tip');
+
+  // The mouse takes the box away only to what has a tooltip of its own.
+  page.hover(page.part('verdict'), { x: 500, y: 600 });
+  assert.deepEqual([...said(), style.left, style.top], [why, why, '200px', '336px']);
+  page.hover(page.find('gem', 1, { n: 0 }), { x: 600, y: 300 });
+  assert.deepEqual([...said(), style.left, style.top], ['Invigorated: not worn', why, '614px', '314px']);
+  page.hover(page.part('verdict'));
+  assert.deepEqual([...said(), style.left, style.top], [why, why, '200px', '336px']);
+
+  page.fill('70');
+  assert.deepEqual([...said(), field.getAttribute('aria-describedby')], [null, '', null]);
+  page.fill('');
+  assert.deepEqual(said(), [why, why]);
+  page.click(page.find('gem', 2, { n: 0 }));
+  assert.deepEqual([...said(), page.kept().champions[2].gems], ['Invigorated: worn', '', 1]);
+
+  page.click(page.find('name', 1));
+  page.type('qq');
+  assert.deepEqual(said(), Array(2).fill('There is no champion with this in its name.'));
+  page.tab();
+  assert.deepEqual(said(), [null, '']);
+});
+
 test('a tap on one thing after another shows what each says', () => {
-  const page = opened(DATA, { hash: linkTo(T) }), box = page.part('tip');
-  const shown = () => box.style.display === 'block' ? box.textContent : null;
-  const tap = (on, place) => (page.tap(on, place), shown());
+  const page = opened(DATA, { hash: linkTo(T) }), { style } = page.part('tip');
+  const tap = (on, place) => (page.tap(on, place), tipOf(page));
   const [, speed, , , , journal] = page.part('team').all(({ nodeName }) => nodeName === 'TH');
   assert.match(tap(speed), /^Total SPD/);
   assert.match(tap(journal), /^The relic/);
@@ -672,15 +707,15 @@ test('a tap on one thing after another shows what each says', () => {
   for (const on of [speed, page.find('pick', 1, { set: 0, slot: 'A1' }), page.find('gem', 0, { n: 1 })]) {
     const said = tap(on, { x: 100, y: 300 });
     page.drag(on);  // the page from under it
-    assert.ok(said && shown() === null);
+    assert.ok(said && tipOf(page) === null);
     assert.equal(tap(on, { x: 100, y: 200 }), on.getAttribute('data-tip'));
-    assert.deepEqual([box.style.left, box.style.top], ['114px', '214px']);  // beside the finger
+    assert.deepEqual([style.left, style.top], ['114px', '214px']);  // beside the finger
   }
   tap(journal);
   page.tab();
-  assert.match(shown(), /^The Invigorated/);
+  assert.match(tipOf(page), /^The Invigorated/);
   page.click(page.find('speed', 1));
-  assert.equal(shown(), null);
+  assert.equal(tipOf(page), null);
 });
 
 // Row 2 has all the gear there is. Another champion's skill is used on it, the first can lead, the last isn't sure.
