@@ -915,22 +915,24 @@ const YABU = (function () {
       },
     };
 
-    // Plays what a skill does, used by `c` on `target`, if on any, in its turn, or as the A1 with which it `joins` in
-    // another's. That one has nobody join in turn. `picked` is whether the skill was picked for that turn.
+    // Plays what a skill does, used by `c` on `target`, if on any, in its turn, or as the A1 with which it `joins` in a turn,
+    // its own or another's. A joined A1 has nobody join in turn. `picked` is whether the skill was picked for that turn.
     function use(c, skill, { target, joins = false, picked = false }) {
       if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
         note({ who: c.who, form: c.form, slot: skill.slot }, skill);
       }
       const isFirst = !c.known.includes(skill), name = target?.record.name;
       if (isFirst) c.known.push(skill);
-      // To share an Increase SPD or make it longer, somebody has to hold it.
-      const comesNow = (e, to) => comes(e, c.own) && (!e.first || isFirst) &&
-        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting.includes(c)) &&
-        (e.do !== 'spread' || c.haste) && (e.do !== 'prolong' || to.some(other => other.haste)) &&
-        (e.do !== 'join' || !joins);
+      // Whether what the data asks for is so: critical hits, the first time, one ally or any other, no Extra Turn waiting.
+      const isMet = e => comes(e, c.own) && (!e.first || isFirst) &&
+        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting.includes(c));
+      // Whether there is anything for it to do: not where it reaches nobody, where nobody holds the Increase SPD it shares or
+      // makes longer, or where a joined A1 would have others join.
+      const hasUse = (e, to) => to.length > 0 && (e.do !== 'spread' || c.haste) &&
+        (e.do !== 'prolong' || to.some(other => other.haste)) && (e.do !== 'join' || !joins);
       for (const e of skill.does) {
         const to = reach(e.to ?? (e.do === 'spread' ? 'others' : 'self'), c, target);
-        if (!to.length || !comesNow(e, to)) continue;
+        if (!isMet(e) || !hasUse(e, to)) continue;
         turn.did.push(e);
         for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c, picked);
       }
