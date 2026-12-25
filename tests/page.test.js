@@ -246,21 +246,21 @@ const tieNote = (given, data = DATA) =>
 
 test('a tie that costs a failing team hits: who ties, who goes first, and what another order can land', () => {
   assert.equal(tieNote(TIE), 'Fast and Clock tie on tick 9, and the verdict counts the worse order: Clock first. ' +
-    'With Fast first, up to 15 hits land. 1 more speed for Fast or 1 less for Clock helps.');
+    'With Fast first, up to 15 hits land. 1 more speed for Fast, or 1 less for Clock, helps.');
   assert.equal(tieNote(at(0, 341, TIE)), undefined);
 
   const three = paced([690, 690, 690], TIE_OF_THREE);
   assert.equal(tieNote(three, hitting(4)), 'Hitter 1, Reset and Hitter 2 tie on tick 3, and the verdict counts the worst ' +
     'order: Reset first. With Hitter 1 first, up to 12 hits land. ' +
-    '1 more speed for Hitter 1 or 1 less for both Reset and Hitter 2 helps.');
+    '1 more speed for Hitter 1, or 1 less for both Reset and Hitter 2, helps.');
   const four = { ...three, champions: [...three.champions, three.champions[0]] };
-  assert.match(tieNote(four, hitting(3)), /1 less for each of Reset, Hitter 2 and Hitter 3 helps\.$/);
+  assert.match(tieNote(four, hitting(3)), /, or 1 less for each of Reset, Hitter 2 and Hitter 3, helps\.$/);
 
   // Hitter and Cut are level on tick 4, and the boss acts on tick 5.
   const last = { ...team(['Lead', 500, 'A2'], ['Hitter', 252, 'A2'], ['Cut', 252]), boss: 'Brutal' };
   for (const [each, most] of [[1, '1 hit can land'], [17, 'up to 17 hits land'], [18, 'all 18 hits can land'],
     [19, 'all 18 hits can land']]) {
-    assert.ok(tieNote(last, hitting(each)).includes(` With Hitter first, ${most}. 1 more speed for Hitter or `), most);
+    assert.ok(tieNote(last, hitting(each)).includes(` With Hitter first, ${most}. 1 more speed for Hitter, or `), most);
   }
 });
 

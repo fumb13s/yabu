@@ -2003,9 +2003,10 @@ const PAGE = (function () {
     let most = `up to ${best} hits land`;
     if (best === 1) most = '1 hit can land';
     if (best >= engine.HITS) most = `all ${engine.HITS} hits can land`;
+    const [one, two] = changes, either = two ? `${one}, or ${two},` : one;
     return `${joined(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and the verdict counts the ` +
       `${level.length > 2 ? 'worst' : 'worse'} order: ${names[ticks[tick].who]} first. With ${names[first]} first, ${most}.` +
-      (changes.length ? ` ${changes.join(' or ')} helps.` : '');
+      (either ? ` ${either} helps.` : '');
   }
 
   // The verdict, then a line for what isn't counted, each `left` out with its text, one for a tie that costs a failing team
