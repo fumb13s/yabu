@@ -326,6 +326,10 @@ test('every column says what it is', () => {
     assert.ok(heads.length >= 9 && heads.every(head => /data-tip="[^"]{20,}"/.test(head)));
   }
   assert.ok(tips(PAGE.teamHtml(DATA, T)).some(tip => tip.includes('without their fraction')));
+  const [before, after] = tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).slice(-2);
+  assert.match(before, /With nothing lit here, the skill lit after the reset is used first\./);
+  assert.match(after, /or its first, with nothing lit before the reset\./);
+  assert.ok(tips(PAGE.fightHtml(DATA, T)).some(tip => tip.includes('Commanding Presence does the same')));
 });
 
 test('every control says what it is', () => {

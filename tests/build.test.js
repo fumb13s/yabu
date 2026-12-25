@@ -36,9 +36,12 @@ test('the one file is enough to draw the page', () => {
   assert.equal(page.window.location.hash, `#${PAGE.encode(PAGE.DEFAULT)}`);
 });
 
-test("its foot names what isn't counted", () => {
+test("its foot names what isn't counted, and what else of its kind is", () => {
   const [foot] = BUILT.match(/<footer>.*?<\/footer>/s);
-  for (const left of [/masteries/i, /Battle Skills/, /other gear/, /other blessings/]) assert.match(foot, left);
+  for (const named of ['masteries', 'Battle Skills', 'gear other than Supersonic, the Journal of Necrotos and Invigorated',
+    'blessings other than Intimidating and Commanding Presence']) {
+    assert.ok(foot.replace(/\s+/g, ' ').includes(named), named);
+  }
 });
 
 test('nothing in it loads from anywhere, or sends anything', () => {

@@ -435,7 +435,8 @@ const PAGE = (function () {
         "The team leader's speed aura. It adds its percent of each champion's base speed, not of the speed listed."),
       label('Intimidating Presence', 'presence',
         'The blessing, on any champion of the team, at its number of stars. It makes the aura stronger: ' +
-        `at ${data.presence.length - 1} stars, by ${percent(data.presence.at(-1))}.`),
+        `at ${data.presence.length - 1} stars, by ${percent(data.presence.at(-1))}. Commanding Presence does the same, ` +
+        'so its stars go here.'),
       part('aura-sum', 'dim'),
     ].join('');
   }
@@ -468,10 +469,10 @@ const PAGE = (function () {
       'counted. Unchecked, it is only named below as not counted.' },
     { head: 'Before the reset', parts: ['before'], kind: 'l', says: () =>
       'The first skill this champion uses. A skill that gives an Extra Turn asks for a second one. Click the lit ' +
-      'skill again for none.' },
+      'skill again for none. With nothing lit here, the skill lit after the reset is used first.' },
     { head: 'After the reset', parts: ['after'], kind: 'l', says: () =>
-      'The next skill this champion uses. While it is still on cooldown, the champion uses A1 and keeps it for the ' +
-      'turn it is ready. Nothing lit: A1.' },
+      'The next skill this champion uses, or its first, with nothing lit before the reset. While it is still on ' +
+      'cooldown, the champion uses A1 and keeps it for the turn it is ready. Nothing lit: A1.' },
   ];
 
   function gemsHtml(data, team, i, lone) {
