@@ -633,8 +633,9 @@ const PAGE = (function () {
       ...team.champions.map((_, i) => ({ says: label => meterTip(data, team, i, label) })),
       { kind: 'boss', says: () =>
         `The Abyss Devourer. All ${engine.HITS} HP% hits have to land before its first turn.` },
-      { kind: 'l', says: () => 'Who acts on that tick, with which skill, and what it does: Turn Meter fills, Increase ' +
-        'SPD, and HP% hits with their count so far.' },
+      { kind: 'l', says: () =>
+        'Who acts on that tick, with which skill, on whom where it is for one ally, and what it does: Turn Meter ' +
+        'fills, Increase SPD, cooldowns cut or reset, and HP% hits with their count so far.' },
     ];
     return heads.map(([label, speed], n) => {
       const { kind, says } = columns[n];

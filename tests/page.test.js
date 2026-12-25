@@ -363,6 +363,9 @@ test('every column says what it is', () => {
   const [before, after] = tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).slice(-2);
   assert.match(before, /With nothing lit here, the skill lit after the reset is used first\./);
   assert.match(after, /or its first, with nothing lit before the reset\./);
+  assert.equal(tips(rowsOf(ticks(DATA, T))[0]).at(-1),
+    'Who acts on that tick, with which skill, on whom where it is for one ally, and what it does: Turn Meter fills, ' +
+    'Increase SPD, cooldowns cut or reset, and HP% hits with their count so far.');
   assert.ok(tips(PAGE.fightHtml(DATA, T)).some(tip => tip.includes('Commanding Presence does the same')));
 });
 

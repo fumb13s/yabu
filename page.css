@@ -55,7 +55,8 @@ th, td {
 /* A column is as wide as what it holds, and the last takes what is left over. */
 th { width: 1px; background: var(--bg-tertiary); }
 th:last-child { width: auto; }
-th.before { width: 23.5rem; }  /* room for the skills of both forms, so that nothing moves as a "then" comes or goes */
+/* Room for the skills of both forms, so that nothing moves as a "then" comes or goes, in a window wide enough for it. */
+th.before { width: 23.5rem; }
 th:not(.boss) .speeds { display: inline-block; min-width: 9.2ch; }  /* likewise for "356 (380.1)" while one is typed */
 th b { font-weight: 600; }
 .l { text-align: left; }
