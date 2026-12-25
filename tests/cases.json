@@ -280,6 +280,20 @@
      {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
    "turns": [[0, 3, 105], [0, 6, 132.5]]},
 
+  {"name": "one cooldown alone",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Nimble", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A3"}, {"skill": "A2"}, {"skill": "A3"}], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 105], [0, 9, 105], [0, 12, 105], [0, 15, 105]],
+   "slots": [[0, 0, "A3", null], [0, 0, "A2", null], [0, 0, "A1", "A3"], [0, 0, "A1", "A3"], [0, 0, "A3", null]]},
+
+  {"name": "and no other",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Nimble", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2"}, {"skill": "A2"}], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 105], [0, 9, 105], [0, 12, 105], [0, 15, 105]],
+   "slots": [[0, 0, "A2", null], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A2", null]]},
+
   {"name": "what isn't sure",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Luck", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,

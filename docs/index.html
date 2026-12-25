@@ -1449,10 +1449,10 @@ const YABU = (function () {
     const effects = {
       fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
       haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
-      cut: ({ turns }, to) => to.forEach(other => {
+      cut: ({ turns, skill }, to) => to.forEach(other => {
         const left = other.cooldowns;
         for (const { slot, fixed } of formOf(other).skills) {
-          if (!fixed) left[slot] = Math.max(0, left[slot] - (turns ?? Infinity));
+          if (!fixed && (!skill || slot === skill)) left[slot] = Math.max(0, left[slot] - (turns ?? Infinity));
         }
       }),
       extra: () => { waiting++; },
