@@ -51,8 +51,8 @@ change the turns stand under the verdict, after "Not counted, may change the tur
 - Gear other than Supersonic, the Journal of Necrotos and Invigorated; blessings other than Intimidating Presence and
   Commanding Presence; masteries; and Battle Skills. What they add to the speed the game lists is counted, as part of that
   speed. Anything else they do to speeds, Turn Meters or cooldowns isn't.
-- Hits whose part of MAX HP depends on something in the fight, such as the number of Poisons on the target: it grows with
-  them, or needs them. These hits aren't among the 18.
+- Hits that deal a part of MAX HP only because of something in the fight, or a bigger part because of it. For example, a hit
+  that deals more for each Poison on the target, or that needs a Poison there. These hits aren't among the 18.
 - How much damage the hits do, and whether it is enough.
 - Anything after the boss's first turn.
 

@@ -294,7 +294,7 @@ const PAGE = (function () {
 
   const rangeText = ([least, most]) => most === null ? `${least}+` : least === most ? `${least}` : `${least}–${most}`;
 
-  // A champion's speeds from `speedsOf`, where no head says what they are.
+  // A champion's speeds from `speedsOf`, with the words for what they are.
   function speedsText(works, speeds) {
     if (works) return `${WORKS_AT} ${rangeText(speeds)}`;
     return speeds === null ? '' : `fixed at ${speeds}`;
@@ -578,7 +578,7 @@ const PAGE = (function () {
     return tag('thead', {}, tag('tr', {}, head)) + tag('tbody', {}, rows);
   }
 
-  // What stands in the column headed "works at".
+  // What stands in the column headed "works at": a range alone, as the head says what it is, or "fixed at" in full.
   function worksHtml(works, speeds) {
     const text = works ? rangeText(speeds) : speedsText(works, speeds);
     return text && tag('span', { class: works ? 'dim' : 'fix' }, text);
