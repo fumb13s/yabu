@@ -830,20 +830,23 @@ test("the team's table", () => {
 });
 
 test('each form goes by its name, before the reset and after it, there and back', () => {
-  // What stands between a champion's groups of buttons, what the groups are called, and where an Extra Turn leads.
+  // What stands between a champion's groups of buttons, what the groups are called, where the Extra Turn after one leads, and
+  // where the Morph in each does.
   const says = (...sets) => {
     const given = team(['Twin', 300]);
     given.champions[0].skills = picks(...sets);
     const html = PAGE.teamHtml(DATA, given);
     return [[...html.matchAll(/class="then"[^>]*>([^<]*)</g)].map(([, word]) => word),
       [...html.matchAll(/role="group" aria-label="Twin: ([^"]*)"/g)].map(([, called]) => called),
-      thenTips(DATA, given).map(tip => tip.match(/at once(?:, in the (.*?))?\./)[1])];
+      thenTips(DATA, given).map(tip => tip.match(/at once(?:, in the (.*?))?\./)[1]),
+      tips(html).flatMap(tip => tip.match(/^Also: the (.*), with an Extra Turn$/m)?.[1] ?? [])];
   };
   assert.deepEqual(says(['A2', 'A1'], ['A2']), [['then', 'alt form'],
-    ['before the reset', 'before the reset, then, in the alt form', 'after the reset, in the alt form'], ['alt form']]);
+    ['before the reset', 'before the reset, then, in the alt form', 'after the reset, in the alt form'],
+    ['alt form'], ['alt form', 'base form', 'base form']]);
   assert.deepEqual(says(['A2', 'A3', 'A1'], []), [['then', 'then'],
     ['before the reset', 'before the reset, then, in the alt form', 'before the reset, then', 'after the reset'],
-    ['alt form', 'base form']]);
+    ['alt form', 'base form'], ['alt form', 'base form', 'alt form', 'alt form']]);
   const [head] = rowsOf(ticks(DATA, having(0, { speed2: 290 }, team(['Twin', 300]))));
   assert.ok(tips(head)[1].includes(' In the alt form: 290, 290.0 with the aura.'));
 });
