@@ -2160,14 +2160,14 @@ const PAGE = (function () {
       'cooldown, the champion uses A1 and keeps it for the turn it is ready. Nothing lit: A1.' },
   ];
 
-  function gemsHtml(data, team, i, lone) {
-    const own = team.champions[i], who = labels(data, team)[i];
+  function gemsHtml(data, team, names, i, lone) {
+    const own = team.champions[i];
     return litGems(own, lone).map((lit, n) => {
       const blocked = isBlocked(own, n);
       return tag('button', {
         type: 'button', class: 'gem', id: `gem-${i}-${n}`, ...control('gem', { i, n }),
         role: 'checkbox', 'aria-checked': `${lit}`, 'aria-disabled': blocked && 'true',
-        'aria-label': `${who}: Invigorated ${n + 1}`,
+        'aria-label': `${names[i]}: Invigorated ${n + 1}`,
         'data-tip': blocked ? 'The Journal of Necrotos has room for one Invigorated.'
           : `Invigorated: ${lit ? 'worn' : 'not worn'}`,
       }, tag('img', { src: data.images.invigorated, alt: '' }));
@@ -2184,9 +2184,8 @@ const PAGE = (function () {
 
   // The buttons of a set of picks: a group for each pick, and one for a next pick where there can be one. Each has an id, by
   // which `renew` knows it again: a skill's button goes by what it reads.
-  function picksHtml(data, team, i, set) {
-    const record = engine.champion(data, team.champions[i].name), size = team.champions.length;
-    const names = labels(data, team), who = names[i];
+  function picksHtml(data, team, names, i, set) {
+    const record = engine.champion(data, team.champions[i].name), size = team.champions.length, who = names[i];
     const sets = plannedSets(record, team.champions[i]), planned = sets[set], start = set ? formAfter(sets[0]) : 0;
 
     function buttonHtml(skill, n, lit) {
@@ -2223,7 +2222,7 @@ const PAGE = (function () {
 
   // What stands in a champion's row, but for the speeds that work.
   function rowParts(data, team, i, lone) {
-    const own = team.champions[i], record = engine.champion(data, own.name), who = labels(data, team)[i];
+    const own = team.champions[i], record = engine.champion(data, own.name), names = labels(data, team), who = names[i];
     const input = (what, label, rest) => tag('input', { ...control(what, { i }), 'aria-label': label, ...rest });
     const speed = (what, label) => input(what, `${who}: ${label}`,
       { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what] });
@@ -2241,10 +2240,10 @@ const PAGE = (function () {
       supersonic: checkbox('supersonic', 'Supersonic'),
       journal: tag('select', { ...control('journal', { i }), 'aria-label': `${who}: Journal of Necrotos` },
         data.journal.map((_, level) => option(level, level ? `level ${level}` : 'none', own.journal))),
-      gems: gemsHtml(data, team, i, lone),
+      gems: gemsHtml(data, team, names, i, lone),
       crit: checkbox('crit', '100% crit'),
-      before: picksHtml(data, team, i, 0),
-      after: picksHtml(data, team, i, 1),
+      before: picksHtml(data, team, names, i, 0),
+      after: picksHtml(data, team, names, i, 1),
     };
     if (hasTwoSpeeds(record)) {
       const says = 'Its speed in the other form, as the game lists it. It moves with the first.';
