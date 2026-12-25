@@ -148,10 +148,21 @@ const YABU = (function () {
 
     const ticks = [], uncounted = [], by = side.map(() => 0);
     let hits = 0, ahead = null, tied = false;
+    let tick = null;            // the present one
     let taken = 0;              // turns so far, the present one included
     let waiting = 0;            // Extra Turns still to come
 
-    const passives = c => c.record.forms[c.form].passives;
+    const formOf = c => c.record.forms[c.form];
+    const passives = c => formOf(c).passives;
+
+    // Whether something that `c` does reaches `other`, by its `to`. `target` is the one it uses its skill on, if any.
+    const reaches = {
+      all: () => true,
+      others: (other, c) => other !== c,
+      self: (other, c) => other === c,
+      target: (other, c, target) => other === target,
+    };
+    const reach = (to, c, target) => side.filter(other => reaches[to](other, c, target));
 
     // Notes, once, something of a champion's that isn't counted: a passive by its name, a skill by its form and slot.
     function note(named, { text, luck }) {
@@ -188,11 +199,46 @@ const YABU = (function () {
 
     function morph(c) {
       c.form = 1 - c.form;
-      c.cooldowns = cooldownsIn(c.record.forms[c.form], true);
+      c.cooldowns = cooldownsIn(formOf(c), true);
     }
 
-    function takeTurn(c, tick) {
-      const { form, cooldowns } = c, skillAt = slot => skillOf(c.record.forms[form], slot);
+    // What each effect does to those it reaches, `to`, where `c` uses the skill.
+    const effects = {
+      fill: ({ part }, to, c) => fill(c, to, part),
+      haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
+      cut: ({ turns }, to) => to.forEach(other => {
+        const left = other.cooldowns;
+        for (const { slot, fixed } of formOf(other).skills) {
+          if (!fixed) left[slot] = Math.max(0, left[slot] - (turns ?? Infinity));
+        }
+      }),
+      extra: () => { waiting++; },
+      morph: (e, to, c) => { morph(c); waiting++; },
+      hits: ({ count }, to, c) => {
+        if (hits < HITS && hits + count >= HITS) ahead = tick.tm[c.who] - tick.tm[boss];
+        hits += count;
+        by[c.who] += count;
+      },
+    };
+
+    // Plays what a skill does, used by `c` on `target`, if on any.
+    function use(c, skill, target) {
+      if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
+        note({ who: c.who, form: c.form, slot: skill.slot }, skill);
+      }
+      const isFirst = !c.known.includes(skill), name = target?.record.name;
+      if (isFirst) c.known.push(skill);
+      const comesNow = e => comes(e, c.own) && (!e.first || isFirst) &&
+        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting);
+      for (const e of skill.does) {
+        if (!comesNow(e)) continue;
+        const to = reach(e.to ?? 'self', c, target);
+        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c);
+      }
+    }
+
+    function takeTurn(c) {
+      const { form, cooldowns } = c, skillAt = slot => skillOf(formOf(c), slot);
       taken++;
       tm[c.who] = 0;
       c.perSpeed = 0;
@@ -206,44 +252,10 @@ const YABU = (function () {
       const skill = planned && !barred && !waits ? planned : skillAt('A1');
       const on = allies(skill, c.who, side.length) && pick.on;
       cooldowns[skill.slot] = skill.cooldown;
-      if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
-        note({ who: c.who, form, slot: skill.slot }, skill);
-      }
-
-      const isFirst = !c.known.includes(skill), target = side[on]?.record.name;
-      if (isFirst) c.known.push(skill);
-      const comesNow = e => comes(e, c.own) && (!e.first || isFirst) &&
-        (!e.on || e.on === target) && (!e.notOn || e.notOn !== target);
-      const reach = to => ({
-        all: () => side,
-        others: () => side.filter(other => other !== c),
-        self: () => [c],
-        target: () => [side[on]],
-      })[to]();
-      const effects = {
-        fill: e => fill(c, reach(e.to), e.part),
-        haste: e => reach(e.to).forEach(other => hasten(other, e.percent, e.turns)),
-        cut: e => reach(e.to).forEach(other => {
-          const left = other.cooldowns;
-          for (const s of other.record.forms[other.form].skills) {
-            if (!s.fixed) left[s.slot] = Math.max(0, left[s.slot] - (e.turns ?? Infinity));
-          }
-        }),
-        extra: e => { if (!e.once || !waiting) waiting++; },
-        morph: () => { morph(c); waiting++; },
-        hits: e => {
-          if (hits < HITS && hits + e.count >= HITS) ahead = tick.tm[c.who] - tick.tm[boss];
-          hits += e.count;
-          by[c.who] += e.count;
-        },
-      };
       const before = hits;
-      for (const e of skill.does) {
-        if (!comesNow(e)) continue;
-        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e);
-      }
+      use(c, skill, side[on]);
 
-      for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to), p.part);
+      for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to, c), p.part);
       if (c.haste && c.haste.placed !== taken && --c.haste.turns === 0) c.haste = null;
       tick.turns.push({ who: c.who, form, slot: skill.slot, on, waits, barred, hits: hits - before, sum: hits });
     }
@@ -284,16 +296,16 @@ const YABU = (function () {
       }
       tm[boss] += bossSpeed * TICK;
       const haste = side.map(c => c.haste && { percent: c.haste.percent, turns: c.haste.turns });
-      const tick = { tm: [...tm], haste, who: null, turns: [] };
+      tick = { tm: [...tm], haste, who: null, turns: [] };
       ticks.push(tick);
       tick.who = next();
       if (watch) narrow(tick.who);
       if (tick.who === null) continue;
       if (tick.who === boss) break;
-      takeTurn(side[tick.who], tick);
+      takeTurn(side[tick.who]);
       while (waiting > 0 && taken < MOST_TURNS) {
         waiting--;
-        takeTurn(side[tick.who], tick);
+        takeTurn(side[tick.who]);
       }
       if (hits >= enough) break;
     }
