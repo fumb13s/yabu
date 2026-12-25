@@ -853,7 +853,7 @@ test('the reason for a mark goes with its field, and is out of sight while the f
   assert.deepEqual(boxesOf(page), [null, page.says('wrong'), '200px', '336px']);
 });
 
-test('the reason for a mark never covers what is typed', () => {
+test('the reason for a mark never covers what is typed, and is inside a window that has room for both', () => {
   const page = opened(DATA, { hash: linkTo(T) }), field = page.find('speed', 1), box = page.part('wrong');
   box.size = { width: 330, height: 52 };
   page.click(field);
@@ -864,7 +864,8 @@ test('the reason for a mark never covers what is typed', () => {
       putAt(field, 200, top);
       page.scroll();
       const y = parseFloat(box.style.top);
-      assert.ok(y >= top + 30 || y + 52 <= top, `${height}: the field at ${top}, the box at ${y}`);
+      const isInside = y >= 8 && y + 52 <= height - 8;
+      assert.ok((y >= top + 30 || y + 52 <= top) && (isInside || height < 200), `${height}: field at ${top}, box at ${y}`);
     }
   }
 });
