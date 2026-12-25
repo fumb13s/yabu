@@ -1,7 +1,8 @@
 # Yet Another Beholder Utility: design
 
 YABU tells a RAID: Shadow Legends team whether its plan against the Abyss Devourer works: whether 18 hits that deal a part of
-the boss's MAX HP land before the boss takes its first turn. It is one page, which works offline and sends nothing anywhere.
+the boss's MAX HP land before the boss takes its first turn. It is one page, hosted on GitHub Pages, which sends nothing
+anywhere.
 
 ## Why
 
@@ -191,7 +192,7 @@ one used on an ally. `speed2` is the listed speed in the other form.
 | `data.json` | the game's data |
 | `engine.js` | the fight and the verdict, with no dependencies |
 | `page.html`, `page.css`, `page.js` | the page |
-| `build.js` | puts them into one file, `docs/index.html` |
+| `build.js` | puts them into one file, `docs/index.html`, which GitHub Pages serves |
 | `yabu.js` | the command: a team file's table and verdict in the terminal |
 | `tests/` | the tests |
 
