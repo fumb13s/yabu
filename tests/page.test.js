@@ -53,7 +53,9 @@ test('the best skill of a champion that comes is one that does something in the 
   assert.deepEqual([best(), best('Hitter'), best('Hitter', 'Hitter')], [[], [], ['A2']]);
   // In the place of one of the two it needs, it is without them.
   assert.deepEqual(slotsOf(PAGE.fresh(DATA, team(['Hitter', 300], ['Hitter', 300]), 1, 'Chief')), [[], []]);
-  const waking = dataWith({ Chief: ({ forms: [{ skills }] }) => { skills[2].does = [{ do: 'fill', part: 0.3, to: 'all' }]; } });
+  const waking = dataWith({ Chief: ({ forms: [{ skills }] }) => {
+    skills[2].does = [{ do: 'fill', part: 0.3, to: 'all' }];
+  } });
   assert.deepEqual([[], ['Hitter', 'Hitter']].map(others => slotsOf(fresh(waking, 'Chief', 300, ...others))),
     [[[], []], [['A2'], ['A2']]]);  // its A3 can't be used
 });
@@ -105,8 +107,10 @@ test('one skill with an Extra Turn in place of another keeps what follows', () =
 });
 
 // The groups of buttons there are for a champion's picks before the reset, and after it, and what stands between them.
-const groupsOf = (data, given, i) => [0, 1].map(set => count(rowsOf(PAGE.teamHtml(data, given))[1 + i], `id="picks-${i}-${set}-`));
-const thenTips = (data, given) => tips(PAGE.teamHtml(data, given)).filter(tip => /^On (the Extra|its next) Turn/i.test(tip));
+const groupsOf = (data, given, i) =>
+  [0, 1].map(set => count(rowsOf(PAGE.teamHtml(data, given))[1 + i], `id="picks-${i}-${set}-`));
+const thenTips = (data, given) =>
+  tips(PAGE.teamHtml(data, given)).filter(tip => /^On (the Extra|its next) Turn/i.test(tip));
 
 test('only an Extra Turn of its own opens a next pick', () => {
   const after = (data, name, slot, ...others) => {
@@ -126,7 +130,7 @@ test('only an Extra Turn of its own opens a next pick', () => {
   assert.deepEqual(thenTips(data, later).map(tip => tip.slice(0, 17)), ['On the Extra Turn', 'On its next turn.']);
 });
 
-test('a skill that cannot be used is not picked, and one picked before a teammate went stays until it is clicked', () => {
+test('a skill that cannot be used is not picked, and one picked before a teammate went stays until a click', () => {
   const slots = given => slotsOf(given.champions[0]);
   const alone = team(['Chief', 300], ['Hits', 300]);
   assert.deepEqual(slots(clickedIn(DATA, alone, 0, [0, 0, 'A3'], [1, 0, 'A4'])), [[], []]);
@@ -136,8 +140,8 @@ test('a skill that cannot be used is not picked, and one picked before a teammat
   const without = PAGE.change(DATA, pact, { do: 'name', i: 1 }, 'Hits');
   assert.deepEqual(slots(without), slots(pact));
   assert.equal(YABU.problem(DATA, without), null);
-  assert.deepEqual(YABU.judge(DATA, without).ticks.flatMap(tick => tick.turns).slice(0, 4).filter(turn => turn.who === 0)
-    .map(turn => [turn.slot, turn.barred]).slice(0, 2), [['A1', 'A4'], ['A2', null]]);
+  const turns = YABU.judge(DATA, without).ticks.flatMap(tick => tick.turns).filter(turn => turn.who === 0);
+  assert.deepEqual(turns.slice(0, 2).map(turn => [turn.slot, turn.barred]), [['A1', 'A4'], ['A2', null]]);
   assert.deepEqual(thenTips(DATA, without), ['On its next turn.', 'On its next turn.']);
 
   assert.deepEqual(slots(clickedIn(DATA, without, 0, [0, 1, 'A1'])), [['A4', 'A1'], ['A4', 'A1']]);
@@ -459,7 +463,8 @@ test('a planned skill that cannot be used is named, in red', () => {
   const chief = team(['Chief', 500, 'A3', 'A2'], ['Hitter', 100]);
   const [first, second] = rowsOf(ticks(DATA, chief)).filter(row => row.includes('class="goes"'));
   assert.ok(text(first).endsWith("Chief A1 (A3 can't be used)") && /class="[^"]*\boff\b/.test(first));
-  assert.ok(text(second).endsWith('Chief A2') && !/class="[^"]*\boff\b/.test(second));  // what it does needs two Hitters
+  // What its A2 does needs two Hitters.
+  assert.ok(text(second).endsWith('Chief A2') && !/class="[^"]*\boff\b/.test(second));
 });
 
 test('what a turn did, in words', () => {
@@ -474,12 +479,13 @@ test('what a turn did, in words', () => {
   assert.equal(said(team(['Nimble', 500, 'A2'])), "Nimble A2: A3's cooldown cut by 1");
   assert.deepEqual(actsOf(team(['Long', 500, 'A3', 'A2', 'A4'], ['Hitter', 100])).slice(0, 3),
     ['Long A3: Increase SPD', 'Long A2: Increase SPD longer', 'Long A4: Increase SPD']);
-  assert.deepEqual(actsOf(team(['Shy', 500, 'A3', 'A3'])).slice(0, 2), ['Shy A3: fill', 'Shy A3']);  // the first time alone
+  assert.deepEqual(actsOf(team(['Shy', 500, 'A3', 'A3'])).slice(0, 2), ['Shy A3: fill', 'Shy A3']);  // the first time
 
   // Each thing once, and in one order, whatever comes first and however often.
   const data = dataWith({ Fast: ({ forms: [{ skills }] }) => {
-    skills[1].does = [{ do: 'hits', count: 2, part: 0.1 }, { do: 'prolong', turns: 1, to: 'all' }, { do: 'fill', part: 0.1, to: 'self' },
-      { do: 'cut', turns: null, to: 'self', skill: 'A3' }, { do: 'cut', turns: 1, to: 'all' }];
+    skills[1].does = [{ do: 'hits', count: 2, part: 0.1 }, { do: 'prolong', turns: 1, to: 'all' },
+      { do: 'fill', part: 0.1, to: 'self' }, { do: 'cut', turns: null, to: 'self', skill: 'A3' },
+      { do: 'cut', turns: 1, to: 'all' }];
   } });
   assert.equal(said(team(['Fast', 500, 'A3', 'A2']), data),
     "Fast A3, A2: A3's cooldown reset, cooldowns cut by 1, fill, Increase SPD, Increase SPD longer, 2 hits (2 of 18)");
@@ -510,7 +516,8 @@ test("an ally's Extra Turn follows in the action, and both who acted are framed"
     const framed = row.split('<td').slice(1).flatMap((cell, n) => cell.includes('class="goes"') ? [n - 1] : []);
     return [actsOf(given, data)[0], framed, ...(/class="[^"]*\boff\b/.test(row) ? ['in red'] : [])];
   };
-  assert.deepEqual(usher(['Hitter', 300, 'A2']), ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
+  assert.deepEqual(usher(['Hitter', 300, 'A2']),
+    ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
   assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra', to: 'target' }, { do: 'extra' }]),
     ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18). Usher A1', [0, 2]]);
   assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra' }, { do: 'extra', to: 'target' }]),
@@ -554,7 +561,8 @@ test("a skill's tooltip", () => {
 });
 
 // A tooltip's lines that begin with some words, without them.
-const linesOf = (tip, start) => tip.split('\n').filter(line => line.startsWith(start)).map(line => line.slice(start.length));
+const linesOf = (tip, start) =>
+  tip.split('\n').filter(line => line.startsWith(start)).map(line => line.slice(start.length));
 // The made-up data with other effects for Chief's A2, each a change of its fill of 30% for everyone.
 const mustering = (...changes) => dataWith({ Chief: ({ forms: [{ skills }] }) => {
   const [{ needs, ...fill }] = skills[1].does;
@@ -576,13 +584,15 @@ test('whom a skill reaches, by its tooltip', () => {
   const [haste, cut] = [{ do: 'haste', turns: 2, to: 'target' }, { do: 'cut', to: 'target' }];
   const [others, hitter] = [{ notOn: 'Hitter' }, { on: 'Hitter' }];
   const kinds = dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[2].does = [
-    { ...haste, percent: 15, ...others }, { ...cut, turns: 1, ...others }, { ...haste, percent: 30, ...hitter }, { ...cut, turns: null, ...hitter },
+    { ...haste, percent: 15, ...others }, { ...cut, turns: 1, ...others },
+    { ...haste, percent: 30, ...hitter }, { ...cut, turns: null, ...hitter },
   ]; } });
-  assert.equal(linesOf(skillTip(kinds, 'Usher', 'A3'), 'Also: ')[0], '15% Increase SPD to another ally for 2 turns, or 30% ' +
-    "Increase SPD to Hitter for 2 turns; cuts another ally's cooldowns by 1 turn, or resets Hitter's cooldowns");
+  assert.equal(linesOf(skillTip(kinds, 'Usher', 'A3'), 'Also: ')[0],
+    '15% Increase SPD to another ally for 2 turns, or 30% Increase SPD to Hitter for 2 turns; ' +
+    "cuts another ally's cooldowns by 1 turn, or resets Hitter's cooldowns");
   // The first number is that of this team.
-  assert.equal(fill('Host', 'A3'), '17.5% to itself (12.5%, and 5% for each champion in the team)');
-  assert.equal(fill('Host', 'A3', { beside: ['Hits', 'Hits'] }), '27.5% to itself (12.5%, and 5% for each champion in the team)');
+  const feast = beside => fill('Host', 'A3', { beside }), parts = '(12.5%, and 5% for each champion in the team)';
+  assert.deepEqual([feast([]), feast(['Hits', 'Hits'])], [`17.5% to itself ${parts}`, `27.5% to itself ${parts}`]);
 
   const also = (data, ...skill) => linesOf(skillTip(data, ...skill), 'Also: ')[0];
   for (const [name, slot, says] of [
@@ -659,7 +669,8 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
   assert.deepEqual(last(DATA, 'Nick', 'A1'), []);  // its text is there for its critical hits
 
   const marked = change => dataWith({ Chief: ({ forms: [{ skills }] }) => { change(skills[3]); } });
-  const textless = marked(skill => { delete skill.text; }), named = marked(skill => { skill.needs = { allies: 1, names: ['Kin'] }; });
+  const textless = marked(skill => { delete skill.text; });
+  const named = marked(skill => { skill.needs = { allies: 1, names: ['Kin'] }; });
   assert.deepEqual([[], ['Kin']].map(others => last(textless, 'Chief', 'A4', ...others).at(-1)), [missing, pact]);
   assert.equal(last(named, 'Chief', 'A4').at(-1), "Can't be used in this team, only with Kin in it: With a Dwarf.");
   // With two marks the text stands once, and what can't be used has nothing more to say.
@@ -699,14 +710,14 @@ test('every column says what it is', () => {
   assert.match(before, /With nothing lit here, the skill lit after the reset is used first\./);
   assert.match(after, /or its first, with nothing lit before the reset\./);
   assert.equal(tips(rowsOf(ticks(DATA, T))[0]).at(-1),
-    "Who acts on that tick, with which skill, on whom where it is for one ally, with whose A1 where others attack too, and " +
-    'what it does: Turn Meter fills, Increase SPD, cooldowns cut or reset, Extra Turns for an ally, and HP% hits with their ' +
-    'count so far.');
+    'Who acts on that tick, with which skill, on whom where it is for one ally, with whose A1 where others attack ' +
+    'too, and what it does: Turn Meter fills, Increase SPD, cooldowns cut or reset, Extra Turns for an ally, and HP% hits ' +
+    'with their count so far.');
   assert.ok(tips(PAGE.fightHtml(DATA, T)).some(tip => tip.includes('Commanding Presence does the same')));
   assert.equal(tips(PAGE.fightHtml(DATA, T))[0],
     "The boss's speed is fixed by the difficulty. Decrease SPD doesn't work on it.");
-  assert.equal(tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).at(-3), 'Every hit of this champion is critical, so what its skills ' +
-    'do for each critical hit is counted. Unchecked, it is only named below as not counted.');
+  assert.equal(tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).at(-3), 'Every hit of this champion is critical, so what its ' +
+    'skills do for each critical hit is counted. Unchecked, it is only named below as not counted.');
 });
 
 test('every control says what it is', () => {
@@ -759,8 +770,9 @@ test('a skill for one ally has a menu of whom, or nobody to go to', () => {
 // How the button of a skill stands, for the first pick of the first champion.
 function buttonOf(page, slot) {
   const button = page.find('pick', 0, { set: 0, n: 0, slot }), kinds = (button.getAttribute('class') ?? '').split(' ');
-  return [button.getAttribute('aria-pressed') === 'true' && 'lit', kinds.includes('out') && 'grey',
-    button.getAttribute('aria-disabled') === 'true' && 'dead', kinds.includes('luck') && 'dot'].filter(Boolean).join(' ');
+  const is = name => button.getAttribute(name) === 'true';
+  return [is('aria-pressed') && 'lit', kinds.includes('out') && 'grey', is('aria-disabled') && 'dead',
+    kinds.includes('luck') && 'dot'].filter(Boolean).join(' ');
 }
 
 test('the button of a skill that cannot be used is grey, and does nothing but clear it where it is lit', () => {
@@ -777,7 +789,9 @@ test('the button of a skill that cannot be used is grey, and does nothing but cl
   page.type('hitter');
   page.enter();
   assert.deepEqual(stand(), ['', '', 'grey dead', 'lit grey']);
-  for (const time of ['cleared', 'and dead']) assert.deepEqual(click('A4'), [['', '', 'grey dead', 'grey dead'], [[], []]], time);
+  for (const time of ['cleared', 'and dead']) {
+    assert.deepEqual(click('A4'), [['', '', 'grey dead', 'grey dead'], [[], []]], time);
+  }
 });
 
 test('only a lit skill that can be used has a dot for what is down to luck', () => {
@@ -811,7 +825,8 @@ test('whose aura can lead, and what it comes to', () => {
   const flat = dataWith({ Mage: mage => Object.assign(mage, { faction, aura: { flat: 30, faction } }) });
   assert.equal(fight(mage, flat)[0], 'Mage +30 (Ogryn Tribes)|Lead 20%|none|');
   assert.ok(fight(mage, flat)[1].includes('= 34.5 speed for each Ogryn Tribes champion'));
-  const kin = dataWith({ Mage: mage => Object.assign(mage, { faction: 'Samurai', aura: { part: 0.2, faction: 'Samurai' } }) });
+  const samurai = { faction: 'Samurai', aura: { part: 0.2, faction: 'Samurai' } };
+  const kin = dataWith({ Mage: mage => Object.assign(mage, samurai) });
   assert.equal(fight(mage, kin)[0], 'Mage 20% (Shadowkin)|Lead 20%|none|');
   assert.ok(fight(mage, kin)[1].includes("of each Shadowkin champion's base speed"));
 });
@@ -845,21 +860,23 @@ test('names and texts come out escaped, wherever they stand', () => {
       Object.assign(luck, { name, short: name, aura: { part: 0.2, faction: line }, faction: line, groups: ['hits'] });
       Object.assign(luck.forms[0].passives[0], { unsure: line, text: line });
       luck.forms[0].passives.push({ partly: line, text: line }, { unsure: `${line} [P]`, text: line, luck: 0.5 });
-      Object.assign(luck.forms[0].skills[1], { slot: line, name: line, text: line, needs: { allies: 1, names: [name] }, does: [
+      const other = { allies: 1, names: [name] };
+      Object.assign(luck.forms[0].skills[1], { slot: line, name: line, text: line, needs: other, does: [
         { do: 'hits', count: 18, part: 0.1 }, { do: 'join', to: [name] },
         { do: 'cut', turns: 1, to: 'self', skill: line }, { do: 'extra', needs: { allies: 1, faction: line } },
-        { do: 'extra', unless: { allies: 1, names: [name] } }] });
+        { do: 'extra', unless: other }] });
     },
   });
-  // Against a boss that goes first the verdict names who falls short. Against a slow one there are actions, and a champion
-  // at the edge of what works is named under the verdict.
+  // Against a boss that goes first the verdict names who falls short. Against a slow one there are actions, and a
+  // champion at the edge of what works is named under the verdict.
   const against = (boss, leader, ...speeds) => {
     const given = { ...team([name, speeds[0], line], [name, speeds[1]]), leader, boss };
     return [PAGE.teamHtml, PAGE.fightHtml, verdict, ticks].map(draw => draw(data, given));
   };
   const escaped = '&lt;b&gt;&amp;&quot;&#39;', slot = '&quot;&gt;&lt;i&gt;';
-  const [first, slow, edge] = [against('Brutal', 0, 300, 301), against('Easy', 0, 300, 301), against('Easy', null, 11, 1)];
-  assert.ok(first[2].includes(`(${escaped} 1 lands 0 of 18)`) && edge[2].includes(`At the edge of what works: ${escaped} 1.`));
+  const [first, slow] = ['Brutal', 'Easy'].map(boss => against(boss, 0, 300, 301)), edge = against('Easy', null, 11, 1);
+  assert.ok(first[2].includes(`(${escaped} 1 lands 0 of 18)`));
+  assert.ok(edge[2].includes(`At the edge of what works: ${escaped} 1.`));
   assert.ok(slow[3].includes(
     `${escaped} 1 ${slot}, with ${escaped} 2&#39;s A1, A1: ${slot}&#39;s cooldown cut by 1, 18 hits`));
   for (const html of [...first, ...slow, ...edge, PAGE.listsHtml(data)]) {
@@ -1404,7 +1421,7 @@ test('a link that cannot be read is said, until the user closes the note', () =>
 test('why a team cannot be shown is said over the one that is, until the user closes the note', () => {
   const gone = having(0, { name: 'Hitz' }, PAGE.DEFAULT), left = page => [page.says('note'), page.window.location.hash];
   const page = opened(GAME, { stored: JSON.stringify(gone) });
-  assert.match(page.says('note'), /^Your last team can't be shown\. Champion 1: YABU doesn't have "Hitz" at the moment\. /);
+  assert.match(page.says('note'), /^Your last team can't be shown\. Champion 1: YABU doesn't have "Hitz" /);
   assert.ok(page.says('verdict').startsWith('Works: all 18'));  // the default team
   page.click(page.part('close'));
   assert.deepEqual(left(page), ['', linkTo(PAGE.DEFAULT)]);

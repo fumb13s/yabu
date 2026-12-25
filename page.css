@@ -110,8 +110,8 @@ input[aria-invalid=true] { border-color: var(--error); outline: 2px solid var(--
   border: 1px solid var(--border); border-radius: 6px;
 }
 .seg button {
-  position: relative; font: inherit; border: 0; border-left: 1px solid var(--border); padding: .12rem .5rem; cursor: pointer;
-  background: var(--bg-primary); color: var(--text-secondary);
+  font: inherit; border: 0; border-left: 1px solid var(--border); padding: .12rem .5rem; cursor: pointer;
+  position: relative; background: var(--bg-primary); color: var(--text-secondary);
 }
 .seg button:first-child { border-left: 0; }
 .seg button[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }

@@ -90,7 +90,8 @@ test('the table, lined up, and the verdict of a team that nothing mends', () => 
 test("the words are the page's", () => {
   const luck = team(['Luck', 500, 'A2'], ['Dice', 400], ['Luck', 400]);
   const usher = having(1, { name: 'Usher', skills: [[{ skill: 'A2', on: 2 }], []] });
-  const [band, chief] = [['Band', 'A2'], ['Chief', 'A3']].map(([name, slot]) => having(1, { name, skills: picks([slot]) }));
+  const [band, chief] = [['Band', 'A2'], ['Chief', 'A3']]
+    .map(([name, slot]) => having(1, { name, skills: picks([slot]) }));
   for (const given of [T, at(1, 314), at(3, 300), TIE, luck, gift(3), usher, band, chief]) {
     const judged = YABU.judge(DATA, given), { works, lines: [aura, , ...lines] } = report(DATA, given);
     assert.equal(works, judged.works);
