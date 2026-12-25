@@ -267,6 +267,8 @@ test('what a turn did, in words', () => {
   assert.ok(said(twin(false)).includes('Twin Morph, A2: 3 hits (3 of 18)'));  // no crits, no fill
   const one = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 1; } });
   assert.ok(text(ticks(one, team(['Hitter', 500, 'A2']))).includes('Hitter A2: 1 hit (1 of 18)'));
+  const gift = having(1, { name: 'Gift', skills: [[{ skill: 'A2', on: 3 }], []] });
+  assert.ok(said(gift).includes('Gift A2 on Hits 2: fill'));
 });
 
 test("a skill's tooltip", () => {

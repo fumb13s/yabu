@@ -313,22 +313,22 @@ const PAGE = (function () {
 
   const hasteText = held => `Increase SPD ${held.percent}%, ${counted(held.turns, 'more turn')}`;
 
-  // What a champion did on a tick, as "Gnut 1 A3: 3 hits (3 of 18)".
-  function action(data, own, name, turns) {
-    const { forms } = engine.champion(data, own.name);
+  // What champion i did on a tick, as "Gnut 1 A3: 3 hits (3 of 18)" or "Fyna A2 on Gnut 1: reset".
+  function action(data, team, names, i, turns) {
+    const own = team.champions[i], { forms } = engine.champion(data, own.name);
     const used = [], did = [];
-    for (const { form, slot, waits, hits, sum } of turns) {
+    for (const { form, slot, on, waits, hits, sum } of turns) {
       const named = slot => buttonName(engine.skillOf(forms[form], slot));
       const { does } = engine.skillOf(forms[form], slot);
       const done = kind => does.find(e => e.do === kind && engine.comes(e, own));
       const cut = done('cut');
-      used.push(named(slot) + (waits ? ` (${named(waits)} on cooldown)` : ''));
+      used.push(named(slot) + (on === null ? '' : ` on ${names[on]}`) + (waits ? ` (${named(waits)} on cooldown)` : ''));
       if (cut) did.push(cut.turns === null ? 'reset' : `cooldowns cut by ${cut.turns}`);
       if (done('fill')) did.push('fill');
       if (done('haste')) did.push('Increase SPD');
       if (hits) did.push(`${counted(hits, 'hit')} (${sum} of ${engine.HITS})`);
     }
-    return `${name} ${used.join(', ')}${did.length ? `: ${did.join(', ')}` : ''}`;
+    return `${names[i]} ${used.join(', ')}${did.length ? `: ${did.join(', ')}` : ''}`;
   }
 
   const withAura = (data, team, i, form, listed) => engine.speed(data, team, i, form, listed).toFixed(1);
@@ -348,7 +348,7 @@ const PAGE = (function () {
       const shown = tm.map(value => value.toFixed(1)).map(text => who === null && text === '100.0' ? '99.9' : text);
       let act = '';
       if (who === boss) act = "the boss's first turn";
-      else if (who !== null) act = action(data, team.champions[who], names[who], turns);
+      else if (who !== null) act = action(data, team, names, who, turns);
       return { tick: n + 1, tm: shown, haste, who, act, waits: turns.some(turn => turn.waits) };
     });
     return { heads, rows };

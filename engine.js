@@ -199,7 +199,8 @@ const YABU = (function () {
 
       for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to), p.part);
       if (c.haste && c.haste.placed !== taken && --c.haste.turns === 0) c.haste = null;
-      tick.turns.push({ who: c.who, form, slot: skill.slot, waits, hits: hits - before, sum: hits });
+      const on = allies(skill, c.who, side.length) && pick.on;
+      tick.turns.push({ who: c.who, form, slot: skill.slot, on, waits, hits: hits - before, sum: hits });
     }
 
     // Whose turn a tick gives: the highest's, the boss's where it is level with that, or nobody's.

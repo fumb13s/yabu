@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
-const { DATA, near, team, dataWith } = require('./helpers.js');
+const { DATA, near, team, having, dataWith } = require('./helpers.js');
 const CASES = require('./cases.json');
 
 const all = fight => fight.ticks.flatMap(tick => tick.turns);
@@ -118,6 +118,11 @@ test('a cooldown that nothing resets', () => {
   const fight = YABU.fight(DATA, team(['Reset', 500, 'A2', 'A2'], ['Clock', 490, 'A3']));
   assert.deepEqual(all(fight).slice(0, 3).map(t => [t.who, t.slot, t.waits]),
     [[0, 'A2', null], [1, 'A3', null], [0, 'A1', 'A2']]);
+});
+
+test('a turn tells the ally its skill was used on, if it was used on one', () => {
+  const gift = having(0, { skills: [[{ skill: 'A2', on: 1 }], []] }, team(['Gift', 500], ['Lead', 100]));
+  assert.deepEqual(all(YABU.fight(DATA, gift)).slice(0, 2).map(t => [t.slot, t.on]), [['A2', 1], ['A1', null]]);
 });
 
 test('a reset reaches the form a champion is in', () => {
