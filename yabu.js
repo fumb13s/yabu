@@ -55,10 +55,10 @@ function report(data, given) {
   return { works: judged.works, lines: parts.flatMap((part, n) => n ? ['', ...part] : part).map(YABU.printable) };
 }
 
-// What a JSON file holds, or what is wrong with the file.
+// What a JSON file holds, or what is wrong with the file. Some editors on Windows put a byte order mark at its start.
 function read(file) {
   try {
-    return { held: JSON.parse(fs.readFileSync(file, 'utf8')) };
+    return { held: JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\ufeff/, '')) };
   } catch (error) {
     return { wrong: `${file} ${error instanceof SyntaxError ? "isn't JSON" : "can't be read"}: ${error.message}` };
   }

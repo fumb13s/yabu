@@ -61,6 +61,11 @@ test('a team that fails, and the one speed that mends it', () => {
   assert.ok(stdout.endsWith('\n\nGnut 3: fixed at 314\n'));
 });
 
+test('a byte order mark at the start of a file changes nothing', () => {
+  const json = JSON.stringify(TEAM);
+  assert.deepEqual(run(written('marked.json', `\ufeff${json}`)), run(written('plain.json', json)));
+});
+
 test('the table, lined up, and the verdict of a team that nothing mends', () => {
   const two = { ...team(['Lead', 700, 'A3'], ['Hits', 500, 'A3']), boss: 'Brutal' };
   assert.deepEqual(report(DATA, two), { works: false, lines: [
