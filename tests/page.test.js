@@ -344,7 +344,7 @@ test('what is not counted, with its text to read', () => {
   assert.deepEqual(tips(html), [aura, aura, "Does something that can't be worked out, so not counted: Maybe."]);
   const twin = verdict(DATA, team(['Twin', 500, 'A2', 'A2']));
   assert.ok(text(twin).endsWith("Not counted, may change the turns: Twin's A2 in the alt form"));
-  assert.deepEqual(tips(twin), ['Not counted without 100% crit: Bites.']);
+  assert.deepEqual(tips(twin), ["What critical hits bring isn't counted without 100% crit: Bites."]);
 });
 
 test('a name under the verdict says why in the words of the skill\'s own tooltip, each reason and the text once', () => {
@@ -358,7 +358,7 @@ test('a name under the verdict says why in the words of the skill\'s own tooltip
     return own;
   };
   const luck = 'Down to luck, a chance of 15% with all skill books, so not counted';
-  assert.deepEqual(says(false, 'Kin'), [`${luck}\nNot counted without 100% crit: Nicks.`]);
+  assert.deepEqual(says(false, 'Kin'), [`${luck}\nWhat critical hits bring isn't counted without 100% crit: Nicks.`]);
   // With the box checked, or where nothing comes for critical hits, luck alone is left.
   assert.deepEqual([says(true, 'Kin'), says(false, 'Hits')], Array(2).fill([`${luck}: Nicks.`]));
 });
@@ -578,7 +578,8 @@ test("a skill's tooltip", () => {
     [DATA, 'Twin', 'A2', 0, `Change\n${none}\nAlso: the alt form, with an Extra Turn`],
     [DATA, 'Twin', 'A3', 1, `Change Back\n${none}\nAlso: the base form, with an Extra Turn`],
     [DATA, 'Twin', 'A2', 1, 'Bite\nTurn Meter fill: 15% to itself for each of 3 critical hits\n' +
-      "MAX HP damage: 5% of the target's MAX HP per hit, 3 hits\nNot counted without 100% crit: Bites."],
+      "MAX HP damage: 5% of the target's MAX HP per hit, 3 hits\n" +
+      "What critical hits bring isn't counted without 100% crit: Bites."],
     [DATA, 'Luck', 'A2', 0, `Gamble\n${none}\nDoes something that can't be worked out, so not counted: Maybe.`],
   ]) assert.equal(skillTip(data, name, slot, { form }), tip);
   assert.ok(skillTip(DATA, 'Gift', 'A2', { beside: ['Hits'] }).endsWith('\nMAX HP damage: none'));
@@ -670,13 +671,14 @@ test('what a skill does only without some others, by its tooltip: those in the t
   const none = ['Turn Meter fill: none', 'MAX HP damage: none'];
   assert.deepEqual(says('Shy', 'A2'), ['Turn Meter fill: 20% to itself', 'MAX HP damage: none']);
   assert.deepEqual(says('Shy', 'A2', 'Hits', 'Hitter'), [...none, 'Not beside Hitter: 20% Turn Meter fill to itself']);
-  // What comes the first time alone hangs on a debuff, and that is said whether it comes here or not.
-  const debuff = 'who can place the same debuff: 20% Turn Meter fill to itself';
-  const lands = 'Only as it places a debuff, which is taken to land: Brands.';
-  assert.deepEqual(says('Shy', 'A3'), ['Turn Meter fill: 20% to itself, the first time', 'MAX HP damage: none', lands]);
-  assert.deepEqual(says('Shy', 'A3', 'Nick'), [...none, `Not beside Nick, ${debuff}`, lands]);
+  // What comes the first time alone hangs on a debuff, and that is said whether it comes here or not. The debuff is taken to
+  // land only where it comes.
+  const debuff = 'who can place the same debuff: 20% Turn Meter fill to itself', only = 'Only as it places a debuff: Brands.';
+  assert.deepEqual(says('Shy', 'A3'), ['Turn Meter fill: 20% to itself, the first time', 'MAX HP damage: none',
+    'Only as it places a debuff, which is taken to land: Brands.']);
+  assert.deepEqual(says('Shy', 'A3', 'Nick'), [...none, `Not beside Nick, ${debuff}`, only]);
   assert.deepEqual(says('Shy', 'A3', 'Nick', 'Hits', 'Shy', 'Nick'),
-    [...none, `Not beside Nick 1, Shy 2 and Nick 2, ${debuff}`, lands]);
+    [...none, `Not beside Nick 1, Shy 2 and Nick 2, ${debuff}`, only]);
 
   // One that needs some and is spoiled by others says whom it needs either way.
   const both = mustering({ needs: { allies: 1, names: ['Kin'] }, unless: { allies: 2, names: ['Nick'] } });
@@ -700,7 +702,7 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
 
   // What comes for critical hits is counted with 100% crit, and only what comes in this team is missed without it.
   const nick = (data, crit, ...beside) => skillTip(data, 'Nick', 'A1', { beside, crit }).split('\n').slice(3);
-  const crits = 'Not counted without 100% crit: Nicks.';
+  const crits = "What critical hits bring isn't counted without 100% crit: Nicks.";
   assert.deepEqual([nick(DATA, true), nick(DATA, false)], [[], [crits]]);
   const alone = dataWith({ Nick: ({ forms: [{ skills }] }) => {
     skills[0].does[1].unless = { allies: 1, names: ['Kin'] };

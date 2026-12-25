@@ -1520,8 +1520,9 @@ const PAGE = (function () {
       skill.luck && downToLuck(skill.luck, ' with all skill books'),
       skill.unsure && "Does something that can't be worked out, so not counted",
       skill.partly && 'Some of it is left out on purpose',
-      !skill.does.every(e => engine.comes(e, own)) && 'Not counted without 100% crit',
-      [...skill.does, ...skill.left].some(e => e.first) && 'Only as it places a debuff, which is taken to land',
+      !skill.does.every(e => engine.comes(e, own)) && "What critical hits bring isn't counted without 100% crit",
+      skill.does.some(e => e.first) && 'Only as it places a debuff, which is taken to land',
+      skill.left.some(e => e.first) && 'Only as it places a debuff',
     ].filter(Boolean) : [
       skill.never ? "Can't be used before the boss's first turn"
         : `Can't be used in this team, only ${needsText(own.name, skill.needs, 'it')}`,
