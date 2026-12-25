@@ -52,7 +52,8 @@ test('the best skill of a champion that comes is one that does something in the 
   // In the place of one of the two it needs, it is without them.
   assert.deepEqual(slotsOf(PAGE.fresh(DATA, team(['Hitter', 300], ['Hitter', 300]), 1, 'Chief')), [[], []]);
   const waking = dataWith({ Chief: ({ forms: [{ skills }] }) => { skills[2].does = [{ do: 'fill', part: 0.3, to: 'all' }]; } });
-  assert.deepEqual(slotsOf(fresh(waking, 'Chief', 300)), [[], []]);  // it can't be used
+  assert.deepEqual([[], ['Hitter', 'Hitter']].map(others => slotsOf(fresh(waking, 'Chief', 300, ...others))),
+    [[[], []], [['A2'], ['A2']]]);  // its A3 can't be used
 });
 
 test("a second form's speed comes by the difference, and only where there is one", () => {
@@ -503,7 +504,7 @@ test("an ally's Extra Turn follows in the action, and both who acted are framed"
     const given = having(0, { skills: [[{ skill: 'A2', on: 2 }], []] }, three);
     const row = rowsOf(ticks(data, given)).find(row => row.includes('class="goes"'));
     const framed = row.split('<td').slice(1).flatMap((cell, n) => cell.includes('class="goes"') ? [n - 1] : []);
-    return [actsOf(given, data)[0], framed];
+    return [actsOf(given, data)[0], framed, ...(/class="[^"]*\boff\b/.test(row) ? ['in red'] : [])];
   };
   assert.deepEqual(usher(['Hitter', 300, 'A2']), ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
   assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra', to: 'target' }, { do: 'extra' }]),
@@ -511,7 +512,8 @@ test("an ally's Extra Turn follows in the action, and both who acted are framed"
   assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra' }, { do: 'extra', to: 'target' }]),
     ['Usher A2 on Hitter, A1: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
   // What is on the ally's plan and can't be used is as red as if it had the turn itself.
-  assert.deepEqual(usher(['Chief', 300, 'A3']), ["Usher A2 on Chief: Extra Turn. Chief A1 (A3 can't be used)", [0, 2]]);
+  assert.deepEqual(usher(['Chief', 300, 'A3']),
+    ["Usher A2 on Chief: Extra Turn. Chief A1 (A3 can't be used)", [0, 2], 'in red']);
 });
 
 // The tooltip of a skill of the first champion in a team, beside others.
@@ -598,6 +600,9 @@ test('what a skill does only with others in the team, by its tooltip, whether th
   assert.deepEqual(says(mustering(kin, { part: 0.1 }, nick, { do: 'cut', turns: 1, ...nick }), 'Kin'), [
     '30% to everyone, with Kin in the team, 10% to everyone',
     '30% to everyone, with Nick in the team', "cuts everyone's cooldowns by 1 turn, with Nick in the team"]);
+  const hits = mustering({ do: 'hits', count: 2 }, { do: 'hits', count: 1 }, { do: 'hits', count: 1, ...kin });
+  assert.deepEqual(linesOf(skillTip(hits, 'Chief', 'A2', { beside: ['Kin'] }), 'MAX HP damage: '),
+    ["30% of the target's MAX HP per hit, 3 hits, 30% of the target's MAX HP per hit, 1 hit, with Kin in the team"]);
 });
 
 test('what a skill does only without some others, by its tooltip: those in the team are named', () => {
