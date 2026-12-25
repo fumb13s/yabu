@@ -722,8 +722,39 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
     ['Some of it is left out on purpose', 'Only as it places a debuff, which is taken to land: Brands.']);
 });
 
+// The lines that begin with some words in the tooltip over the first champion's column of ticks.
+const headLines = (start, data, ...champions) => linesOf(tips(rowsOf(ticks(data, team(...champions)))[0])[1], start);
+
+test('what a passive does that is counted, over its champion\'s column of ticks', () => {
+  const said = (data, ...champions) => headLines('Counted: ', data, ...champions);
+  // Glad's passive, or another in its place.
+  const glad = (passive, ...beside) => said(dataWith({ Glad: ({ forms: [form] }) => { form.passives = [passive]; } }),
+    ['Glad', 300], ...beside.map(name => [name, 300]));
+  assert.deepEqual(said(DATA, ['Glad', 300]), ['15% Turn Meter fill to everyone at the end of each of its turns']);
+  assert.deepEqual(glad({ at: 'turn end', part: 0.001, to: 'self' }),
+    ['0.1% Turn Meter fill to itself at the end of each of its turns']);
+  assert.deepEqual(said(DATA, ['Taker', 300]), ['Turn Meter fills this champion receives are 50% stronger']);
+  assert.deepEqual(glad({ boosts: 'team', part: 0.2, faction: 'Samurai' }),
+    ['Turn Meter fills each Shadowkin champion receives are 20% stronger']);
+
+  // With somebody it needs, it is there with them alone. Two of one champion boost the team once.
+  const boost = { boosts: 'team', part: 0.2, needs: { allies: 1, faction: 'Dwarves' } };
+  const stronger = 'Turn Meter fills each champion receives are 20% stronger, with another of the Dwarves in the team';
+  assert.deepEqual([glad(boost, 'Hits'), glad(boost, 'Kin')], [[], [stronger]]);
+  assert.deepEqual(glad(boost, 'Kin', 'Glad'), [`${stronger}, but not twice with another Glad`]);
+  assert.deepEqual(said(DATA, ['Glad', 300], ['Glad', 300]), said(DATA, ['Glad', 300]));  // each of the two fills
+
+  // A second form's only where it is seen, and before what is left out.
+  const twin = dataWith({ Twin: ({ forms: [, { passives }] }) => {
+    passives.push({ partly: 'Howl [P]', text: 'Might.' }, { boosts: 'received', part: 0.1 });
+  } });
+  const lines = (...slots) => tips(rowsOf(ticks(twin, team(['Twin', 300, ...slots])))[0])[1].split('\n').slice(1);
+  assert.deepEqual([lines(), lines('A2')], [[],
+    ['Counted: Turn Meter fills this champion receives are 10% stronger', 'Some of Howl [P] is left out on purpose: Might.']]);
+});
+
 test('what a passive does that is left out on purpose, over its champion\'s column of ticks', () => {
-  const said = (data, ...champions) => linesOf(tips(rowsOf(ticks(data, team(...champions)))[0])[1], 'Some of ');
+  const said = (data, ...champions) => headLines('Some of ', data, ...champions);
   assert.deepEqual(said(DATA, ['Dice', 300]), ['Habit [P] is left out on purpose: Fills a random ally.']);
   assert.deepEqual(said(DATA, ['Hits', 300], ['Dice', 300]), []);
 
@@ -754,7 +785,7 @@ test('every column says what it is', () => {
   assert.equal(tips(rowsOf(ticks(DATA, T))[0]).at(-1),
     'Who acts on that tick, with which skill, on whom where it is for one ally, with whose A1 where others attack ' +
     'too, and what it does: Turn Meter fills, Increase SPD, cooldowns cut or reset, Extra Turns for an ally, and HP% hits ' +
-    'with their count so far.');
+    "with their count so far. What a passive fills at the end of a turn is told at the head of its champion's column instead.");
   assert.ok(tips(PAGE.fightHtml(DATA, T)).some(tip => tip.includes('Commanding Presence does the same')));
   assert.equal(tips(PAGE.fightHtml(DATA, T))[0],
     "The boss's speed is fixed by the difficulty. Decrease SPD doesn't work on it.");

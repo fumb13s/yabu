@@ -24,6 +24,10 @@ const PAGE = (function () {
   // A faction as the game shows it.
   const factionName = faction => faction === 'Samurai' ? 'Shadowkin' : faction.replace(/([a-z])([A-Z])/g, '$1 $2');
 
+  // The affinity or the faction an aura or a boost is for alone, if it is, and whom it reaches, as "each Magic champion".
+  const kindFor = ({ affinity, faction }) => affinity ?? (faction && factionName(faction));
+  const eachFor = gift => ['each', kindFor(gift), 'champion'].filter(Boolean).join(' ');
+
   // The champions' short names, numbered where two would read the same.
   function labels(data, team) {
     const names = team.champions.map(own => engine.champion(data, own.name).short);
@@ -338,6 +342,16 @@ const PAGE = (function () {
   // The same for a passive that isn't counted.
   const passiveReason = ({ luck, text }) => `${luck ? downToLuck(luck) : "Can't be worked out, so not counted"}: ${text}`;
 
+  // What a passive of champion i's does that is counted.
+  function passiveText(data, team, i, { at, boosts, needs, ...e }) {
+    const { name } = team.champions[i], size = team.champions.length;
+    const does = at ? `${effectText(name, size, 'none', { do: 'fill', ...e }, true)} at the end of each of its turns`
+      : `Turn Meter fills ${boosts === 'received' ? 'this champion' : eachFor(e)} receives are ${percent(e.part)} stronger`;
+    const isShared = boosts === 'team' && engine.areThere(data, team, i, { allies: 1, names: [name] });
+    return [does, needs && needsText(name, needs), isShared && `but not twice with ${beside(name, [name])}`]
+      .filter(Boolean).join(', ');
+  }
+
   // A line each: its name, its Turn Meter fill, its MAX HP damage, what else moves the turns, what of it doesn't come
   // in this team, and why something isn't counted. The skill is champion i's, as `engine.member` has it.
   function skillTip(data, team, i, skill) {
@@ -383,11 +397,8 @@ const PAGE = (function () {
 
   // ---- Who leads, the verdict and the ticks in words, for the page and for the terminal
 
-  // The affinity or the faction an aura is for alone, if it is.
-  const auraFor = ({ affinity, faction }) => affinity ?? (faction && factionName(faction));
-
   function auraName(aura) {
-    const kind = auraFor(aura);
+    const kind = kindFor(aura);
     return (aura.flat ? `+${aura.flat}` : percent(aura.part)) + (kind ? ` (${kind})` : '');
   }
 
@@ -577,8 +588,7 @@ const PAGE = (function () {
   function auraSum(data, team) {
     if (team.leader === null) return '';
     const { aura, forms: [{ speed }] } = engine.champion(data, team.champions[team.leader].name);
-    const gain = engine.speed(data, team, team.leader, 0, 0), kind = auraFor(aura);
-    const each = `each ${kind ? `${kind} ` : ''}champion`;
+    const gain = engine.speed(data, team, team.leader, 0, 0), each = eachFor(aura);
     return aura.flat ? `= ${+gain.toFixed(2)} speed for ${each}` : `= ${percent(gain / speed)} of ${each}'s base speed`;
   }
 
@@ -783,17 +793,17 @@ const PAGE = (function () {
   }
 
   // What the head of champion i's column of ticks explains, where the head says `label`, with a line for each of its
-  // passives of which something is left out on purpose.
+  // passives that is counted, then for each of which something is left out on purpose.
   function meterTip(data, team, i, label) {
     const { name, speed, speed2, skills } = team.champions[i];
     const other = speed2 === undefined ? ''
       : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
-    const partly = engine.formsSeen(engine.member(data, team, i), skills.flat())
-      .flatMap(({ passives }) => passives.filter(p => p.partly))
-      .map(({ partly, luck, text }) =>
-        `Some of ${partly} is left out on purpose${luck ? `, by a chance of ${percent(luck)}` : ''}: ${text}`);
+    const passives = engine.formsSeen(engine.member(data, team, i), skills.flat()).flatMap(form => form.passives);
+    const counts = passives.filter(p => p.at || p.boosts).map(p => `Counted: ${passiveText(data, team, i, p)}`);
+    const partly = passives.filter(p => p.partly).map(({ partly, luck, text }) =>
+      `Some of ${partly} is left out on purpose${luck ? `, by a chance of ${percent(luck)}` : ''}: ${text}`);
     return [`${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.${other} ` +
-      `Below: the Turn Meter at each tick, framed when ${label} acts.`, ...partly].join('\n');
+      `Below: the Turn Meter at each tick, framed when ${label} acts.`, ...counts, ...partly].join('\n');
   }
 
   // The heads from `ticksTable`, each with what it explains. The columns here are in the same order.
@@ -807,7 +817,8 @@ const PAGE = (function () {
       { kind: 'l', says: () =>
         'Who acts on that tick, with which skill, on whom where it is for one ally, with whose A1 where others ' +
         'attack too, and what it does: Turn Meter fills, Increase SPD, cooldowns cut or reset, Extra Turns for an ' +
-        'ally, and HP% hits with their count so far.' },
+        "ally, and HP% hits with their count so far. What a passive fills at the end of a turn is told at the head of its " +
+        "champion's column instead." },
     ];
     return heads.map(([label, speed], n) => {
       const { kind, says } = columns[n];
