@@ -161,7 +161,7 @@ class Element extends Node {
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0 }; }
 }
 
-function browser({ hash = '', stored = null, blocked = false } = {}) {
+function browser({ hash = '', stored = null, blocked = false, agent = '' } = {}) {
   const heard = {}, store = new Map(stored ? [['yabu', stored]] : []);
   const refuse = () => { throw new Error('blocked'); };
   const listen = (type, listener) => (heard[type] ??= []).push(listener);
@@ -190,7 +190,7 @@ function browser({ hash = '', stored = null, blocked = false } = {}) {
   document.body.innerHTML = source('page.html').match(/<body>(.*)<\/body>/s)[1];
 
   const window = {
-    location: { hash }, innerWidth: 1400, innerHeight: 900, addEventListener: listen,
+    location: { hash }, navigator: { userAgent: agent }, innerWidth: 1400, innerHeight: 900, addEventListener: listen,
     setTimeout: task => void tasks.push(task),
     history: { replaceState: (state, title, url) => blocked ? refuse() : void (window.location.hash = url) },
     get localStorage() {

@@ -393,14 +393,20 @@ test('the champions to pick from', () => {
   assert.equal(count(everyone, '<option'), 1038);
   assert.ok(groups.indexOf('value="Arbiter"') < groups.indexOf('value="Gnut"'));
   assert.ok(groups.indexOf('value="Gnut"') < groups.lastIndexOf('value="Prince Kymar"'));
-  // Some browsers show the label in place of the value, so it holds the name too.
-  const labels = [...plain(groups).matchAll(/<option value="([^"]+)" label="([^"]+)">/g)];
-  assert.equal(labels.length, count(groups, '<option'));
-  for (const [, name, label] of labels) assert.ok(label.startsWith(`${name}: `) && label.length > name.length + 2, label);
-  for (const [name, group] of [['Arbiter', 'fills Turn Meters'], ['Gnut', 'HP% hits'], ['Prince Kymar', 'cuts cooldowns']]) {
-    assert.ok(groups.includes(`<option value="${name}" label="${name}: ${group}">`));
-  }
   assert.ok(plain(everyone).includes('value="Ash’nar Dragonsoul" label="Ash\'nar Dragonsoul"'));  // to type it plainly
+});
+
+test("a list's label says what the champion is there for, and in Firefox, which shows nothing else, its name too", () => {
+  const chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+  const firefox = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0';
+  for (const [agent, before] of [[chrome, () => ''], [firefox, name => `${name}: `]]) {
+    const { childNodes: options } = opened(GAME, { agent }).part('groups');
+    const labels = Object.fromEntries(options.map(option => [option.value, option.getAttribute('label')]));
+    for (const [name, group] of [['Arbiter', 'fills Turn Meters'], ['Gnut', 'HP% hits'], ['Prince Kymar', 'cuts cooldowns']]) {
+      assert.equal(labels[name], before(name) + group);
+    }
+    assert.ok(options.every(option => labels[option.value].startsWith(before(option.value))));
+  }
 });
 
 test('names and texts come out escaped, wherever they stand', () => {
