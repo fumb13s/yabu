@@ -75,8 +75,9 @@ a debuff until its turn. With anyone else in the team who can place the same deb
 down to luck is taken to land. The boss holds 10 debuffs at most, which isn't looked at.
 
 **The alt form.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the alt form, or back in
-the base form. Buffs stay, and the speed becomes that form's. Whichever form a champion comes to, its skills are ready, whatever cooldown they
-were left on, and only its Metamorph is on its full cooldown. Everything else applies to the form a champion is in at that moment.
+the base form. Buffs stay, and the speed becomes that form's. Whichever form a champion comes to, its skills are ready, whatever
+cooldown they were left on, and only its Metamorph is on its full cooldown. Everything else applies to the form a champion is in
+at that moment.
 
 **Critical hits.** With 100% crit checked, every hit is critical, so what a skill does "for each critical hit" is counted, for the
 boss alone where the attack is on all enemies. Unchecked, it is named as not counted.
