@@ -30,11 +30,10 @@
 
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }  /* so that the page doesn't move aside as the ticks outgrow the window */
-/* The box is 115rem wide, which is this less the padding, or as wide as a narrower window allows: all that one of 1920 has
-   room for beside its scroll bar. It holds a champion with two speeds, four skills in each form and an Extra Turn on both
-   sides of the reset. */
+/* The box is 110rem wide, which is this less the padding, or as wide as a narrower window allows. It holds a champion with
+   two speeds, four skills in each form and an Extra Turn on both sides of the reset. */
 body {
-  max-width: 119rem; margin: 0 auto; padding: 2rem;
+  max-width: 114rem; margin: 0 auto; padding: 2rem;
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--bg-primary); color: var(--text-primary);
 }
@@ -95,7 +94,8 @@ input, select {
   border: 1px solid var(--border); border-radius: 5px; padding: .12rem .3rem;
 }
 input[type=text] { width: 12.5rem; }
-input[type=number] { width: 4.3rem; text-align: right; }
+/* Room for three digits, the padding and the border, and 16px for the caret and Chrome's up and down buttons. */
+input[type=number] { width: calc(3ch + .6rem + 2px + 16px); text-align: right; }
 input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--accent); }
 input[aria-invalid=true] { border-color: var(--error); outline: 2px solid var(--error); outline-offset: -1px; }
 input[data-do=speed2] { margin-left: .3rem; }
