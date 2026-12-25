@@ -71,15 +71,18 @@ const YABU = (function () {
   const isFor = (gift, record) =>
     (!gift.affinity || gift.affinity === record.affinity) && (!gift.faction || gift.faction === record.faction);
 
-  // A champion's listed speed in a form, with the leader's aura.
-  function speed(data, team, i, form, listed) {
-    if (team.leader === null) return listed;
-    const { aura } = champion(data, team.champions[team.leader].name);
-    const record = champion(data, team.champions[i].name);
-    if (!aura || !isFor(aura, record)) return listed;
-    const gain = aura.flat ?? aura.part * record.forms[form].speed;
-    return listed + gain * (1 + data.presence[team.presence]);
+  // The aura of the team's leader, or null for none.
+  const leadersAura = (data, team) => team.leader === null ? null : champion(data, team.champions[team.leader].name).aura;
+
+  // What an aura adds to a champion's speed, by its form.
+  function gains(data, team, aura, record) {
+    const reaches = aura && isFor(aura, record), stronger = 1 + data.presence[team.presence];
+    return record.forms.map(({ speed }) => reaches ? (aura.flat ?? aura.part * speed) * stronger : 0);
   }
+
+  // A champion's listed speed in a form, with the leader's aura.
+  const speed = (data, team, i, form, listed) =>
+    listed + gains(data, team, leadersAura(data, team), champion(data, team.champions[i].name))[form];
 
   // Each pick with its skill and the form its user will be in by then. It ends at one the form has no skill for.
   function plan(record, picks) {
@@ -103,6 +106,7 @@ const YABU = (function () {
 
   // What all the fights of a team have in common, whatever the speeds.
   function prepare(data, team) {
+    const aura = leadersAura(data, team);
     const champions = team.champions.map((own, who) => {
       const record = member(data, team, who);
       const [base, other] = record.forms;
@@ -112,7 +116,7 @@ const YABU = (function () {
       const forms = plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : [base];
       return {
         who, own, record, listed, picks,
-        gains: record.forms.map((_, form) => speed(data, team, who, form, 0)),
+        gains: gains(data, team, aura, record),
         cooldowns: cooldownsIn(base, false),
         unsure: forms.flatMap(form => form.passives.filter(p => p.unsure)),
       };
