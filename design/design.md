@@ -189,7 +189,8 @@ A skill:
   "luck": 0.5,                              only where something has a chance under 100%: the lowest there is, with all books
   "never": true,                            only where it can't be used before the boss's first turn
   "needs": {"allies": 1, "names": ["Zavia"]},   only where it is there with these in the team alone
-  "text": "Attacks 1 enemy 3 times. …" }    only beside one of the marks above, or where it does something for each critical hit
+  "text": "Attacks 1 enemy 3 times. …" }    only beside one of the marks above, or where something comes for each critical hit
+                                            or the first time alone
 ```
 
 `{"allies": 2, "faction": "Barbarians"}` or `{"allies": 1, "names": [ … ]}` stands for so many others in the team, or more,
