@@ -372,6 +372,22 @@ test('Increase SPD made longer or shared came only where somebody held it', () =
   assert.deepEqual(did('A2', 'A4').slice(0, 2), [[], []]);
 });
 
+test('what reaches nobody did not come', () => {
+  const did = (...given) => all(YABU.fight(DATA, team(...given))).map(turn => turn.did);
+  assert.deepEqual(did(['Long', 500, 'A3', 'A4']).slice(0, 2), [does('Long', 'A3'), []]);  // nobody to share it with
+  const alone = name => did([name, 500, 'A2'])[0];
+  assert.deepEqual([alone('Reset'), alone('Cut')], [[], []]);
+  assert.deepEqual(did(['Reset', 500, 'A2'], ['Hitter', 100])[0], does('Reset', 'A2'));
+
+  const joins = (slot, ...others) => did(['Band', 500, slot], ...others.map(name => [name, 100]))[0];
+  assert.deepEqual(['A2', 'A3', 'A4'].map(slot => joins(slot)), [does('Band', 'A2'), [], []]);
+  assert.deepEqual([joins('A4', 'Hitter'), joins('A4', 'Band')], [[], does('Band', 'A4')]);
+
+  // All but the ally it is used on is nobody, where that is its lone user.
+  const host = having(0, { skills: [[{ skill: 'A2', on: 0 }], []] }, team(['Host', 500]));
+  assert.deepEqual(all(YABU.fight(DATA, host))[0].did, []);
+});
+
 test("a second form's unsure passive is named only where a Morph is picked", () => {
   const data = dataWith({ Twin: twin => twin.forms[1].passives.push({ unsure: 'Howl [P]', text: 'Might.' }) });
   assert.deepEqual(YABU.fight(data, team(['Twin', 500])).uncounted, []);

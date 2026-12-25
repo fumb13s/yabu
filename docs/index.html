@@ -1453,7 +1453,7 @@ const YABU = (function () {
       fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
       haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
       prolong: ({ turns }, to) => { for (const { haste } of to) if (haste) haste.turns += turns; },
-      spread: (e, to, c) => reach('others', c).forEach(other => hasten(other, c.haste.percent, c.haste.turns)),
+      spread: (e, to, c) => to.forEach(other => hasten(other, c.haste.percent, c.haste.turns)),
       cut: ({ turns, skill }, to) => to.forEach(other => {
         const left = other.cooldowns;
         for (const { slot, fixed } of formOf(other).skills) {
@@ -1489,8 +1489,8 @@ const YABU = (function () {
         (e.do !== 'spread' || c.haste) && (e.do !== 'prolong' || to.some(other => other.haste)) &&
         (e.do !== 'join' || !joins);
       for (const e of skill.does) {
-        const to = reach(e.to ?? 'self', c, target);
-        if (!comesNow(e, to)) continue;
+        const to = reach(e.to ?? (e.do === 'spread' ? 'others' : 'self'), c, target);
+        if (!to.length || !comesNow(e, to)) continue;
         turn.did.push(e);
         for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c, joins);
       }
