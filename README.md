@@ -10,9 +10,13 @@ An HP% hit is one that deals a part of the target's MAX HP. Gnut's Blessed Bash,
 Download `docs/index.html` and open it in a browser, or open the page where somebody serves it. It is one file, works
 offline, and sends nothing anywhere.
 
-1. Choose the difficulty, whose aura leads the team, and the stars of Intimidating Presence if a champion has that blessing.
-2. For each champion, type the speed as the game lists it, and say whether it wears Supersonic, a Journal of Necrotos or
-   Invigorated gems.
+1. Pick your champions: click a name and choose from the list, or type any other name. Then choose the difficulty, whose aura
+   leads the team, and the stars of Intimidating Presence if a champion has that blessing. Commanding Presence does the same,
+   so its stars go in the same menu.
+2. For each champion, type the speed as the game lists it. Some champions that change form have a second speed, marked
+   "Morph", for their other form. YABU works it out from the first. Change it if the game lists another. Then say whether the
+   champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has 100% crit, that is, whether all
+   its hits are critical.
 3. Pick the skills each champion uses, in order: those before the reset, then those after it. The names are for plans in which
    a teammate resets cooldowns in between, but YABU doesn't wait for that. A champion uses its next skill on its next turn,
    or, if the skill is still on cooldown then, on the first turn it is ready.
@@ -32,19 +36,22 @@ The page remembers your last team. Its address holds the team too, so a copy of 
   the first turn it is ready. With no skill left to use, it uses its A1.
 - A champion with "100% crit" checked never fails to land a critical hit.
 
-**It counts** the leader's aura, Intimidating Presence and Increase SPD; Turn Meter fills, with what Supersonic, the Journal,
-Invigorated and some champions' passives add to them; Extra Turns; cooldowns, and what cuts or resets them; and second forms.
-The boss has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal, and nothing slows it. If it ties with a
-champion, it goes first. If two champions tie, the team works only if it does whichever of them goes first.
+**It counts** the leader's aura, Intimidating Presence or Commanding Presence, and Increase SPD; Turn Meter fills, with what
+Supersonic, the Journal, Invigorated and some champions' passives add to them; Extra Turns; cooldowns, and what cuts or
+resets them; and second forms. The boss has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal, and nothing slows
+it. If it ties with a champion, it goes first. If two champions tie, the team works only if it does whichever of them goes
+first.
 
 **It names what it can't count.** Some skills and passives turn on chance, or on what happens in the fight. Those that could
 change the turns stand under the verdict, after "Not counted, may change the turns". They can help the plan or spoil it.
 
 **It leaves these out**, so think of them yourself:
 
-- Other gear, masteries, Battle Skills and other blessings. What they add to the speed the game lists is counted, as part of
-  that speed. Anything else they do to speeds, Turn Meters or cooldowns isn't.
-- HP% damage that depends on something in the fight, such as Poisons or burns. Those hits aren't among the 18.
+- Gear other than Supersonic, the Journal of Necrotos and Invigorated; blessings other than Intimidating Presence and
+  Commanding Presence; masteries; and Battle Skills. What they add to the speed the game lists is counted, as part of that
+  speed. Anything else they do to speeds, Turn Meters or cooldowns isn't.
+- Hits whose part of MAX HP depends on something in the fight, such as the number of Poisons on the target: it grows with
+  them, or needs them. These hits aren't among the 18.
 - How much damage the hits do, and whether it is enough.
 - Anything after the boss's first turn.
 
@@ -74,7 +81,7 @@ To write a file for your own team, of one to six champions, start from `tests/te
 |---|---|
 | `boss` | `"Easy"`, `"Normal"`, `"Hard"` or `"Brutal"` |
 | `leader` | the place of the champion whose aura leads, **counted from 0**: `0` is the first in the list. `null` is for none, and a champion without a speed aura counts as none |
-| `presence` | the stars of Intimidating Presence, 1 to 6, or `0` for none |
+| `presence` | the stars of Intimidating Presence or Commanding Presence, 1 to 6, or `0` for none |
 | `name` | the champion's full name, spelled as on the page |
 | `speed` | as the game lists it, a whole number from 1 to 700 |
 | `supersonic` | `true` or `false` |
