@@ -145,7 +145,31 @@ test('a champion swapped for another: its own defaults, the old speed', () => {
   assert.equal(swap(0, 'Glad').champions[0].journal, 0);
   assert.equal(swap(0, 'Fast'), T);  // the same one keeps its gear and picks
   assert.equal(swap(0, 'Nobody'), null);
-  assert.deepEqual([swap(0, 'Glad').leader, swap(0, 'Lead').leader, swap(1, 'Glad').leader], [null, 0, 0]);
+});
+
+test('who leads after a swap', () => {
+  // Fast's aura gives 19%, Lead's 20%, and Mage's 15% to Magic alone. Nobody else here has one.
+  const strong = dataWith({ Mage: ({ aura }) => { aura.part = 0.5; } });
+  const flat = dataWith({ Mage: mage => { mage.aura = { flat: 30 }; } });
+  for (const [names, leader, i, name, next, data = DATA] of [
+    // Who leads and stays goes on leading.
+    [['Fast', 'Lead'], 0, 1, 'Hits', 0],
+    [['Fast', 'Hits'], 0, 1, 'Lead', 0],
+    // Without it, the aura that gives the team the most speed in all, the first of those that give as much.
+    [['Hits', 'Fast', 'Mage', 'Lead'], 1, 1, 'Hits', 3],
+    [['Hits', 'Fast', 'Mage', 'Lead'], 1, 1, 'Hits', 3, strong],
+    [['Hits', 'Fast', 'Mage', 'Lead'], 1, 1, 'Hits', 2, flat],
+    [['Hits', 'Lead', 'Lead', 'Fast'], 3, 3, 'Hits', 1],
+    [['Fast', 'Hits'], 0, 0, 'Hits', null],
+    // "None" is the user's choice only where somebody could lead.
+    [['Hits', 'Glad'], null, 1, 'Lead', 1],
+    [['Hits', 'Glad'], null, 1, 'Hits', null],
+    [['Fast', 'Hits'], null, 1, 'Lead', null],
+    [['Fast', 'Hits'], null, 0, 'Lead', null],
+  ]) {
+    const given = { ...team(...names.map(name => [name, 300])), leader };
+    assert.equal(PAGE.change(data, given, { do: 'name', i }, name).leader, next, `${names}, ${i} is now ${name}`);
+  }
 });
 
 test('names as they are typed', () => {
@@ -417,7 +441,10 @@ test('a link that cannot be read gives no team', () => {
 test('a link brings only what a team has', () => {
   const extra = having(1, { nick: '<b>', skills: [[{ skill: 'A3', on: 2, note: 'x' }], [{ skill: 'A3' }]] });
   assert.deepEqual(PAGE.decode(DATA, PAGE.encode({ ...extra, title: 'x' })), T);
-  assert.equal(PAGE.decode(DATA, PAGE.encode({ ...T, leader: 1 })).leader, null);  // one with no aura
+  // One with no aura gives way to one who has it, if there is one. "None" stays.
+  const leader = given => PAGE.decode(DATA, PAGE.encode(given)).leader;
+  assert.deepEqual([leader({ ...T, leader: 1 }), leader({ ...T, leader: null })], [0, null]);
+  assert.equal(leader({ ...having(0, { name: 'Glad', skills: picks() }), leader: 1 }), null);
   // The page shows a second speed where the base speeds differ, so it is there then, and only then.
   const twin = having(1, { name: 'Twin', skills: picks() });
   assert.equal(PAGE.decode(DATA, PAGE.encode(twin)).champions[1].speed2, 320);
@@ -636,11 +663,16 @@ test('a name typed in part, left for a menu that names the champion', () => {
   page.fill('2');
   assert.equal(page.kept().leader, 2);
 
-  // The first who could lead doesn't, unless told to.
+  // The first who can lead does, but one more doesn't where "none" was chosen.
   const nobody = { ...having(0, { name: 'Glad', skills: picks() }, FULL), leader: null };
-  const first = typedInPart(2, 'lea', nobody);
-  first.click(first.find('leader'));
-  assert.deepEqual([options(first), inUse(first).value, first.kept().leader], [['Lead 20%', 'none'], '', null]);
+  for (const [given, offered, chosen] of [
+    [nobody, ['Lead 20%', 'none'], 2],
+    [{ ...FULL, leader: null }, ['Fast 19%', 'Lead 20%', 'none'], null],
+  ]) {
+    const page = typedInPart(2, 'lea', given);
+    page.click(page.find('leader'));
+    assert.deepEqual([options(page), inUse(page).value, page.kept().leader], [offered, `${chosen ?? ''}`, chosen]);
+  }
 });
 
 test("a name typed in part, left by a click on the row's own controls", () => {

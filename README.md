@@ -12,7 +12,8 @@ offline, and sends nothing anywhere.
 
 1. Pick your champions: click a name and choose from the list, or type any other name. Then choose the difficulty, whose aura
    leads the team, and the stars of Intimidating Presence if a champion has that blessing. Commanding Presence does the same,
-   so its stars go in the same menu.
+   so its stars go in the same menu. Where the leader has no speed aura, YABU picks the one in the team that gives it the
+   most speed. Choose another, or "none", if yours differs.
 2. For each champion, type the speed as the game lists it. Some champions that change form have a second speed, marked
    "Morph", for their other form. YABU works it out from the first. Change it if the game lists another. Then say whether the
    champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has 100% crit, that is, whether all
@@ -80,7 +81,7 @@ To write a file for your own team, of one to six champions, start from `tests/te
 | Field | What it holds |
 |---|---|
 | `boss` | `"Easy"`, `"Normal"`, `"Hard"` or `"Brutal"` |
-| `leader` | the place of the champion whose aura leads, **counted from 0**: `0` is the first in the list. `null` is for none, and a champion without a speed aura counts as none |
+| `leader` | the place of the champion whose aura leads, **counted from 0**: `0` is the first in the list. `null` is for none. A champion without a speed aura gives way to the one whose aura gives the team the most speed, if there is one |
 | `presence` | the stars of Intimidating Presence or Commanding Presence, 1 to 6, or `0` for none |
 | `name` | the champion's full name, spelled as on the page |
 | `speed` | as the game lists it, a whole number from 1 to 700 |

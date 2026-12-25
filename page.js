@@ -98,10 +98,20 @@ const PAGE = (function () {
     return best ? [0, 1].reduce((picked, set) => pick(data, picked, set, 0, best.slot, i, size), own) : own;
   }
 
-  // One without an aura doesn't lead.
+  const hasAura = (data, own) => Boolean(engine.champion(data, own.name).aura);
+
+  // The champion whose aura gives the team the most speed in all, the first of those that give as much. Null for nobody.
+  function bestLeader(data, team) {
+    const gain = leader => team.champions
+      .reduce((sum, _, i) => sum + engine.speed(data, { ...team, leader }, i, 0, 0), 0);
+    const able = [...team.champions.keys()].filter(i => hasAura(data, team.champions[i]));
+    return able.sort((a, b) => gain(b) - gain(a))[0] ?? null;
+  }
+
+  // A leader without an aura gives way to the best there is.
   function led(data, team) {
-    if (team.leader === null || engine.champion(data, team.champions[team.leader].name).aura) return team;
-    return { ...team, leader: null };
+    if (team.leader === null || hasAura(data, team.champions[team.leader])) return team;
+    return { ...team, leader: bestLeader(data, team) };
   }
 
   const having = (team, i, change) =>
@@ -111,7 +121,9 @@ const PAGE = (function () {
     const { name: old, speed } = team.champions[i];
     if (name === old) return team;
     const champions = team.champions.with(i, fresh(data, name, speed, i, team.champions.length));
-    return led(data, { ...team, champions });
+    // Where nobody could lead, "none" was nobody's choice.
+    const leader = team.champions.some(own => hasAura(data, own)) ? team.leader : i;
+    return led(data, { ...team, leader, champions });
   }
 
   function speedTyped(value) {

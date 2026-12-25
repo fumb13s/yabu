@@ -110,6 +110,11 @@ test('a second speed counts where it does on the page: only where the base speed
   assert.deepEqual(lines(same, 100), lines(same, 300));
 });
 
+test('a leader without an aura gives way to one who has it, as on the page', () => {
+  assert.deepEqual(report(DATA, { ...T, leader: 1 }), report(DATA, T));
+  assert.notDeepEqual(report(DATA, { ...T, leader: null }), report(DATA, T));
+});
+
 test('no control character gets to the terminal', () => {
   const name = 'Luck\u001b[2J\n\r\u009b\u202e';
   const data = dataWith({ Luck: luck => {
