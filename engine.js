@@ -8,6 +8,7 @@ const YABU = (function () {
   const HITS = 18;              // the HP% hits a team needs
   const MOST_TICKS = 400;       // past either of these, the next turn is the boss's
   const MOST_TURNS = 200;
+  const MOST_PICKS = MOST_TURNS;  // of a champion: it uses one a turn, so no fight gets to more, whoever the boss is
   const LEAST_SPEED = 1;        // as the game lists it, whole
   const MOST_SPEED = 700;
   const MOST_CHAMPIONS = 6;
@@ -405,6 +406,7 @@ const YABU = (function () {
       return 'the skills have to be two lists, before the reset and after it';
     }
     const picks = skills.flat();
+    if (picks.length > MOST_PICKS) return `it can have ${MOST_PICKS} skills picked at most, not ${picks.length}`;
     if (!picks.every(pick => isObject(pick) && typeof pick.skill === 'string')) return 'a pick has no skill';
     for (const { pick, form, skill } of plan(record, picks)) {
       const where = record.forms.length > 1 ? ` in its ${form ? 'other' : 'base'} form` : '';
@@ -420,7 +422,7 @@ const YABU = (function () {
   return {
     fight, judge, worksAt, fixedAt, problem, champion, speed,
     plan, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
-    HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS,
+    HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };
 })();
 if (typeof module !== 'undefined') module.exports = YABU;

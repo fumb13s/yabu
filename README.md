@@ -89,7 +89,7 @@ To write a file for your own team, of one to six champions, start from `tests/te
 | `journal` | the level of the Journal of Necrotos, 1 to 6, or `0` for none |
 | `gems` | how many Invigorated gems, 0 to 2, or up to 1 beside a Journal |
 | `crit` | `true` for 100% crit, else `false` |
-| `skills` | two lists, the skills before the reset and those after it, each in order. Either can be empty |
+| `skills` | two lists, the skills before the reset and those after it, each in order, with up to 200 in the two together. Either can be empty |
 
 A skill goes by its slot, as `{"skill": "A3"}`. Metamorph, which the page and the command call "Morph", is `"A4"`. After it,
 the slots are those of the other form, where the Metamorph back is `"A4"` too, but `"A3"` for Gharol Bloodmaul and Mezomel

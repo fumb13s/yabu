@@ -165,6 +165,7 @@ test('the hits planned are those of each skill in the form its user will be in',
 test('why a team cannot be played', () => {
   const twin = (...slots) => having(1, { name: 'Twin', skills: picks(slots) });
   const gift = on => having(1, { name: 'Gift', skills: [[{ skill: 'A2', on }], []] });
+  const many = (before, after) => having(1, { skills: picks(Array(before).fill('A3'), Array(after).fill('A3')) });
   for (const [given, line] of [
     [T, null],
     [{ ...T, leader: null }, null],
@@ -176,6 +177,7 @@ test('why a team cannot be played', () => {
     [having(1, { gems: 2 }), null],
     [having(1, { name: 'Twin', speed2: 700, skills: picks(['A2', 'A2'], ['A3', 'A2']) }), null],
     [gift(0), null],
+    [many(150, 50), null],
 
     [[T], "This isn't a team"],
     [{ ...T, boss: 'Nightmare' }, 'The boss has to be one of Easy, Brutal'],
@@ -207,6 +209,7 @@ test('why a team cannot be played', () => {
     [having(1, { skills: [[]] }), 'Champion 2 (Hits): the skills have to be two lists, before the reset and after it'],
     [having(1, { skills: [{ skill: 'A3' }, []] }),
       'Champion 2 (Hits): the skills have to be two lists, before the reset and after it'],
+    [many(150, 51), 'Champion 2 (Hits): it can have 200 skills picked at most, not 201'],
     [having(1, { skills: [[], [null]] }), 'Champion 2 (Hits): a pick has no skill'],
     [having(1, { skills: picks(['A2']) }), 'Champion 2 (Hits): it has no skill "A2"'],
     [twin('A3'), 'Champion 2 (Twin): it has no skill "A3" in its base form'],

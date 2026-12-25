@@ -96,6 +96,17 @@ test('after a Morph the picks are of the other form', () => {
   assert.deepEqual(clicked(DATA, twin(['A2', 'A1']), [0, 0, 'A3']), [['A2', 'A1'], []]);  // no such skill
 });
 
+test('no click picks more than a champion can have', () => {
+  const extra = (before, after = 0) => own('Fast', 333, picks(Array(before).fill('A3'), Array(after).fill('A3')));
+  const counts = (champion, ...click) => clicked(DATA, champion, click).map(set => set.length);
+  assert.deepEqual(counts(extra(150, 49), 1, 49, 'A2'), [150, 50]);
+  assert.deepEqual(counts(extra(150, 49), 1, 49, 'A3'), [150, 49]);  // with the pick of its Extra Turn it would be 201
+  assert.deepEqual(counts(extra(200), 0, 200, 'A2'), [200, 0]);
+  assert.deepEqual(counts(extra(200), 1, 0, 'A2'), [200, 0]);
+  assert.deepEqual(counts(extra(200), 0, 199, 'A2'), [200, 0]);  // another in place of the last
+  assert.deepEqual(counts(extra(200), 0, 9, 'A3'), [9, 0]);
+});
+
 test('whatever is clicked, the team can be played', () => {
   for (const { name, forms } of GAME.champions) {
     if (forms.length === 1 && !forms[0].skills.some(s => /ally/.test(s.aim))) continue;

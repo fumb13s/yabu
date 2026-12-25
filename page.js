@@ -60,7 +60,7 @@ const PAGE = (function () {
   }
 
   // A click on a skill's button, the n-th pick of a set: clears the lit one and what follows it, or picks it, with a
-  // next pick where it gives an Extra Turn.
+  // next pick where it gives an Extra Turn. It does nothing where that would be more picks than a champion can have.
   function pick(data, own, set, n, slot, i = 0, size = 1) {
     const record = engine.champion(data, own.name), sets = plannedSets(record, own);
     const start = set ? formAfter(sets[0]) : 0;
@@ -77,7 +77,8 @@ const PAGE = (function () {
     sets[set] = now;
     // What was picked for one form isn't what the other has in that slot.
     if (sets[1].length && sets[1][0].form !== formAfter(sets[0])) sets[1] = [];
-    return { ...own, skills: sets.map(planned => planned.map(p => p.pick)) };
+    const skills = sets.map(planned => planned.map(p => p.pick));
+    return skills.flat().length > engine.MOST_PICKS ? own : { ...own, skills };
   }
 
   // ---- A team, and what changes it
