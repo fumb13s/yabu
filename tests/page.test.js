@@ -585,23 +585,23 @@ test('whom a skill reaches, by its tooltip', () => {
 test('what a skill does only with others in the team, by its tooltip, whether they are there or not', () => {
   const says = (data, ...beside) => {
     const tip = skillTip(data, 'Chief', 'A2', { beside });
-    return [...linesOf(tip, 'Turn Meter fill: '), ...linesOf(tip, 'Not in this team: ')];
+    return [...linesOf(tip, 'Turn Meter fill: '), ...linesOf(tip, 'Only with ')];
   };
-  const hitters = '30% to everyone, with 2 others of Hitter in the team';
-  assert.deepEqual([says(DATA, 'Hitter', 'Hitter'), says(DATA, 'Hitter')], [[hitters], ['none', hitters]]);
+  assert.deepEqual(says(DATA, 'Hitter', 'Hitter'), ['30% to everyone, with 2 others of Hitter in the team']);
+  assert.deepEqual(says(DATA, 'Hitter'), ['none', '2 others of Hitter in the team: 30% Turn Meter fill to everyone']);
   for (const [needs, whom] of [
     [{ allies: 1, faction: 'Dwarves' }, 'another of the Dwarves'],
     [{ allies: 2, faction: 'OgrynTribes' }, '2 others of the Ogryn Tribes'],
     [{ allies: 1, faction: 'Samurai' }, 'another of the Shadowkin'],
     [{ allies: 1, names: ['Kin'] }, 'Kin'],
     [{ allies: 1, names: ['Hitter', 'Chief', 'Kin'] }, 'Hitter, Kin or another Chief'],
-  ]) assert.deepEqual(says(mustering({ needs })), ['none', `30% to everyone, with ${whom} in the team`]);
+  ]) assert.deepEqual(says(mustering({ needs })), ['none', `${whom} in the team: 30% Turn Meter fill to everyone`]);
 
   // Each on a line of its own, and what stays where it is.
   const [kin, nick] = ['Kin', 'Nick'].map(name => ({ needs: { allies: 1, names: [name] } }));
   assert.deepEqual(says(mustering(kin, { part: 0.1 }, nick, { do: 'cut', turns: 1, ...nick }), 'Kin'), [
     '30% to everyone, with Kin in the team, 10% to everyone',
-    '30% to everyone, with Nick in the team', "cuts everyone's cooldowns by 1 turn, with Nick in the team"]);
+    'Nick in the team: 30% Turn Meter fill to everyone', "Nick in the team: cuts everyone's cooldowns by 1 turn"]);
   const hits = mustering({ do: 'hits', count: 2 }, { do: 'hits', count: 1 }, { do: 'hits', count: 1, ...kin });
   assert.deepEqual(linesOf(skillTip(hits, 'Chief', 'A2', { beside: ['Kin'] }), 'MAX HP damage: '),
     ["30% of the target's MAX HP per hit, 3 hits, 30% of the target's MAX HP per hit, 1 hit, with Kin in the team"]);
@@ -611,18 +611,21 @@ test('what a skill does only without some others, by its tooltip: those in the t
   const says = (name, slot, ...beside) => skillTip(DATA, name, slot, { beside }).split('\n').slice(1);
   const none = ['Turn Meter fill: none', 'MAX HP damage: none'];
   assert.deepEqual(says('Shy', 'A2'), ['Turn Meter fill: 20% to itself', 'MAX HP damage: none']);
-  assert.deepEqual(says('Shy', 'A2', 'Hits', 'Hitter'), [...none, 'Not in this team: 20% to itself, because of Hitter']);
+  assert.deepEqual(says('Shy', 'A2', 'Hits', 'Hitter'), [...none, 'Not beside Hitter: 20% Turn Meter fill to itself']);
+  // What comes the first time alone hangs on a debuff.
+  const debuff = 'who can place the same debuff: 20% Turn Meter fill to itself';
   assert.deepEqual(says('Shy', 'A3'), ['Turn Meter fill: 20% to itself, the first time', 'MAX HP damage: none']);
-  assert.deepEqual(says('Shy', 'A3', 'Nick'), [...none, 'Not in this team: 20% to itself, because of Nick']);
+  assert.deepEqual(says('Shy', 'A3', 'Nick'), [...none, `Not beside Nick, ${debuff}`]);
   assert.deepEqual(says('Shy', 'A3', 'Nick', 'Hits', 'Shy', 'Nick'),
-    [...none, 'Not in this team: 20% to itself, because of Nick 1, Shy 2 and Nick 2']);
+    [...none, `Not beside Nick 1, Shy 2 and Nick 2, ${debuff}`]);
 
-  // One that needs some and is spoiled by others tells which of the two it is, or both.
+  // One that needs some and is spoiled by others says whom it needs either way.
   const both = mustering({ needs: { allies: 1, names: ['Kin'] }, unless: { allies: 2, names: ['Nick'] } });
-  const left = (...beside) => linesOf(skillTip(both, 'Chief', 'A2', { beside }), 'Not in this team: ');
+  const left = (...beside) => skillTip(both, 'Chief', 'A2', { beside }).split('\n').slice(3);
   assert.deepEqual(left('Kin', 'Nick'), []);
-  assert.deepEqual(left('Nick'), ['30% to everyone, with Kin in the team']);
-  assert.deepEqual(left('Kin', 'Nick', 'Nick'), ['30% to everyone, with Kin in the team, because of Nick 1 and Nick 2']);
+  assert.deepEqual(left('Nick'), ['Only with Kin in the team: 30% Turn Meter fill to everyone']);
+  assert.deepEqual(left('Kin', 'Nick', 'Nick'),
+    ['Not beside Nick 1 and Nick 2: 30% Turn Meter fill to everyone, with Kin in the team']);
 });
 
 test("why something of a skill isn't counted, by its tooltip, with the game's text", () => {

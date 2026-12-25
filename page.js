@@ -275,8 +275,9 @@ const PAGE = (function () {
     return `with ${allies > 1 ? `${allies} others of ` : some}${them} in the team`;
   }
 
-  // What an effect does, of a skill that `own` uses with that aim in a team of `size`.
-  function effectText(own, size, aim, e) {
+  // What an effect does, of a skill that `own` uses with that aim in a team of `size`. A fill says that it is one where nothing
+  // before it does, as it then stands `alone`.
+  function effectText(own, size, aim, e, alone = false) {
     const { to, part, each = 0, crits, turns } = e;
     const who = {
       all: 'everyone', others: 'everyone else', self: 'itself', rest: 'everyone but that ally',
@@ -287,7 +288,7 @@ const PAGE = (function () {
     const cooldown = `${to === 'self' ? 'its' : `${whom}'s`} ${e.skill ? `${e.skill}'s cooldown` : 'cooldowns'}`;
     const joining = Array.isArray(to) ? beside(own, to) : [who];
     return {
-      fill: () => `${percent(part + each * size)} to ${whom}${perCrit}` +
+      fill: () => `${percent(part + each * size)}${alone ? ' Turn Meter fill' : ''} to ${whom}${perCrit}` +
         (each ? ` (${percent(part)}, and ${percent(each)} for each champion in the team)` : ''),
       hits: () => `${percent(part)} of the target's MAX HP per hit, ${counted(e.count, 'hit')}`,
       haste: () => `${e.percent}% Increase SPD to ${whom} for ${counted(turns, 'turn')}${perCrit}`,
@@ -305,16 +306,18 @@ const PAGE = (function () {
   // team, and why something isn't counted. The skill is champion i's, as `engine.member` has it.
   function skillTip(data, team, i, skill) {
     const { name } = team.champions[i], size = team.champions.length;
-    // An effect with what it hangs on: whom it needs, and what more there is to say.
-    const put = (e, more) =>
-      [effectText(name, size, skill.aim, e), e.needs && needsText(name, e.needs), more].filter(Boolean).join(', ');
-    const list = effects => effects.map(e => put(e, e.first && 'the first time')).join(', ');
+    const needs = e => e.needs && needsText(name, e.needs);
+    const put = (...said) => said.filter(Boolean).join(', ');
+    const list = effects =>
+      effects.map(e => put(effectText(name, size, skill.aim, e), needs(e), e.first && 'the first time')).join(', ');
 
-    // The teammates that keep an effect from coming, if any do.
-    function because({ unless }) {
-      const places = unless ? engine.among(data, team, i, unless) : [];
-      return places.length && places.length >= unless.allies &&
-        `because of ${series(places.map(place => labels(data, team)[place]), 'and')}`;
+    // An effect that doesn't come here, after the reason: whom it needs, or the teammates that keep it from coming.
+    function left(e) {
+      const does = effectText(name, size, skill.aim, e, true);
+      const against = e.unless ? engine.among(data, team, i, e.unless).map(place => labels(data, team)[place]) : [];
+      if (against.length < (e.unless?.allies ?? 1)) return `Only ${needs(e)}: ${does}`;
+      const why = e.first ? ', who can place the same debuff' : '';
+      return `Not beside ${series(against, 'and')}${why}: ${put(does, needs(e))}`;
     }
 
     const hits = [];            // one for each part of MAX HP, with all that deal it
@@ -337,7 +340,7 @@ const PAGE = (function () {
       `Turn Meter fill: ${list(skill.does.filter(e => e.do === 'fill')) || 'none'}`,
       `MAX HP damage: ${list(hits) || 'none'}`,
       also && `Also: ${also}`,
-      ...skill.left.map(e => `Not in this team: ${put(e, because(e))}`),
+      ...skill.left.map(left),
       ...why,
       hasNobody(skill, i, size) && 'There is nobody else in the team to use it on.',
     ].filter(Boolean).join('\n');
