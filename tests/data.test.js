@@ -54,7 +54,7 @@ const isText = value => typeof value === 'string' && value.trim() !== '';
 const NUMBERS = {
   fill: e => isPart(e.part),
   hits: e => isWholeFrom(1, e.count) && isPart(e.part),
-  haste: e =>[15, 30].includes(e.percent) && isWholeFrom(1, e.turns),
+  haste: e => [15, 30].includes(e.percent) && isWholeFrom(1, e.turns),
   cut: e => e.turns === null || isWholeFrom(1, e.turns),
 };
 
