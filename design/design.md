@@ -15,7 +15,7 @@ works it out tick by tick, again on every change.
 - Pick six champions, type their speeds, set the gear that touches turn meters, pick their skills, and see at once whether
   18 hits land.
 - For each champion, the speeds that work with the others as they are, or the nearest one that mends a failing team.
-- Every mythical and legendary champion, second forms included, and those epics and rares that are of use here.
+- Every mythical and legendary champion, alt forms included, and those epics and rares that are of use here.
 - Whatever could change the turns and isn't counted is said on the page, never left out in silence: as a warning, or in a tooltip
   where it is left out on purpose.
 
@@ -74,8 +74,8 @@ on which ally a skill is used on, and a fill can grow with the number of champio
 a debuff until its turn. With anyone else in the team who can place the same debuff, it isn't counted at all. A debuff that isn't
 down to luck is taken to land. The boss holds 10 debuffs at most, which isn't looked at.
 
-**Second forms.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the other form. Buffs
-stay, and the speed becomes the other form's. Whichever form a champion comes to, its skills are ready, whatever cooldown they
+**The alt form.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the alt form, or back in
+the base form. Buffs stay, and the speed becomes that form's. Whichever form a champion comes to, its skills are ready, whatever cooldown they
 were left on, and only its Metamorph is on its full cooldown. Everything else applies to the form a champion is in at that moment.
 
 **Critical hits.** With 100% crit checked, every hit is critical, so what a skill does "for each critical hit" is counted, for the
@@ -87,7 +87,7 @@ boss alone where the attack is on all enemies. Unchecked, it is named as not cou
 
 **Not counted,** of three kinds:
 
-- *What can't be worked out,* and could change the turns. A passive's is always named, a second form's only where a Metamorph is
+- *What can't be worked out,* and could change the turns. A passive's is always named, an alt form's only where a Metamorph is
   picked, and one that needs others in the team only with them. A skill's is named where the skill is used before the boss's first
   turn, also as a joined A1.
 - *What is down to luck,* a chance under 100% with every skill book. It is named likewise, but apart from the rest and more
@@ -107,7 +107,7 @@ where the user chose it.
 | Column | What it holds |
 |---|---|
 | Champion | a field with a list to pick from, and any other champion of the data by typing, with names suggested. The champion changes on Enter or on a click in the list; a field left otherwise shows the old one again. For a name that isn't there: "YABU doesn't have this champion at the moment. It has every mythical and legendary, as of 12.00.0, and some epics and rares.", with the version from the data |
-| Speed | as the game lists it, a whole number from 1 to 700; a second one beside it for the other form, where its base speed differs, filled in by the difference. It moves with the first, also where other speeds are tried for "works at". Their tooltips say which form each is for |
+| Speed | as the game lists it, a whole number from 1 to 700; a second one beside it for the alt form, where its base speed differs, filled in by the difference. It moves with the first, also where other speeds are tried for "works at". Their tooltips say which is for the base form and which for the alt form. A field is no wider than three digits need |
 | with aura | the two added up, for each form where there are two speeds |
 | works at | "314–456", the speeds that work with the others as they are, "314+" where even 700 does; in a failing team "fixed at 314", the nearest that mends it alone, or nothing |
 | Supersonic | a checkbox |
@@ -211,7 +211,7 @@ What a skill does, `to` being "all", "others" (all but its user), "self", "targe
 | `{"do": "spread"}` | the user's Increase SPD, if it holds one, for every ally |
 | `{"do": "cut", "turns": 3, "to": "others"}` | cooldowns cut by that many turns, all the way where `turns` is null; with `"skill": "A3"`, that one alone |
 | `{"do": "extra"}` | an Extra Turn; with `"once": true`, only where none is waiting; with `"to": "target"`, for the ally the skill is used on |
-| `{"do": "morph"}` | the other form, and an Extra Turn |
+| `{"do": "morph"}` | the alt form, or from there the base form, and an Extra Turn |
 | `{"do": "hits", "count": 3, "part": 0.1}` | HP% hits, and the part of MAX HP of each |
 | `{"do": "join", "to": "all"}` | those join with their A1; `to` can also be a list of names |
 
@@ -248,7 +248,7 @@ The same JSON in the page's storage, in the link, in the command's file and in t
 ```
 
 `skills` holds what is picked before the reset, then after it. A pick is `{"skill": slot}`, with `"on"`, a champion's place, for
-one used on an ally. `speed2` is the listed speed in the other form.
+one used on an ally. `speed2` is the listed speed in the alt form.
 
 ## The repo
 
