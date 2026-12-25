@@ -227,11 +227,31 @@ test('what can be named as not counted has a text, and nothing is both unsure an
   });
 });
 
-test('those with HP% hits, and no others, are in the group for them', () => {
+// Whether something comes whoever is in the team, whatever is critical and however often it was used.
+const isSure = thing => !['needs', 'unless', 'on', 'notOn', 'first', 'crits'].some(word => word in thing);
+// For each group, whether what a skill does belongs there. Passives don't count: the page picks a skill for who comes.
+const GROUPS = {
+  fills: e => e.do === 'fill' && ['all', 'others'].includes(e.to) && isSure(e),
+  hits: e => e.do === 'hits',
+  cooldowns: e => e.do === 'cut' && e.to !== 'self' && isSure(e),
+};
+
+test('those with a skill for a group are in it, and no others', () => {
   every(champions(), ({ groups, forms }) => {
-    const hits = forms.some(({ skills }) => skills.some(({ does }) => does.some(e => e.do === 'hits')));
-    assert.ok(hits === groups.includes('hits'), hits ? 'HP% hits, but not in "hits"' : 'in "hits", but no HP% hits');
+    const does = forms.flatMap(({ skills }) => skills.filter(isSure).flatMap(skill => skill.does));
+    for (const [group, belongs] of Object.entries(GROUPS)) {
+      const isIn = groups.includes(group);
+      assert.ok(does.some(belongs) === isIn,
+        isIn ? `in "${group}", but no skill surely does that` : `not in "${group}", but a skill surely does that`);
+    }
   });
+});
+
+test('the champions stand in the order of their names', () => {
+  const names = GAME.champions.map(({ name }) => name);
+  const wrong = names.flatMap((name, i) =>
+    name.toLowerCase() < names[i - 1]?.toLowerCase() ? [`${names[i - 1]} stands before ${name}`] : []);
+  assert.deepEqual(wrong, []);
 });
 
 // ---- Every skill in a fight
