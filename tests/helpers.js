@@ -6,7 +6,7 @@ const near = (got, want, within = 1e-6) => assert.ok(Math.abs(got - want) < with
 
 // The slots picked before the reset, and after it.
 const picks = (before = [], after = []) => [before, after].map(slots => slots.map(skill => ({ skill })));
-// As many picks of A3 before the reset, and after it.
+// Picks of A3: how many before the reset, and how many after it.
 const manyPicks = (...counts) => picks(...counts.map(count => Array(count).fill('A3')));
 
 // A team's champion, with no gear but what is given.

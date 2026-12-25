@@ -303,7 +303,7 @@ const PAGE = (function () {
     return speeds === null ? '' : `fixed at ${speeds}`;
   }
 
-  // The champions for each of whom something is so.
+  // One name or more, where what is said goes for each of them and not for all together.
   function eachOf(names) {
     if (names.length === 1) return names[0];
     return `${names.length === 2 ? 'both' : 'each of'} ${joined(names, 'and')}`;
