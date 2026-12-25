@@ -30,7 +30,16 @@ const T = {
 // That team, or another, with a champion changed, or its speed.
 const having = (n, change, of = T) =>
   ({ ...of, champions: of.champions.map((c, i) => i === n ? { ...c, ...change } : c) });
-const at = (n, speed) => having(n, { speed });
+const at = (n, speed, of) => having(n, { speed }, of);
+
+// Fast and Clock tie on tick 9. With Fast first 15 hits land, for two hitters have a second turn; with Clock first, 12.
+const TIE = [340, 356, 353, 350, 345, 340]
+  .reduce((of, speed, i) => at(i, speed, of), having(0, { journal: 0 }, { ...T, leader: null }));
+// All three are at 147 on tick 3, the boss at 71.4. The reset gives each hitter who went before it a second use before the
+// boss's turn on tick 7: three uses in all, or four. With the reset first, there is nothing to reset yet: two.
+const TIE_OF_THREE = {
+  ...team(['Hitter', 700, 'A2', 'A2'], ['Reset', 700, 'A2'], ['Hitter', 700, 'A2', 'A2']), boss: 'Brutal',
+};
 
 // The made-up data, or other data, with some of its champions changed.
 function dataWith(changes, of = DATA) {
@@ -39,12 +48,15 @@ function dataWith(changes, of = DATA) {
   return data;
 }
 
-// The made-up data with a Hitter whose A2 lands all 18 hits at once.
-const ALL_AT_ONCE = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
+// The made-up data with a Hitter whose A2 lands that many hits at once.
+const hitting = count => dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = count; } });
+const ALL_AT_ONCE = hitting(18);
 
 // What a reader sees of some HTML.
 const plain = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/&amp;/g, '&');
 const text = html => plain(html.replace(/<[^>]*>/g, ''));
 
-module.exports = { DATA, near, picks, own, team, T, having, at, dataWith, ALL_AT_ONCE, plain, text };
+module.exports = {
+  DATA, near, picks, own, team, T, having, at, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
+};

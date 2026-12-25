@@ -70,6 +70,13 @@ const YABU = (function () {
     return planned;
   }
 
+  // The places of those level with the highest turn meter, each at 100 itself, not only level with one who is.
+  function levelIn(tm, top = Math.max(...tm)) {
+    const level = [];
+    for (let who = 0; who < tm.length; who++) if (tm[who] >= FULL && top - tm[who] <= LEVEL) level.push(who);
+    return level;
+  }
+
   // What all the fights of a team have in common, whatever the speeds.
   function prepare(data, team) {
     const champions = team.champions.map((own, who) => {
@@ -209,8 +216,7 @@ const YABU = (function () {
       const top = Math.max(...tm);
       if (top < FULL) return null;
       if (top - tm[boss] <= LEVEL) return boss;
-      const level = [];          // each at 100 itself, not only level with one who is
-      for (const c of side) if (tm[c.who] >= FULL && top - tm[c.who] <= LEVEL) level.push(c.who);
+      const level = levelIn(tm, top);
       if (level.length === 1) return level[0];
       tied = true;
       return first(level);
@@ -276,18 +282,31 @@ const YABU = (function () {
     } while (path.length);
   }
 
-  // The worst fight a team can have, whether the team works, and who lands fewer hits than their picks hold.
+  // The tie at which a fight of a team first parts with another: its place among the ticks, who is level there, who goes
+  // first in the other fight, and the other's hits.
+  function parting(fight, other) {
+    const tick = fight.ticks.findIndex(({ who }, n) => who !== other.ticks[n].who);
+    return { tick, level: levelIn(fight.ticks[tick].tm), first: other.ticks[tick].who, hits: other.hits };
+  }
+
+  // The worst fight a team can have, whether the team works, and who lands fewer hits than their picks hold. In a team that
+  // fails, `better` is where the fight with the most hits parts with the worst, or null where none has more than the worst.
   function judge(data, team) {
     const prepared = prepare(data, team);
-    let worst = null;
+    let worst = null, best = null;
     for (const fight of orders(prepared)) {
       if (!worst || (fight.hits - worst.hits || fight.ahead - worst.ahead) < 0) worst = fight;
+      if (!best || fight.hits > best.hits) best = fight;
     }
+    const works = worst.hits >= HITS;
     const short = prepared.champions.map(({ who, record, picks }) => {
       const hits = plan(record, picks).flatMap(({ skill }) => skill.does.filter(e => e.do === 'hits'));
       return { who, landed: worst.by[who], planned: hits.reduce((sum, e) => sum + e.count, 0) };
     });
-    return { ...worst, works: worst.hits >= HITS, short: short.filter(c => c.landed < c.planned) };
+    return {
+      ...worst, works, short: short.filter(c => c.landed < c.planned),
+      better: !works && best.hits > worst.hits ? parting(worst, best) : null,
+    };
   }
 
   // The first listed speed, from champion i's present one up for a `step` of 1 or down for -1, at which the team works, or

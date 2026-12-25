@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
-const { DATA, picks, own, team, T, having, at, dataWith, ALL_AT_ONCE, plain, text } = require('./helpers.js');
+const {
+  DATA, picks, own, team, T, having, at, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
+} = require('./helpers.js');
 const { browser } = require('./browser.js');
 
 const count = (html, what) => html.split(what).length - 1;
@@ -224,6 +226,20 @@ test('what is not counted, with its text to read', () => {
   assert.deepEqual(tips(html), ['Perhaps.', 'Perhaps.', 'Maybe.']);
 });
 
+test('a tie that costs a failing team hits: who ties, what another order can land, and what to do', () => {
+  const note = (given, data = DATA) => verdict(data, given).match(/<div class="note">([^<]* tie on [^<]*)<\/div>/)?.[1];
+  assert.equal(note(TIE), 'Fast and Clock tie on tick 9, and this is the worse order. ' +
+    'With Fast first, 15 hits can land: make it a point faster, or the other a point slower.');
+  assert.deepEqual([at(0, 341, TIE), at(5, 339, TIE)].map(given => YABU.judge(DATA, given).hits), [15, 15]);
+  assert.equal(note(at(0, 341, TIE)), undefined);
+
+  for (const [each, most] of [[4, '16 hits'], [6, 'all 18 hits']]) {  // the second time it is 24, and 18 are enough
+    assert.equal(note(TIE_OF_THREE, hitting(each)),
+      'Hitter 1, Reset and Hitter 2 tie on tick 3, and this is the worst order. ' +
+      `With Hitter 1 first, ${most} can land: make it a point faster, or the others a point slower.`);
+  }
+});
+
 test('who stands at the edge of what works', () => {
   const said = 'The game lists speeds without their fraction, so this can go either way.';
   const edge = given => text(verdict(DATA, given)).match(/At the edge of what works: .*/)?.[0];
@@ -292,8 +308,7 @@ test('what a turn did, in words', () => {
   const twin = crit => having(0, { crit }, team(['Twin', 500, 'A2', 'A2']));
   assert.ok(said(twin(true)).includes('Twin Morph, A2: fill, 3 hits (3 of 18)'));
   assert.ok(said(twin(false)).includes('Twin Morph, A2: 3 hits (3 of 18)'));  // no crits, no fill
-  const one = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 1; } });
-  assert.ok(text(ticks(one, team(['Hitter', 500, 'A2']))).includes('Hitter A2: 1 hit (1 of 18)'));
+  assert.ok(text(ticks(hitting(1), team(['Hitter', 500, 'A2']))).includes('Hitter A2: 1 hit (1 of 18)'));
   const gift = having(1, { name: 'Gift', skills: [[{ skill: 'A2', on: 3 }], []] });
   assert.ok(said(gift).includes('Gift A2 on Hits 2: fill'));
 });

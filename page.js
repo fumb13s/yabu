@@ -17,6 +17,8 @@ const PAGE = (function () {
   const hundredths = part => +(100 * part).toFixed(2);
   const percent = part => `${hundredths(part)}%`;
   const counted = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;
+  // Two or more things, with a word before the last.
+  const joined = (things, word) => `${things.slice(0, -1).join(', ')} ${word} ${things.at(-1)}`;
 
   // The champions' short names, numbered where two would read the same.
   function labels(data, team) {
@@ -300,9 +302,18 @@ const PAGE = (function () {
     return speeds === null ? '' : `fixed at ${speeds}`;
   }
 
-  // The verdict, then a line for what isn't counted, each `left` out with its text, and one for who stands at the edge.
+  // The line for a tie that costs hits. They only "can land", as there may be further ties to settle.
+  function tieText(names, { tick, level, first, hits }) {
+    const [worse, others] = level.length === 2 ? ['worse', 'other'] : ['worst', 'others'];
+    const landed = hits < engine.HITS ? counted(hits, 'hit') : `all ${engine.HITS} hits`;
+    return `${joined(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and this is the ${worse} order. ` +
+      `With ${names[first]} first, ${landed} can land: make it a point faster, or the ${others} a point slower.`;
+  }
+
+  // The verdict, then a line for what isn't counted, each `left` out with its text, one for a tie that costs a failing team
+  // hits, and one for who stands at the edge in a team that works.
   function verdictLines(data, team, judged, speeds) {
-    const { works, hits, ahead, short, uncounted } = judged, names = labels(data, team);
+    const { works, hits, ahead, short, uncounted, better } = judged, names = labels(data, team);
     const missed = short.map(({ who, landed, planned }) => `${names[who]} lands ${landed} of ${planned}`);
     const lines = [{ says: works
       ? `Works: all ${engine.HITS} HP% hits land before the boss moves, the last one ` +
@@ -314,6 +325,7 @@ const PAGE = (function () {
       const left = uncounted.map(({ who, source, text }) => ({ name: `${names[who]}'s ${source}`, text }));
       lines.push({ says: 'Not counted, may change the turns: ', left });
     }
+    if (better) lines.push({ says: tieText(names, better) });
     const atEdge = ([least, most], { speed }) => (speed === least && least > engine.LEAST_SPEED) || speed === most;
     const edge = works ? names.filter((_, i) => atEdge(speeds[i], team.champions[i])) : [];
     if (edge.length) {
@@ -460,7 +472,7 @@ const PAGE = (function () {
     { head: 'Journal', parts: ['journal'], kind: 'c', says: data => {
       const levels = data.journal.slice(1).map(hundredths);
       return 'The relic Journal of Necrotos. Turn Meter fills this champion gives its allies are stronger by ' +
-        `${levels.slice(0, -1).join(', ')} or ${levels.at(-1)}%, at levels 1 to ${levels.length}.`;
+        `${joined(levels, 'or')}%, at levels 1 to ${levels.length}.`;
     } },
     { head: 'Invigorated', parts: ['gems'], kind: 'c', says: data =>
       'The Invigorated gemstone: click one to light it. Each one lit makes the Turn Meter fills this champion ' +

@@ -1,7 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
-const { DATA, near, picks, own, team, T, having, at, dataWith, ALL_AT_ONCE } = require('./helpers.js');
+const {
+  DATA, near, picks, own, team, T, having, at, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
+} = require('./helpers.js');
 
 const everyone = of => of.champions.map((_, i) => i);
 
@@ -120,10 +122,7 @@ test('two hitters who tie: it works either way', () => {
 });
 
 test('the worst order of three who tie is that of neither end of the list', () => {
-  // All three are at 147 on tick 3, the boss at 71.4. With a hitter first, the reset gives it a second use before the
-  // boss's turn on tick 7: 18 hits. With the reset first, there is nothing to reset yet: 12.
-  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 6; } });
-  const three = { ...team(['Hitter', 700, 'A2', 'A2'], ['Reset', 700, 'A2'], ['Hitter', 700, 'A2', 'A2']), boss: 'Brutal' };
+  const data = hitting(6), three = TIE_OF_THREE;
   assert.deepEqual([false, true].map(late => YABU.fight(data, three, { late }).hits), [18, 18]);
 
   const worst = YABU.judge(data, three);
@@ -132,6 +131,21 @@ test('the worst order of three who tie is that of neither end of the list', () =
   assert.deepEqual(worst.short, [{ who: 0, landed: 6, planned: 12 }, { who: 2, landed: 6, planned: 12 }]);
   assert.equal(YABU.worksAt(data, three, 1), null);
   assert.deepEqual(everyone(three).map(i => YABU.fixedAt(data, three, i)), [null, 699, null]);  // last of the three
+});
+
+test('in a team that fails, the tie at which an order with more hits parts with the worst', () => {
+  const better = (given, data = DATA) => YABU.judge(data, given).better;
+  const last = { tick: 8, level: [0, 5], first: 0, hits: 15 };
+  assert.deepEqual(better(TIE), last);
+  assert.deepEqual(better(at(3, 353, TIE)), last);  // two hitters tie before, which changes nothing
+  assert.deepEqual(better(TIE_OF_THREE, hitting(6)), { tick: 2, level: [0, 1, 2], first: 0, hits: 24 });
+
+  // None where every order lands as many hits, where nobody ties, or where the worst works too.
+  const level = YABU.judge(DATA, at(3, 353, at(5, 339, TIE)));
+  assert.deepEqual([level.works, level.tied, level.better], [false, true, null]);
+  assert.equal(better(at(3, 300)), null);
+  const good = YABU.judge(hitting(9), TIE_OF_THREE);
+  assert.deepEqual([good.works, good.hits, good.better], [true, 18, null]);
 });
 
 test('of orders with as many hits, the worst is the one least ahead of the boss', () => {
