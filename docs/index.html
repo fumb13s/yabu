@@ -1310,8 +1310,8 @@ const YABU = (function () {
   // Plays a fight up to the boss's first turn, or until `enough` hits have landed.
   //   speeds  listed speeds in place of the team's, by place
   //   first   picks who goes first of those who tie
-  //   watch   {who, step, room}: `room` is narrowed to how far the listed speed of `who` can go, up for a `step` of 1 or
-  //           down for -1, with every tick still giving the same turn
+  //   watch   {who, step, room}: `room` is narrowed to how many points the listed speed of `who` can go, up for a `step`
+  //           of 1 or down for -1, with every tick still giving the same turn
   function play({ data, champions, bossSpeed }, { speeds, first, watch, enough = Infinity }) {
     const boss = champions.length;
     const tm = Array(boss + 1).fill(0);
@@ -1433,8 +1433,12 @@ const YABU = (function () {
       return first(level);
     }
 
-    // A turn meter is linear in its champion's speed, and no other turn meter depends on that. So a turn stays whose it is
-    // until the watched turn meter, on its way up, comes level with the highest, or on its way down, with the next.
+    // Narrows the room to what this tick leaves. While the turns before it are the same, each point of the watched
+    // champion's speed adds `perSpeed` to its turn meter here, and nothing to any other.
+    // Going up, it can only take a turn that isn't its own, for which it has to be at 100 and level with the highest of the
+    // rest. Going down, it can only lose its own, once it is below 100 or level with the highest of the rest. Either way
+    // the higher of the two is where the turn can change. In a tie the turn can be either's, so level counts from LEVEL
+    // below the highest on the way up, and from LEVEL above it on the way down.
     function narrow(turn) {
       const { who, step } = watch;
       if ((turn === who) !== (step < 0)) return;
@@ -1505,6 +1509,10 @@ const YABU = (function () {
 
   // The first listed speed, from champion i's present one up for a `step` of 1 or down for -1, at which the team works, or
   // at which it doesn't, as `wanted`. Null where there is none.
+  // It skips the speeds that can't have another verdict. The fights at one speed all narrow the same `room`, so within it
+  // each of them can still be had, turn for turn. Where one fails, the team goes on failing, whatever its other fights do.
+  // Where all work, it goes on working, for there are no others: a new tie needs champion i to come level with someone, and
+  // the room ends short of that.
   function seek(data, team, i, step, wanted) {
     const prepared = prepare(data, team), speeds = [];
     let { speed } = team.champions[i];
