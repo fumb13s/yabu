@@ -289,8 +289,9 @@ const YABU = (function () {
       return first(level);
     }
 
-    // Narrows the room to what this tick leaves. While the turns before it are the same, each point of the watched
-    // champion's speed adds `perSpeed` to its turn meter here, and nothing to any other.
+    // Narrows the room to what this tick leaves. What comes in a turn, with the A1s that join in it and the Extra Turns after
+    // it, goes by the turns so far, never by a speed. So while each tick before gave its turn to the same champion, each point
+    // of the watched one's speed adds `perSpeed` to its turn meter here, and nothing to any other.
     // Going up, it can only take a turn that isn't its own, for which it has to be at 100 and level with the highest of the
     // rest. Going down, it can only lose its own, once it is below 100 or level with the highest of the rest. Either way
     // the higher of the two is where the turn can change. In a tie the turn can be either's, so level counts from LEVEL

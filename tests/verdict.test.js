@@ -26,6 +26,27 @@ const edge = speed => ({
     own('Hitter', 240, picks(['A2'])), own('Cut', 260, picks())],
 });
 
+// Teams in which others act on a champion's turn, or what comes hangs on the turns before it, each against a boss of its own
+// speed. Hitter's A2, Nick's A1 and Shy's A3 land `count` hits each.
+const against = (boss, count, given) => [{
+  ...dataWith({
+    Nick: ({ forms: [{ skills }] }) => { skills[0].does[0].count = count; },
+    Shy: ({ forms: [{ skills }] }) => { skills[2].does.push({ do: 'hits', count, part: 0.1 }); },
+  }, hitting(count)),
+  bosses: { Easy: boss },
+}, given];
+const OUT_OF_TURN = [
+  against(150, 3, having(1, { crit: true },
+    team(['Band', 340, 'A2', 'A4', 'A4'], ['Nick', 390], ['Hitter', 280, 'A2', 'A2']))),
+  against(150, 6, having(0, { skills: [[{ skill: 'A2', on: 1 }, { skill: 'A3', on: 3 }, { skill: 'A3', on: 1 }], []] },
+    team(['Usher', 290], ['Hitter', 300, 'A2', 'A2', 'A2'], ['Hitter', 150, 'A2', 'A2'], ['Reset', 170, 'A2', 'A2']))),
+  against(150, 9, team(['Long', 310, 'A3', 'A4'], ['Hitter', 320, 'A2', 'A2'], ['Reset', 160, 'A2'])),
+  against(150, 9, team(['Long', 310, 'A3', 'A2', 'A4'], ['Hitter', 320, 'A2', 'A2'], ['Reset', 160, 'A2'])),
+  against(200, 6, team(['Shy', 340, 'A3', 'A3', 'A2'], ['Hitter', 430, 'A2', 'A2'], ['Reset', 210, 'A2', 'A2'])),
+  against(150, 9, team(['Shy', 330, 'A2', 'A2'], ['Shy', 170, 'A2', 'A3', 'A3'], ['Hitter', 380, 'A2', 'A2'],
+    ['Reset', 160, 'A2', 'A2'])),
+];
+
 test('a team that works, and one whose third hitter is too slow', () => {
   const good = YABU.judge(DATA, T);
   assert.ok(good.works && good.hits === 18 && good.ahead.toFixed(1) === '5.5' && good.ticks.length === 14);
@@ -63,6 +84,7 @@ test('the speeds are those that a verdict at every one of them gives', () => {
     ...[T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330)), twin].map(given => [DATA, given]),
     ...[240, 250, 260].map(speed => [HAIR, hair(speed)]),
     ...[250, 261, 700].map(speed => [EDGE, edge(speed)]),
+    ...OUT_OF_TURN,
   ]) {
     for (const i of everyone(given)) {
       const { speed } = given.champions[i];
@@ -172,6 +194,12 @@ test('the hits planned are those of each skill in the form its user will be in',
   const { hits, short } = YABU.judge(DATA, twin);
   assert.equal(hits, 3);
   assert.deepEqual(short, [{ who: 0, landed: 3, planned: 6 }]);
+});
+
+test("a hit of a joined A1 is none of those its owner's picks hold", () => {
+  const { hits, short } = YABU.judge(DATA, { ...team(['Band', 500, 'A2'], ['Nick', 100, 'A1']), boss: 'Brutal' });
+  assert.equal(hits, 1);
+  assert.deepEqual(short, [{ who: 1, landed: 0, planned: 1 }]);
 });
 
 test('why a team cannot be played', () => {

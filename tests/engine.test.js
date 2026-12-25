@@ -80,6 +80,8 @@ test('Increase SPD made longer', () => {
 test('Increase SPD shared, with the turns it has left', () => {
   const shared = (data, ...second) => hasteOn(7, YABU.fight(data, team(['Long', 500, 'A3', 'A4'], second)));
   assert.deepEqual(shared(DATA, 'Hitter', 300), [[30, 1], [30, 2]]);  // on tick 6 Long had 2 left, and that turn took one
+  // A turn later Long has 1 left, which ends with that turn.
+  assert.deepEqual(hasteOn(10, YABU.fight(DATA, team(['Long', 500, 'A3', 'A1', 'A4'], ['Hitter', 300]))), [null, [30, 1]]);
   // One who placed its own on tick 4 keeps it where it lasts longer.
   for (const [turns, left] of [[3, 3], [1, 2]]) {
     const data = dataWith({ Lead: ({ forms: [{ skills }] }) => { Object.assign(skills[2].does[0], { turns, to: 'self' }); } });
