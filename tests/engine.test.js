@@ -214,6 +214,37 @@ test('a champion by its name', () => {
   assert.equal(YABU.champion(DATA, 'Nobody'), undefined);
 });
 
+test('who counts as another in the team', () => {
+  const kins = team(['Kin', 100], ['Kin', 100], ['Chief', 100]);
+  for (const those of [{ faction: 'Dwarves' }, { names: ['Kin'] }]) {
+    assert.deepEqual([2, 0].map(i => YABU.among(DATA, kins, i, those)), [[0, 1], [1]]);
+  }
+  assert.deepEqual(YABU.among(DATA, kins, 0, { names: ['Hitter', 'Chief'] }), [2]);
+});
+
+test('what a champion is in its team', () => {
+  const file = structuredClone(DATA);
+  const among = (name, ...others) => YABU.member(DATA, team([name, 100], ...others.map(other => [other, 100])), 0);
+  const chief = (...others) => among('Chief', ...others).forms[0].skills;
+  const [, { does: fill }] = YABU.champion(DATA, 'Chief').forms[0].skills;
+
+  const [one, two] = [chief('Hitter'), chief('Hitter', 'Hitter')];
+  assert.deepEqual([one[1].does, one[1].left], [[], fill]);
+  assert.deepEqual([two[1].does, two[1].left], [fill, []]);
+  assert.deepEqual([one, chief('Hitter', 'Kin')].map(skills => skills.map(s => s.usable)),
+    [[true, true, false, false], [true, true, false, true]]);  // A3 never, A4 with a Kin
+
+  const passives = (...others) => among('Dice', ...others).forms[0].passives.map(p => p.unsure ?? p.partly);
+  assert.deepEqual(passives('Hitter'), ['Odds [P]', 'Habit [P]']);
+  assert.deepEqual(passives('Kin'), ['Odds [P]', 'Habit [P]', 'Grudge [P]']);
+
+  // Where nothing hangs on the others, it is as in the file, in both forms.
+  const twin = YABU.champion(DATA, 'Twin'), asItIs = skill => ({ ...skill, usable: true, left: [] });
+  assert.deepEqual(among('Twin'),
+    { ...twin, forms: twin.forms.map(form => ({ ...form, skills: form.skills.map(asItIs) })) });
+  assert.deepEqual(DATA, file);
+});
+
 test('speed with the aura', () => {
   const led = { ...team(['Lead', 480], ['Twin', 500]), leader: 0 };
   near(YABU.speed(DATA, led, 0, 0, 480), 500);

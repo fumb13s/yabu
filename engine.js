@@ -23,6 +23,29 @@ const YABU = (function () {
 
   const champion = (data, name) => data.champions.find(c => c.name === name);
 
+  // The places of the others in the team, beside champion i, of a faction or with one of some names.
+  const among = (data, team, i, { faction, names }) => [...team.champions.keys()].filter(place => {
+    const { name } = team.champions[place];
+    return place !== i && (names ? names.includes(name) : champion(data, name).faction === faction);
+  });
+
+  // Champion i's record as it is in its team: whether each skill is `usable`, what of it comes here in `does` and the rest in
+  // `left`, and only the passives that are there.
+  function member(data, team, i) {
+    const record = champion(data, team.champions[i].name);
+    const areThere = those => among(data, team, i, those).length >= those.allies;
+    const holds = ({ needs, unless }) => (!needs || areThere(needs)) && (!unless || !areThere(unless));
+    const inTeam = skill => ({
+      ...skill,
+      usable: !skill.never && holds(skill),
+      does: skill.does.filter(holds),
+      left: skill.does.filter(e => !holds(e)),
+    });
+    const forms = record.forms.map(form =>
+      ({ ...form, skills: form.skills.map(inTeam), passives: form.passives.filter(holds) }));
+    return { ...record, forms };
+  }
+
   const skillOf = (form, slot) => form.skills.find(s => s.slot === slot);
 
   const isMorph = skill => skill.does.some(e => e.do === 'morph');
@@ -420,7 +443,7 @@ const YABU = (function () {
   }
 
   return {
-    fight, judge, worksAt, fixedAt, problem, champion, speed,
+    fight, judge, worksAt, fixedAt, problem, champion, among, member, speed,
     plan, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };

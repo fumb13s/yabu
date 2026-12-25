@@ -11,6 +11,23 @@
     "invigorated": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC"
   },
   "champions": [
+    {"name": "Band", "short": "Band", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
+       {"slot": "A2", "name": "Together", "cooldown": 3, "aim": "enemy", "does": [
+         {"do": "join", "to": "all"}]},
+       {"slot": "A3", "name": "Follow Me", "cooldown": 3, "aim": "enemy", "does": [
+         {"do": "join", "to": "others"}]},
+       {"slot": "A4", "name": "Friends", "cooldown": 3, "aim": "enemy", "does": [
+         {"do": "join", "to": ["Band", "Nick"]}]}]}]},
+    {"name": "Chief", "short": "Chief", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
+       {"slot": "A2", "name": "Muster", "cooldown": 3, "aim": "none", "does": [
+         {"do": "fill", "part": 0.3, "to": "all", "needs": {"allies": 2, "names": ["Hitter"]}}]},
+       {"slot": "A3", "name": "Wake", "cooldown": 3, "aim": "none", "does": [], "never": true, "text": "Revives an ally."},
+       {"slot": "A4", "name": "Pact", "cooldown": 3, "aim": "none", "does": [
+         {"do": "extra"}], "needs": {"allies": 1, "faction": "Dwarves"}, "text": "With a Dwarf."}]}]},
     {"name": "Clock", "short": "Clock", "affinity": "Void", "faction": "Orcs", "groups": ["cooldowns"], "aura": null,
      "forms": [{"speed": 103, "passives": [], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
@@ -22,6 +39,14 @@
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
        {"slot": "A2", "name": "Shorten", "cooldown": 5, "aim": "none", "does": [
          {"do": "cut", "turns": 2, "to": "others"}]}]}]},
+    {"name": "Dice", "short": "Dice", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [
+       {"unsure": "Odds [P]", "text": "Now and then.", "luck": 0.25},
+       {"partly": "Habit [P]", "text": "Fills a random ally."},
+       {"unsure": "Grudge [P]", "text": "With a Dwarf.", "needs": {"allies": 1, "faction": "Dwarves"}}], "skills": [
+       {"slot": "A1", "name": "Roll", "cooldown": 0, "aim": "enemy", "does": [], "luck": 0.2, "text": "Maybe an Extra Turn."},
+       {"slot": "A2", "name": "Deal", "cooldown": 3, "aim": "enemy", "does": [
+         {"do": "fill", "part": 0.1, "to": "self"}], "partly": true, "text": "Fills a random ally too."}]}]},
     {"name": "Fast", "short": "Fast", "affinity": "Void", "faction": "Orcs", "groups": ["fills"], "aura": {"part": 0.19},
      "forms": [{"speed": 104, "passives": [], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
@@ -48,6 +73,13 @@
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
        {"slot": "A2", "name": "Triple", "cooldown": 4, "aim": "enemy", "does": [
          {"do": "hits", "count": 3, "part": 0.1}]}]}]},
+    {"name": "Host", "short": "Host", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
+       {"slot": "A2", "name": "Serve", "cooldown": 3, "aim": "ally", "does": [
+         {"do": "fill", "part": 0.15, "to": "rest"}]},
+       {"slot": "A3", "name": "Feast", "cooldown": 3, "aim": "none", "does": [
+         {"do": "fill", "part": 0.125, "each": 0.05, "to": "self"}]}]}]},
     {"name": "Kin", "short": "Kin", "affinity": "Void", "faction": "Dwarves", "groups": [], "aura": null,
      "forms": [{"speed": 100, "passives": [{"boosts": "team", "part": 0.2, "faction": "Dwarves"}], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []}]}]},
@@ -65,6 +97,15 @@
          {"do": "haste", "percent": 30, "turns": 2, "to": "all"}]},
        {"slot": "A4", "name": "Again", "cooldown": 5, "aim": "none", "does": [
          {"do": "extra"}]}]}]},
+    {"name": "Long", "short": "Long", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
+       {"slot": "A2", "name": "Linger", "cooldown": 3, "aim": "none", "does": [
+         {"do": "prolong", "turns": 1, "to": "all"}]},
+       {"slot": "A3", "name": "Hasten", "cooldown": 3, "aim": "none", "does": [
+         {"do": "haste", "percent": 30, "turns": 2, "to": "self"}]},
+       {"slot": "A4", "name": "Share", "cooldown": 3, "aim": "none", "does": [
+         {"do": "spread"}]}]}]},
     {"name": "Luck", "short": "Luck", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
      "forms": [{"speed": 100, "passives": [{"unsure": "Aura [P]", "text": "Perhaps."}], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
@@ -73,6 +114,18 @@
      "aura": {"part": 0.15, "affinity": "Magic"},
      "forms": [{"speed": 100, "passives": [], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []}]}]},
+    {"name": "Nick", "short": "Nick", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Nick", "cooldown": 0, "aim": "enemy", "does": [
+         {"do": "hits", "count": 1, "part": 0.1},
+         {"do": "fill", "part": 0.1, "to": "self", "crits": 1}], "text": "Nicks."}]}]},
+    {"name": "Nimble", "short": "Nimble", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
+       {"slot": "A2", "name": "Trick", "cooldown": 4, "aim": "enemy", "does": [
+         {"do": "cut", "turns": 1, "to": "self", "skill": "A3"}]},
+       {"slot": "A3", "name": "Leap", "cooldown": 5, "aim": "enemy", "does": [
+         {"do": "hits", "count": 3, "part": 0.1}]}]}]},
     {"name": "Reset", "short": "Reset", "affinity": "Void", "faction": "Orcs", "groups": ["cooldowns"], "aura": null,
      "forms": [{"speed": 100, "passives": [], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
@@ -84,6 +137,13 @@
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
        {"slot": "A3", "name": "Follow", "cooldown": 3, "aim": "none", "does": [
          {"do": "fill", "part": 0.3, "to": "all"}]}]}]},
+    {"name": "Shy", "short": "Shy", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
+       {"slot": "A2", "name": "Alone", "cooldown": 1, "aim": "none", "does": [
+         {"do": "fill", "part": 0.2, "to": "self", "unless": {"allies": 1, "names": ["Hitter"]}}]},
+       {"slot": "A3", "name": "Brand", "cooldown": 1, "aim": "enemy", "does": [
+         {"do": "fill", "part": 0.2, "to": "self", "first": true, "unless": {"allies": 1, "names": ["Nick", "Shy"]}}]}]}]},
     {"name": "Taker", "short": "Taker", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
      "forms": [{"speed": 100, "passives": [{"boosts": "received", "part": 0.5}], "skills": [
        {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []}]}]},
@@ -99,6 +159,14 @@
            {"do": "hits", "count": 3, "part": 0.05},
            {"do": "fill", "part": 0.15, "to": "self", "crits": 3}], "text": "Bites."},
          {"slot": "A3", "name": "Change Back", "cooldown": 4, "fixed": true, "aim": "none", "does": [
-           {"do": "morph"}]}]}]}
+           {"do": "morph"}]}]}]},
+    {"name": "Usher", "short": "Usher", "affinity": "Void", "faction": "Orcs", "groups": [], "aura": null,
+     "forms": [{"speed": 100, "passives": [], "skills": [
+       {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
+       {"slot": "A2", "name": "After You", "cooldown": 3, "aim": "other ally", "does": [
+         {"do": "extra", "to": "target"}]},
+       {"slot": "A3", "name": "Usher In", "cooldown": 3, "aim": "other ally", "does": [
+         {"do": "fill", "part": 0.3, "to": "target", "notOn": "Hitter"},
+         {"do": "fill", "part": 0.75, "to": "target", "on": "Hitter"}]}]}]}
   ]
 }
