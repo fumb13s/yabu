@@ -277,6 +277,36 @@ test("the 18th hit in an ally's Extra Turn counts from the turn meter that gave 
   near(ahead, 105 - 71.4);  // Hitter is at 21 itself
 });
 
+const does = (name, slot, form = 0, data = DATA) => YABU.skillOf(YABU.champion(data, name).forms[form], slot).does;
+
+test('what came in a turn', () => {
+  const did = (given, data = DATA) => all(YABU.fight(data, given)).map(turn => turn.did);
+  const [came, over] = did(team(['Shy', 500, 'A3', 'A3']));
+  assert.deepEqual([came, over], [does('Shy', 'A3'), []]);
+  const [toOthers, toHitter] = does('Usher', 'A3');
+  for (const [ally, effect] of [['Hitter', toHitter], ['Reset', toOthers]]) {
+    const usher = having(0, { skills: [[{ skill: 'A3', on: 1 }], []] }, team(['Usher', 500], [ally, 100]));
+    assert.deepEqual(did(usher)[0], [effect]);
+  }
+  assert.deepEqual(did(team(['Chief', 500, 'A2'], ['Hitter', 100]))[0], []);  // it needs two of them
+  assert.deepEqual(did(team(['Glad', 500]))[0], []);                          // a passive's fill is none of a skill's
+
+  // An effect is there once, however many critical hits it came for, and not at all without the box.
+  const bite = crit => did(having(0, { crit }, team(['Twin', 500, 'A2', 'A2']))).slice(0, 2);
+  const [hits, fill] = does('Twin', 'A2', 1);
+  assert.deepEqual([bite(true), bite(false)], [[does('Twin', 'A2'), [hits, fill]], [does('Twin', 'A2'), [hits]]]);
+
+  const data = dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[1].does = [{ do: 'extra' }, { do: 'extra', once: true }]; } });
+  assert.deepEqual(did(ushering(['Hitter', 100]), data)[0], [{ do: 'extra' }]);
+});
+
+test('Increase SPD made longer or shared came only where somebody held it', () => {
+  const did = (...picks) => all(YABU.fight(DATA, team(['Long', 500, ...picks], ['Hitter', 100]))).map(turn => turn.did);
+  const [haste, longer, shared] = ['A3', 'A2', 'A4'].map(slot => does('Long', slot));
+  assert.deepEqual(did('A3', 'A2', 'A4').slice(0, 3), [haste, longer, shared]);
+  assert.deepEqual(did('A2', 'A4').slice(0, 2), [[], []]);
+});
+
 test("a second form's unsure passive is named only where a Morph is picked", () => {
   const data = dataWith({ Twin: twin => twin.forms[1].passives.push({ unsure: 'Howl [P]', text: 'Might.' }) });
   assert.deepEqual(YABU.fight(data, team(['Twin', 500])).uncounted, []);

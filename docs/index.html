@@ -1391,6 +1391,7 @@ const YABU = (function () {
     const ticks = [], uncounted = [], by = side.map(() => 0);
     let hits = 0, ahead = null, tied = false;
     let tick = null;            // the present one
+    let turn = null;            // the present one, `did` being the effects that came in it
     let taken = 0;              // turns so far, the present one included
     const waiting = [];         // those with an Extra Turn still to come, in the order they were given
 
@@ -1462,6 +1463,8 @@ const YABU = (function () {
       hits: ({ count }, to, c) => {
         if (hits < HITS && hits + count >= HITS) ahead = tick.tm[tick.who] - tick.tm[boss];
         hits += count;
+        turn.hits += count;
+        turn.sum += count;
         by[c.who] += count;
       },
     };
@@ -1473,12 +1476,14 @@ const YABU = (function () {
       }
       const isFirst = !c.known.includes(skill), name = target?.record.name;
       if (isFirst) c.known.push(skill);
-      const comesNow = e => comes(e, c.own) && (!e.first || isFirst) &&
+      // To share an Increase SPD or make it longer, somebody has to hold it.
+      const comesNow = (e, to) => comes(e, c.own) && (!e.first || isFirst) &&
         (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting.includes(c)) &&
-        (e.do !== 'spread' || c.haste);
+        (e.do !== 'spread' || c.haste) && (e.do !== 'prolong' || to.some(other => other.haste));
       for (const e of skill.does) {
-        if (!comesNow(e)) continue;
         const to = reach(e.to ?? 'self', c, target);
+        if (!comesNow(e, to)) continue;
+        turn.did.push(e);
         for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c);
       }
     }
@@ -1498,12 +1503,12 @@ const YABU = (function () {
       const skill = planned && !barred && !waits ? planned : skillAt('A1');
       const on = allies(skill, c.who, side.length) && pick.on;
       cooldowns[skill.slot] = skill.cooldown;
-      const before = hits;
+      turn = { who: c.who, form, slot: skill.slot, on, waits, barred, did: [], hits: 0, sum: hits };
+      tick.turns.push(turn);
       use(c, skill, side[on]);
 
       for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to, c), p.part);
       if (c.haste && c.haste.placed !== taken && --c.haste.turns === 0) c.haste = null;
-      tick.turns.push({ who: c.who, form, slot: skill.slot, on, waits, barred, hits: hits - before, sum: hits });
     }
 
     // Whose turn a tick gives: the highest's, the boss's where it is level with that, or nobody's.
