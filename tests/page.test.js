@@ -37,13 +37,14 @@ test('a champion comes with no gear and its best skill picked', () => {
     ['Cut', ['A2']],
     ['Lead', ['A2']],        // neither Increase SPD nor an Extra Turn alone
     ['Late', []],
-    ['Gift', []],            // it fills one ally's alone
-  ]) assert.deepEqual(slotsOf(fresh(DATA, name, 300)), [slots, slots], name);
+    ['Gift', []],            // it fills one ally's alone, and here is one
+  ]) assert.deepEqual(slotsOf(fresh(DATA, name, 300, 'Hits')), [slots, slots], name);
 
-  const luckier = dataWith({ Late: ({ forms: [{ skills }] }) => {
-    skills[1].does = [{ do: 'fill', part: 0.2, to: 'all', crits: 1 }];
-  } });
-  assert.deepEqual(slotsOf(fresh(luckier, 'Late', 300)), [[], []]);  // it fills only where every hit is critical
+  const filling = change => slotsOf(fresh(dataWith({ Late: ({ forms: [{ skills }] }) => {
+    skills[1].does = [{ do: 'fill', part: 0.2, ...change }];
+  } }), 'Late', 300, 'Hits'));
+  assert.deepEqual(filling({ to: 'others' }), [['A2'], ['A2']]);
+  assert.deepEqual(filling({ to: 'all', crits: 1 }), [[], []]);  // it fills only where every hit is critical
   const slower = dataWith({ Nimble: ({ forms: [{ skills }] }) => { skills[2].does = []; } });
   assert.deepEqual(slotsOf(fresh(slower, 'Nimble', 300, 'Hits')), [[], []]);  // it cuts no cooldown but its own
 });
