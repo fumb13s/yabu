@@ -72,7 +72,7 @@ on which ally a skill is used on, and a fill can grow with the number of champio
 
 **The first time.** What a skill does only where it places a debuff anew comes the first time its user uses it, for the boss keeps
 a debuff until its turn. With anyone else in the team who can place the same debuff, it isn't counted at all. A debuff that isn't
-down to luck is taken to land.
+down to luck is taken to land. The boss holds 10 debuffs at most, which isn't looked at.
 
 **Second forms.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the other form. Buffs
 stay, and the speed becomes the other form's. Whichever form a champion comes to, its skills are ready, whatever cooldown they
