@@ -10,24 +10,28 @@ An HP% hit is one that deals a part of the target's MAX HP. Gnut's Blessed Bash,
 Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anywhere.
 
 1. Pick your champions: click a name and choose from the list, or type any other name and press Enter. YABU has every
-   mythical and legendary champion, and some epics and rares. It says so under a name it doesn't have. Then choose the
-   difficulty, whose aura leads the team, and the stars of Intimidating Presence if a champion has that blessing. Commanding
-   Presence does the same, so its stars go in the same menu. YABU picks the aura that gives the team the most speed when the
-   leader is swapped out or has no speed aura, and when the first champion with one joins the team. Choose another, or
-   "none", if that isn't your plan.
-2. For each champion, type the speed as the game lists it. Some champions that change form have a second speed, marked
+   mythical and legendary champion, every epic sure to fill the whole team's Turn Meters, and a few more epics and rares.
+   Type a name it doesn't have, and it says so.
+2. Choose the difficulty, whose aura leads the team, and the stars of Intimidating Presence, or of Commanding Presence, which
+   does the same, if a champion has that blessing. When the leader is swapped out, or the first champion with a speed aura
+   joins, YABU picks the aura that gives the team the most speed. Choose another, or "none", if that isn't your plan.
+3. For each champion, type the speed as the game lists it. Some champions that change form have a second speed, marked
    "Morph", for their other form. YABU works it out from the first. Change it if the game lists another. Then say whether the
    champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has 100% crit, that is, whether all
    its hits are critical.
-3. Pick the skills each champion uses, in order: those before the reset, then those after it. The names are for plans in which
+4. Pick the skills each champion uses, in order: those before the reset, then those after it. The names are for plans in which
    a teammate resets cooldowns in between, but YABU doesn't wait for that. A champion uses its next skill on its next turn,
    or, if the skill is still on cooldown then, on the first turn it is ready.
 
-The verdict follows every change. In a team that works, "24.8 ahead of it" is how much more Turn Meter the champion with the
-last hit had than the boss on that tick: the smaller, the closer. "Works at" gives the speeds each champion can have while the
-others stay as they are. In a team that fails it gives the nearest speed that mends the team by itself, as "fixed at 314", if
-there is one. The table at the bottom shows every tick. Point at a column's head, a skill or anything with a dotted line under
-it, and the page explains it.
+A grey skill can't be used: it has nothing to be used on before the boss's first turn, as one that revives, or it needs a
+champion who isn't in the team. If it was picked before that champion left, the A1 takes its place, and the next turn goes on
+to the next skill. A click clears it. An amber dot on a picked skill says that it does something by chance.
+
+The verdict follows every change. In a team that works, "24.8 ahead of it" is the lead in Turn Meter over the boss, on the
+tick of the last hit, of the champion who got that turn: the smaller, the closer. "Works at" gives the speeds each champion
+can have while the others stay as they are. In a team that fails it gives the nearest speed that mends the team by itself, as
+"fixed at 314", if there is one. The table at the bottom shows every tick. Point at a column's head, a skill or anything with
+a dotted line under it, and the page explains it.
 
 The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team for anyone.
 Where that team can't be shown, as when a champion in it is no longer in YABU, a note says why.
@@ -37,27 +41,37 @@ Where that team can't be shown, as when a champion in it is no longer in YABU, a
 **A verdict takes these for granted.** If one isn't so, don't trust it:
 
 - Every champion is fully ascended and has all its skill books.
-- You use the skills picked, in that order. Where one is still on cooldown, the champion uses its A1 and keeps the skill for
-  the first turn it is ready. With no skill left to use, it uses its A1.
+- You use the skills picked, in that order, with the A1 while the next one is on cooldown, and once none is left.
 - A champion with "100% crit" checked never fails to land a critical hit.
+- Where a skill does something for a debuff it places, as Sicia Flametongue's Extra Turn, the debuff lands. However high your
+  accuracy, the game lets the boss resist about 3 in 100.
 
 **It counts** the leader's aura, Intimidating Presence or Commanding Presence, and Increase SPD; Turn Meter fills, with what
-Supersonic, the Journal, Invigorated and some champions' passives add to them; Extra Turns; cooldowns, and what cuts or
-resets them; and second forms. The boss has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal, and nothing slows
-it. If it ties with a champion, it goes first. If champions tie, the team works only if it does whichever of them goes first.
-Where such a tie costs a failing team hits, a line under the verdict says who ties, how many hits can land in a better order,
-and whether 1 more or 1 less speed helps.
+Supersonic, the Journal, Invigorated and some champions' passives add to them; Extra Turns, also those for an ally; cooldowns,
+and what cuts or resets them; second forms; skills with which others in the team attack too, each with its A1; and what a
+skill does only with certain champions in the team, or only without them. Its tooltip says whom it needs, or who is in its
+way.
 
-**It names what it can't count.** Some skills and passives depend on chance, or on what happens in the fight. Those that could
-change the turns stand under the verdict, after "Not counted, may change the turns". They can help the plan or spoil it.
+The boss has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal. Decrease SPD doesn't work on it. Ruel the
+Huntmaster and Theodosia the Disgraced can take a few points of its speed, which isn't counted. If the boss ties with a
+champion, it goes first. If champions tie, the team works only if it does whichever of them goes first. Where such a tie costs
+a failing team hits, a line under the verdict says so, and whether 1 more or 1 less speed helps.
+
+**It names what it doesn't count,** which can help the plan or spoil it:
+
+- Under the verdict, in amber, what comes by chance, as "Down to luck, not counted: Ithos's A1 (20%)".
+- Under the verdict, after "Not counted, may change the turns", the skills and passives that depend on what YABU can't work
+  out, or on critical hits of a champion without 100% crit.
+- In tooltips alone, what is left out on purpose: what is done for an ally nobody can name beforehand, as a random one, or
+  because of a debuff the boss is under, or a buff other than Increase SPD. A skill's stands in its own tooltip, a passive's
+  in that of its champion's name over the ticks.
 
 **It leaves these out**, so think of them yourself:
 
 - Gear other than Supersonic, the Journal of Necrotos and Invigorated; blessings other than Intimidating Presence and
-  Commanding Presence; masteries; and Battle Skills. What they add to the speed the game lists is counted, as part of that
-  speed. Anything else they do to speeds, Turn Meters or cooldowns isn't.
-- Hits that deal a part of MAX HP only because of something in the fight, or a bigger part because of it. For example, a hit
-  that deals more for each Poison on the target, or that needs a Poison there. These hits aren't among the 18.
+  Commanding Presence; masteries; and Battle Skills. Only what they add to the speed the game lists is counted.
+- Hits that deal a part of MAX HP, or a bigger part of it, only because of something in the fight, as for each Poison on the
+  target. They aren't among the 18.
 - How much damage the hits do, and whether it is enough.
 - Anything after the boss's first turn.
 
@@ -78,9 +92,9 @@ node yabu.js tests/team.json
 
 It prints whose aura leads, as "Aura: Nekmo Thaar 19%", then the page's table of ticks, the verdict, and the speeds that work
 or, in a team that fails, those that mend it, each as "fixed at 314". A cell with "+30% 2t" is a champion that holds a 30%
-Increase SPD for 2 more of its turns. With six champions the table is about 160 characters wide. The exit code is 0 for a team
-that works, 1 for one that fails, and 2, with a line that says why, where the file can't be read or doesn't hold a team that
-can be played. An error in the command itself gives 2 as well.
+Increase SPD for 2 more of its turns. With six champions the table is about 150 characters wide, or more. The exit code is 0
+for a team that works, 1 for one that fails, and 2 where there is no verdict, as for a file that can't be read or holds no
+team that can be played. Then a line says why.
 
 To write a file for your own team, of one to six champions, start from `tests/team.json`. It needs every field in there:
 
@@ -120,9 +134,8 @@ Pages serves. Run it after changing any of them, and commit the result with the 
 
 ## The data
 
-`data.json` holds the game's data for the version it names, which the page gives at its foot: every mythical and legendary
-champion, every epic sure to fill the whole team's Turn Meters, and a few more epics and rares. After an update of the
-game, champions that are new or have changed will be missing or wrong until that file is updated.
+`data.json` holds the game's data for the version it names, which the page gives at its foot. After an update of the game,
+champions that are new or have changed will be missing or wrong until that file is updated.
 
 ## Licence
 
