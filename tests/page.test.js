@@ -529,7 +529,7 @@ test("a skill's tooltip", () => {
     "Smash\nTurn Meter fill: none\nMAX HP damage: 10% of the target's MAX HP per hit, 3 hits");
   assert.equal(skillTip(DATA, 'Fast', 'A3'),
     'Rush\nTurn Meter fill: 30% to everyone\nMAX HP damage: none\n' +
-    'Also: 30% Increase SPD to everyone for 2 turns, an Extra Turn');
+    'Also: 30% Increase SPD to everyone for 2 turns; an Extra Turn');
   const none = 'Turn Meter fill: none\nMAX HP damage: none', fills = 'Turn Meter fill: 20% to everyone else';
   for (const [data, name, slot, form, tip] of [
     [DATA, 'Hits', 'A1', 0, `Hit\n${none}`],
@@ -547,7 +547,7 @@ test("a skill's tooltip", () => {
   assert.ok(skillTip(GAME, 'Sydax King-killer', 'A2').includes(
     "MAX HP damage: 3.5% of the target's MAX HP per hit, 2 hits"));  // the two are listed apart
   assert.ok(skillTip(GAME, 'Astralith', 'A1').includes('15% to everyone on a critical hit'));
-  assert.ok(skillTip(GAME, 'Deephook Nagis', 'A2').includes('15% to another ally, 15% to itself'));
+  assert.ok(skillTip(GAME, 'Deephook Nagis', 'A2').includes('15% to another ally; 15% to itself'));
   assert.ok(skillTip(GAME, 'Xiloco the Encrusted', 'A2').includes("cuts an ally's cooldowns by 2 turns"));
 });
 
@@ -562,7 +562,14 @@ const mustering = (...changes) => dataWith({ Chief: ({ forms: [{ skills }] }) =>
 test('whom a skill reaches, by its tooltip', () => {
   const fill = (...skill) => linesOf(skillTip(DATA, ...skill), 'Turn Meter fill: ')[0];
   assert.equal(fill('Host', 'A2'), '15% to everyone but that ally');
-  assert.equal(fill('Usher', 'A3'), '30% to another ally, but not Hitter, 75% to Hitter');
+  assert.equal(fill('Usher', 'A3'), '30% to another ally, or 75% to Hitter');
+  const ushering = change => linesOf(skillTip(dataWith({ Usher: ({ forms: [{ skills }] }) => {
+    skills[2].does = change(...skills[2].does);
+  } }), 'Usher', 'A3'), 'Turn Meter fill: ')[0];
+  assert.equal(ushering((others, hitter) => [hitter, others]), '30% to another ally, or 75% to Hitter');
+  assert.equal(ushering(others => [others]), '30% to another ally, but not Hitter');
+  assert.equal(ushering((others, hitter) => [others, { ...hitter, on: 'Kin' }]),
+    '30% to another ally, but not Hitter; 75% to Kin');
   // The first number is that of this team.
   assert.equal(fill('Host', 'A3'), '17.5% to itself (12.5%, and 5% for each champion in the team)');
   assert.equal(fill('Host', 'A3', { beside: ['Hits', 'Hits'] }), '27.5% to itself (12.5%, and 5% for each champion in the team)');
@@ -575,11 +582,12 @@ test('whom a skill reaches, by its tooltip', () => {
     ['Usher', 'A2', 'an Extra Turn for another ally'],
     ['Band', 'A2', 'everyone attacks with their A1'],
     ['Band', 'A3', 'everyone else attacks with their A1'],
-    ['Band', 'A4', 'Nick and another Band attack with their A1'],
+    ['Band', 'A4', 'Nick and another Band attack with their A1, if in the team'],
   ]) assert.equal(also(DATA, name, slot), says);
   const banding = to => dataWith({ Band: ({ forms: [{ skills }] }) => { skills[1].does[0].to = to; } });
   assert.deepEqual(['self', ['Nick'], ['Hits', 'Nick', 'Shy']].map(to => also(banding(to), 'Band', 'A2')),
-    ['attacks with its A1', 'Nick attacks with their A1', 'Hits, Nick and Shy attack with their A1']);
+    ['attacks with its A1', 'Nick attacks with their A1, if in the team',
+      'Hits, Nick and Shy attack with their A1, if in the team']);
 });
 
 test('what a skill does only with others in the team, by its tooltip, whether they are there or not', () => {
@@ -600,11 +608,11 @@ test('what a skill does only with others in the team, by its tooltip, whether th
   // Each on a line of its own, and what stays where it is.
   const [kin, nick] = ['Kin', 'Nick'].map(name => ({ needs: { allies: 1, names: [name] } }));
   assert.deepEqual(says(mustering(kin, { part: 0.1 }, nick, { do: 'cut', turns: 1, ...nick }), 'Kin'), [
-    '30% to everyone, with Kin in the team, 10% to everyone',
+    '30% to everyone, with Kin in the team; 10% to everyone',
     'Nick in the team: 30% Turn Meter fill to everyone', "Nick in the team: cuts everyone's cooldowns by 1 turn"]);
   const hits = mustering({ do: 'hits', count: 2 }, { do: 'hits', count: 1 }, { do: 'hits', count: 1, ...kin });
   assert.deepEqual(linesOf(skillTip(hits, 'Chief', 'A2', { beside: ['Kin'] }), 'MAX HP damage: '),
-    ["30% of the target's MAX HP per hit, 3 hits, 30% of the target's MAX HP per hit, 1 hit, with Kin in the team"]);
+    ["30% of the target's MAX HP per hit, 3 hits; 30% of the target's MAX HP per hit, 1 hit, with Kin in the team"]);
 });
 
 test('what a skill does only without some others, by its tooltip: those in the team are named', () => {

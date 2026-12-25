@@ -286,7 +286,7 @@ const PAGE = (function () {
     const whom = e.on ?? (e.notOn ? `${who}, but not ${e.notOn}` : who);
     const perCrit = crits > 1 ? ` for each of ${crits} critical hits` : crits ? ' on a critical hit' : '';
     const cooldown = `${to === 'self' ? 'its' : `${whom}'s`} ${e.skill ? `${e.skill}'s cooldown` : 'cooldowns'}`;
-    const joining = Array.isArray(to) ? beside(own, to) : [who];
+    const asked = Array.isArray(to) ? beside(own, to) : null;  // those a skill has join by their names
     return {
       fill: () => `${percent(part + each * size)}${alone ? ' Turn Meter fill' : ''} to ${whom}${perCrit}` +
         (each ? ` (${percent(part)}, and ${percent(each)} for each champion in the team)` : ''),
@@ -297,8 +297,10 @@ const PAGE = (function () {
       cut: () => turns === null ? `resets ${cooldown}` : `cuts ${cooldown} by ${counted(turns, 'turn')}`,
       extra: () => to === 'target' ? `an Extra Turn for ${whom}` : 'an Extra Turn',
       morph: () => 'the other form, with an Extra Turn',
-      join: () => to === 'self' ? 'attacks with its A1'
-        : `${series(joining, 'and')} ${joining.length > 1 ? 'attack' : 'attacks'} with their A1`,
+      join: () => {
+        if (asked) return `${series(asked, 'and')} ${asked.length > 1 ? 'attack' : 'attacks'} with their A1, if in the team`;
+        return to === 'self' ? 'attacks with its A1' : `${who} attacks with their A1`;
+      },
     }[e.do]();
   }
 
@@ -308,8 +310,15 @@ const PAGE = (function () {
     const { name } = team.champions[i], size = team.champions.length;
     const needs = e => e.needs && needsText(name, e.needs);
     const put = (...said) => said.filter(Boolean).join(', ');
-    const list = effects =>
-      effects.map(e => put(effectText(name, size, skill.aim, e), needs(e), e.first && 'the first time')).join(', ');
+    const here = e => put(effectText(name, size, skill.aim, e), needs(e), e.first && 'the first time');
+
+    // Effects that come here. One for any ally but a certain champion, and one for that champion in its place, are told as one.
+    function list(effects) {
+      const instead = e => e.notOn && effects.find(other => other.do === e.do && other.on === e.notOn);
+      const told = effects.map(instead);
+      return effects.filter(e => !told.includes(e))
+        .map(e => instead(e) ? `${here({ ...e, notOn: undefined })}, or ${here(instead(e))}` : here(e)).join('; ');
+    }
 
     // An effect that doesn't come here, after the reason: whom it needs, or the teammates that keep it from coming.
     function left(e) {
