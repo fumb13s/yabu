@@ -1,6 +1,6 @@
 // The page: a team and its verdict as HTML, what each control does to the team, and the team in a link. It also holds the
-// words for the verdict and the ticks, which the command prints too. All of it is pure but `start`, which wires it to a
-// document.
+// words for who leads, the verdict and the ticks, which the command prints too. All of it is pure but what stands under
+// "The document", where `start` wires it to one.
 const PAGE = (function () {
   const engine = typeof module === 'undefined' ? YABU : require('./engine.js');
   const LINK = '1';             // what the text of a team's link starts with
