@@ -467,7 +467,7 @@ const PAGE = (function () {
     { head: '100% crit', parts: ['crit'], kind: 'c', says: () =>
       'Every hit of this champion is critical, so what its skills do for each critical hit on a single enemy is ' +
       'counted. Unchecked, it is only named below as not counted.' },
-    { head: 'Before the reset', parts: ['before'], kind: 'l', says: () =>
+    { head: 'Before the reset', parts: ['before'], kind: 'l before', says: () =>
       'The first skill this champion uses. A skill that gives an Extra Turn asks for a second one. Click the lit ' +
       'skill again for none. With nothing lit here, the skill lit after the reset is used first.' },
     { head: 'After the reset', parts: ['after'], kind: 'l', says: () =>
@@ -599,7 +599,8 @@ const PAGE = (function () {
   }
 
   function ticksHead(data, team, heads) {
-    const [tick, ...rest] = heads.map(([name, speed]) => speed ? `${tag('b', {}, esc(name))} ${speed}` : name);
+    const [tick, ...rest] = heads.map(([name, speed]) =>
+      speed ? `${tag('b', {}, esc(name))} ${tag('span', { class: 'speeds' }, speed)}` : name);
     const champions = team.champions.map(({ name, speed, speed2 }, i) => {
       const other = speed2 === undefined ? ''
         : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;

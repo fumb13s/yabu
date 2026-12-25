@@ -37,8 +37,11 @@
 }
 
 * { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }  /* so that the page doesn't move aside as the ticks outgrow the window */
+/* The box is 110rem wide, which is this less the padding, or as wide as a narrower window allows. It holds a champion with
+   four skills in each form and an Extra Turn on both sides of the reset. */
 body {
-  margin: 0; padding: 2rem;
+  max-width: 114rem; margin: 0 auto; padding: 2rem;
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--bg-primary); color: var(--text-primary);
 }
@@ -52,12 +55,16 @@ main {
 footer { color: var(--text-secondary); font-size: .8rem; margin-top: 1rem; }
 
 .scroll { overflow-x: auto; }
-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td {
   border: 1px solid var(--border); padding: .24rem .55rem;
   text-align: right; white-space: nowrap; font-weight: 400;
 }
-th { background: var(--bg-tertiary); }
+/* A column is as wide as what it holds, and the last takes what is left over. */
+th { width: 1px; background: var(--bg-tertiary); }
+th:last-child { width: auto; }
+th.before { width: 23.5rem; }  /* room for the skills of both forms, so that nothing moves as a "then" comes or goes */
+th:not(.boss) .speeds { display: inline-block; min-width: 9.2ch; }  /* likewise for "356 (380.1)" while one is typed */
 th b { font-weight: 600; }
 .l { text-align: left; }
 .c { text-align: center; }
@@ -2096,7 +2103,7 @@ const PAGE = (function () {
     { head: '100% crit', parts: ['crit'], kind: 'c', says: () =>
       'Every hit of this champion is critical, so what its skills do for each critical hit on a single enemy is ' +
       'counted. Unchecked, it is only named below as not counted.' },
-    { head: 'Before the reset', parts: ['before'], kind: 'l', says: () =>
+    { head: 'Before the reset', parts: ['before'], kind: 'l before', says: () =>
       'The first skill this champion uses. A skill that gives an Extra Turn asks for a second one. Click the lit ' +
       'skill again for none. With nothing lit here, the skill lit after the reset is used first.' },
     { head: 'After the reset', parts: ['after'], kind: 'l', says: () =>
@@ -2228,7 +2235,8 @@ const PAGE = (function () {
   }
 
   function ticksHead(data, team, heads) {
-    const [tick, ...rest] = heads.map(([name, speed]) => speed ? `${tag('b', {}, esc(name))} ${speed}` : name);
+    const [tick, ...rest] = heads.map(([name, speed]) =>
+      speed ? `${tag('b', {}, esc(name))} ${tag('span', { class: 'speeds' }, speed)}` : name);
     const champions = team.champions.map(({ name, speed, speed2 }, i) => {
       const other = speed2 === undefined ? ''
         : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
