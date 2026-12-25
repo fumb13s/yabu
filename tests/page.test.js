@@ -322,6 +322,11 @@ test('the verdict, and who falls short', () => {
   assert.equal(text(verdict(DATA, at(3, 300))), 'Fails: 15 of 18 HP% hits before the boss moves (Hits 3 lands 3 of 6)');
   assert.equal(text(verdict(DATA, team(['Lead', 100]))),
     'Fails: 0 of 18 HP% hits before the boss moves: the skills picked have no more');
+  // Nick joins with an A1 before its own turns, so it lands as many hits as one A1 picked holds, but fewer than two do.
+  const nicks = (...slots) => text(verdict(DATA,
+    having(1, { crit: true }, { ...team(['Band', 500, 'A2'], ['Nick', 100, ...slots]), boss: 'Brutal' })));
+  assert.deepEqual([nicks('A1', 'A1'), nicks('A1'), nicks()], [' (Nick lands 1 of 2)', '', ': the skills picked have no more']
+    .map(rest => `Fails: 1 of 18 HP% hits before the boss moves${rest}`));
   const close = { ...YABU.judge(DATA, T), ahead: 0.01 };
   assert.ok(text(PAGE.verdictHtml(DATA, T, close)).includes('the last one less than 0.1 ahead of it'));
   // By which the one is green and the other red.

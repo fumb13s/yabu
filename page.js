@@ -433,13 +433,13 @@ const PAGE = (function () {
   // The verdict, then a line for what is down to luck, one for what else isn't counted, each `left` out with its text,
   // one for a tie that costs a failing team hits, and one for who stands at the edge in a team that works.
   function verdictLines(data, team, judged, speeds) {
-    const { works, hits, ahead, short, uncounted, better } = judged, names = labels(data, team);
+    const { works, hits, ahead, short, hasMore, uncounted, better } = judged, names = labels(data, team);
     const missed = short.map(({ who, landed, planned }) => `${names[who]} lands ${landed} of ${planned}`);
+    const why = missed.length ? ` (${missed.join(', ')})` : hasMore ? '' : ': the skills picked have no more';
     const lines = [{ says: works
       ? `Works: all ${engine.HITS} HP% hits land before the boss moves, the last one ` +
         `${ahead < 0.05 ? 'less than 0.1' : ahead.toFixed(1)} ahead of it`
-      : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves` +
-        (missed.length ? ` (${missed.join(', ')})` : ': the skills picked have no more') }];
+      : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves${why}` }];
 
     // The game's text of a skill can name the chance it has without books.
     function leftOut({ who, source, form, slot, text, luck }) {

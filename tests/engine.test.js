@@ -350,9 +350,9 @@ test('no join within a join', () => {
   assert.deepEqual([nicks.who, nicks.joined, nicks.hits, nicks.did.map(e => e.do)], [1, [0], 1, ['hits', 'join']]);
 });
 
-test("hits of a joined A1 are among the 18, but not among its owner's", () => {
+test("hits of a joined A1 are among the 18, and are its owner's", () => {
   const { hits, by, ticks } = YABU.fight(DATA, joining());
-  assert.deepEqual([hits, by], [1, [0, 0]]);
+  assert.deepEqual([hits, by], [1, [0, 1]]);
   assert.deepEqual(all({ ticks }).map(t => [t.who, t.hits, t.sum]), [[0, 1, 1]]);
   const at = dataWith({ Nick: ({ forms: [{ skills: [nick] }] }) => { nick.does[0].count = 18; } });
   near(YABU.fight(at, joining()).ahead, 105 - 71.4);

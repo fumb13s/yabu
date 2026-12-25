@@ -204,28 +204,33 @@ test('the hits planned are those that come in this team', () => {
   assert.deepEqual(short('Kin'), [{ who: 0, landed: 0, planned: 3 }]);
 });
 
-test('a hit of an A1 is one of those the picks hold only where that A1 was picked', () => {
+test('who lands fewer hits than its picks hold, with any A1 counted, and whether picks with hits are still to come', () => {
   const data = { ...dataWith({ Nick: ({ forms: [{ skills }] }) => {
     skills.push({ slot: 'A2', name: 'Stab', cooldown: 4, aim: 'enemy', does: [{ do: 'hits', count: 3, part: 0.1 }] },
-      { slot: 'A3', name: 'Wake', cooldown: 3, aim: 'none', does: [], never: true, text: 'Revives an ally.' });
+      { slot: 'A3', name: 'Rest', cooldown: 4, aim: 'none', does: [] });
   } }), bosses: { Easy: 110 } };
-  // Nick acts on ticks 3, 6, 9 and 12, and the boss on tick 13, before a second Stab is ready.
-  for (const [slots, landed, short] of [
-    [['A2', 'A2'], 3, [{ who: 0, landed: 3, planned: 6 }]],  // three in place of the one that waits
-    [['A2'], 3, []],                                         // three after the last pick
-    [['A3', 'A2'], 3, []],                                   // one in place of what can't be used, two after the last
-    [['A1', 'A2', 'A1'], 5, []],                             // two picked, one after them
-    [['A1', 'A2', 'A1', 'A2'], 5, [{ who: 0, landed: 5, planned: 8 }]],
+  // Nick acts on ticks 3, 6, 9 and 12, and the boss on tick 13, before a skill used once is ready again.
+  for (const [slots, hits, short, hasMore] of [
+    [['A1', 'A2', 'A1', 'A2'], 6, [{ who: 0, landed: 6, planned: 8 }], true],
+    [['A2', 'A2'], 6, [], true],         // one A2, and three A1s in place of the other: as many as two hold
+    [['A2'], 6, [], false],
+    [['A1', 'A2', 'A1'], 6, [], false],
+    [['A3', 'A3'], 3, [], false],        // the pick still to come has no hits
   ]) {
     const judged = YABU.judge(data, team(['Nick', 500, ...slots]));
-    assert.deepEqual([judged.hits, judged.by, judged.short], [6, [landed], short]);
+    assert.deepEqual([judged.hits, judged.short, judged.hasMore], [hits, short, hasMore]);
   }
 });
 
-test("a hit of a joined A1 is none of those its owner's picks hold", () => {
-  const { hits, short } = YABU.judge(DATA, { ...team(['Band', 500, 'A2'], ['Nick', 100, 'A1']), boss: 'Brutal' });
-  assert.equal(hits, 1);
-  assert.deepEqual(short, [{ who: 1, landed: 0, planned: 1 }]);
+test('a hit of a joined A1 is one of those its owner lands', () => {
+  const nicks = (...slots) => {
+    const { hits, short, hasMore } =
+      YABU.judge(DATA, { ...team(['Band', 500, 'A2'], ['Nick', 100, ...slots]), boss: 'Brutal' });
+    return [hits, short, hasMore];
+  };
+  assert.deepEqual(nicks('A1', 'A1'), [1, [{ who: 1, landed: 1, planned: 2 }], true]);
+  assert.deepEqual(nicks('A1'), [1, [], true]);
+  assert.deepEqual(nicks(), [1, [], false]);
 });
 
 test('why a team cannot be played', () => {

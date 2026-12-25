@@ -153,7 +153,7 @@ const YABU = (function () {
     });
 
     const ticks = [], uncounted = [];
-    const by = side.map(() => 0);  // the hits of the skills picked for each, so of no A1 that joined or wasn't picked
+    const by = side.map(() => 0);  // each one's hits, also with an A1 that joined or wasn't picked
     let hits = 0, ahead = null, tied = false;
     let tick = null;            // the present one
     let turn = null;            // the present one: `joined`, the places of those who joined, `did`, the effects that came
@@ -213,7 +213,7 @@ const YABU = (function () {
       c.cooldowns = cooldownsIn(formOf(c), true);
     }
 
-    // What each effect does to those it reaches, `to`, where `c` uses the skill, or joins with it. `picked` is as in `use`.
+    // What each effect does to those it reaches, `to`, where `c` uses the skill, or joins with it.
     const effects = {
       fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
       haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
@@ -227,12 +227,12 @@ const YABU = (function () {
       }),
       extra: (e, to) => waiting.push(...to),
       morph: (e, to, c) => { morph(c); waiting.push(c); },
-      hits: ({ count }, to, c, picked) => {
+      hits: ({ count }, to, c) => {
         if (hits < HITS && hits + count >= HITS) ahead = tick.tm[tick.who] - tick.tm[boss];
         hits += count;
         turn.hits += count;
         turn.sum += count;
-        if (picked) by[c.who] += count;
+        by[c.who] += count;
       },
       join: (e, to) => {
         turn.joined.push(...to.map(({ who }) => who));
@@ -241,8 +241,8 @@ const YABU = (function () {
     };
 
     // Plays what a skill does, used by `c` on `target`, if on any, in its turn, or as the A1 with which it `joins` in a turn,
-    // its own or another's. A joined A1 has nobody join in turn. `picked` is whether the skill was picked for that turn.
-    function use(c, skill, { target, joins = false, picked = false }) {
+    // its own or another's. A joined A1 has nobody join in turn.
+    function use(c, skill, { target, joins = false }) {
       if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
         note({ who: c.who, form: c.form, slot: skill.slot }, skill);
       }
@@ -259,7 +259,7 @@ const YABU = (function () {
         const to = reach(e.to ?? (e.do === 'spread' ? 'others' : 'self'), c, target);
         if (!isMet(e) || !hasUse(e, to)) continue;
         turn.did.push(e);
-        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c, picked);
+        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c);
       }
     }
 
@@ -275,12 +275,12 @@ const YABU = (function () {
       const barred = planned && !planned.usable ? planned.slot : null;
       const waits = planned && !barred && cooldowns[planned.slot] > 0 ? planned.slot : null;
       if (planned && !waits) c.used++;
-      const picked = Boolean(planned) && !barred && !waits, skill = picked ? planned : skillAt(c, 'A1');
+      const skill = planned && !barred && !waits ? planned : skillAt(c, 'A1');
       const on = allies(skill, c.who, side.length) && pick.on;
       cooldowns[skill.slot] = skill.cooldown;
       turn = { who: c.who, form, slot: skill.slot, on, waits, barred, joined: [], did: [], hits: 0, sum: hits };
       tick.turns.push(turn);
-      use(c, skill, { target: side[on], picked });
+      use(c, skill, { target: side[on] });
 
       for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to, c), p.part);
       if (c.haste && c.haste.placed !== taken && --c.haste.turns === 0) c.haste = null;
@@ -333,7 +333,7 @@ const YABU = (function () {
       while (waiting.length && taken < MOST_TURNS) takeTurn(waiting.shift());
       if (hits >= enough) break;
     }
-    return { ticks, hits, ahead, by, tied, uncounted };
+    return { ticks, hits, ahead, by, used: side.map(c => c.used), tied, uncounted };
   }
 
   function fight(data, team, { speeds, late } = {}) {
@@ -363,8 +363,11 @@ const YABU = (function () {
     return { tick, level: levelIn(fight.ticks[tick].tm), first: other.ticks[tick].who, hits: other.hits };
   }
 
-  // The worst fight a team can have, whether the team works, and whose picks land fewer hits than they hold. In a team that
-  // fails, `better` is where the fight with the most hits parts from the worst, or null where none has more than the worst.
+  const hitsOf = skill => skill.does.reduce((sum, e) => e.do === 'hits' ? sum + e.count : sum, 0);
+
+  // The worst fight a team can have, whether the team works, who lands fewer hits than their picks hold, and whether picks
+  // with hits were still to come. In a team that fails, `better` is where the fight with the most hits parts from the worst,
+  // or null where none has more than the worst.
   function judge(data, team) {
     const prepared = prepare(data, team);
     let worst = null, best = null;
@@ -373,12 +376,11 @@ const YABU = (function () {
       if (!best || fight.hits > best.hits) best = fight;
     }
     const works = worst.hits >= HITS;
-    const short = prepared.champions.map(({ who, record, picks }) => {
-      const hits = plan(record, picks).flatMap(({ skill }) => skill.does.filter(e => e.do === 'hits'));
-      return { who, landed: worst.by[who], planned: hits.reduce((sum, e) => sum + e.count, 0) };
-    });
+    const held = prepared.champions.map(({ record, picks }) => plan(record, picks).map(({ skill }) => hitsOf(skill)));
+    const short = held.map((hits, who) => ({ who, landed: worst.by[who], planned: hits.reduce((sum, n) => sum + n, 0) }));
     return {
       ...worst, works, short: short.filter(c => c.landed < c.planned),
+      hasMore: held.some((hits, who) => hits.slice(worst.used[who]).some(n => n > 0)),
       better: !works && best.hits > worst.hits ? parting(worst, best) : null,
     };
   }
