@@ -123,10 +123,10 @@ const PAGE = (function () {
   function swap(data, team, i, name) {
     const { name: old, speed } = team.champions[i];
     if (name === old) return team;
-    const champions = team.champions.with(i, fresh(data, name, speed, i, team.champions.length));
-    // Where nobody could lead, "none" was nobody's choice.
-    const leader = team.champions.some(own => hasAura(data, own)) ? team.leader : i;
-    return led(data, { ...team, leader, champions });
+    const next = { ...team, champions: team.champions.with(i, fresh(data, name, speed, i, team.champions.length)) };
+    // The best aura leads where the leader is gone, and where nobody could lead before, as "none" was nobody's choice then.
+    const isOpen = i === team.leader || !team.champions.some(own => hasAura(data, own));
+    return isOpen ? { ...next, leader: bestLeader(data, next) } : next;
   }
 
   function speedTyped(value) {

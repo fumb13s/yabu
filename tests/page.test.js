@@ -171,7 +171,11 @@ test('who leads after a swap', () => {
     // Who leads and stays goes on leading.
     [['Fast', 'Lead'], 0, 1, 'Hits', 0],
     [['Fast', 'Hits'], 0, 1, 'Lead', 0],
-    // Without it, the aura that gives the team the most speed in all, the first of those that give as much.
+    // Without it, the aura that gives the team the most speed in all, the first of those that give as much. Whoever comes in
+    // for the leader has no claim of its own.
+    [['Lead', 'Fast', 'Hits'], 0, 0, 'Mage', 1],
+    [['Hits', 'Fast', 'Lead'], 2, 2, 'Fast', 1],
+    [['Fast', 'Fast'], 0, 0, 'Lead', 0],
     [['Hits', 'Fast', 'Mage', 'Lead'], 1, 1, 'Hits', 3],
     [['Hits', 'Fast', 'Mage', 'Lead'], 1, 1, 'Hits', 3, strong],
     [['Hits', 'Fast', 'Mage', 'Lead'], 1, 1, 'Hits', 2, flat],
