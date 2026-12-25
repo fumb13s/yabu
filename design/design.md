@@ -119,12 +119,12 @@ where the user chose it.
 The list has three groups: champions sure to fill the whole team's turn meters, those with HP% hits, and those who cut or reset
 allies' cooldowns.
 
-**The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the turn meter of whoever has
-the turn less the boss's on that tick; or "Fails: 15 of 18 HP% hits before the boss moves (Gnut 3 lands 3 of 6)", in the brackets
-the hits of the skills picked, without those of joined A1s. Under it, what is down to luck, in amber, as "Down to luck, not
-counted: Ithos's A1 (20%)"; what else isn't counted; in a team that fails, the champions whose tie costs it hits; and in a team
-that works, the champions whose speed is the first or last that does. The game lists speeds without their fraction, so there the
-plan can go either way.
+**The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the turn meter of the champion
+the tick gave its turn to less the boss's, also where the hit comes in an ally's Extra Turn or a joined A1; or "Fails: 15 of 18
+HP% hits before the boss moves (Gnut 3 lands 3 of 6)", in the brackets the hits of the skills picked, without those of joined A1s.
+Under it, what is down to luck, in amber, as "Down to luck, not counted: Ithos's A1 (20%)"; what else isn't counted; in a team that
+fails, the champions whose tie costs it hits; and in a team that works, the champions whose speed is the first or last that does.
+The game lists speeds without their fraction, so there the plan can go either way.
 
 **The ticks,** a row a tick up to the boss's first turn. A column a champion, headed "**Gnut 1** 330 (355.4)", two of one
 champion numbered; then the boss; then the action, as "Gnut 1 A3: 3 hits (3 of 18)", with the ally where a skill is used on one,
