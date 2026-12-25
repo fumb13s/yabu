@@ -570,6 +570,14 @@ test('whom a skill reaches, by its tooltip', () => {
   assert.equal(ushering(others => [others]), '30% to another ally, but not Hitter');
   assert.equal(ushering((others, hitter) => [others, { ...hitter, on: 'Kin' }]),
     '30% to another ally, but not Hitter; 75% to Kin');
+  // Each with its own kind.
+  const [haste, cut] = [{ do: 'haste', turns: 2, to: 'target' }, { do: 'cut', to: 'target' }];
+  const [others, hitter] = [{ notOn: 'Hitter' }, { on: 'Hitter' }];
+  const kinds = dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[2].does = [
+    { ...haste, percent: 15, ...others }, { ...cut, turns: 1, ...others }, { ...haste, percent: 30, ...hitter }, { ...cut, turns: null, ...hitter },
+  ]; } });
+  assert.equal(linesOf(skillTip(kinds, 'Usher', 'A3'), 'Also: ')[0], '15% Increase SPD to another ally for 2 turns, or 30% ' +
+    "Increase SPD to Hitter for 2 turns; cuts another ally's cooldowns by 1 turn, or resets Hitter's cooldowns");
   // The first number is that of this team.
   assert.equal(fill('Host', 'A3'), '17.5% to itself (12.5%, and 5% for each champion in the team)');
   assert.equal(fill('Host', 'A3', { beside: ['Hits', 'Hits'] }), '27.5% to itself (12.5%, and 5% for each champion in the team)');
