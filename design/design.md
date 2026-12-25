@@ -122,7 +122,8 @@ allies' cooldowns.
 **The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the turn meter of the champion
 the tick gave its turn to less the boss's, also where the hit comes in an ally's Extra Turn or a joined A1; or "Fails: 15 of 18
 HP% hits before the boss moves (Gnut 3 lands 3 of 6)", in the brackets each champion whose picked skills have hits that don't come
-in time: all HP% hits it lands, also with an A1 that joined or wasn't picked, of those and the missing ones together.
+in time: the HP% hits it lands, of those it would land if everything went as picked, that is, if the fight went on without the
+boss until its last pick is used. In both numbers are the hits of its A1s, also of one that joined or wasn't picked.
 Under it, what is down to luck, in amber, as "Down to luck, not counted: Ithos's A1 (20%)"; what else isn't counted; in a team that
 fails, the champions whose tie costs it hits; and in a team that works, the champions whose speed is the first or last that does.
 The game lists speeds without their fraction, so there the plan can go either way.
