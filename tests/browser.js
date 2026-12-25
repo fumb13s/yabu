@@ -140,9 +140,10 @@ class Element extends Node {
     assert.deepEqual([read, open.length], [html.length, 1], 'HTML that ends too early');
   }
 
-  // For a menu, the option chosen, as long as there is one with that value.
+  // For a menu, the option chosen, as long as there is one with that value. For a box "on", whether it is ticked or not.
   get value() {
-    if (this.nodeName !== 'SELECT') return this.#value ?? this.getAttribute('value') ?? '';
+    const unsaid = this.type === 'checkbox' ? 'on' : '';
+    if (this.nodeName !== 'SELECT') return this.#value ?? this.getAttribute('value') ?? unsaid;
     const chosen = this.childNodes.find(option => option.value === this.#value) ??
       this.childNodes.find(option => option.hasAttribute('selected')) ?? this.childNodes[0];
     return chosen?.value ?? '';

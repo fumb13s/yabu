@@ -82,7 +82,7 @@ test('picking a skill, and clearing it', () => {
 
 test('one skill with an Extra Turn in place of another keeps what follows', () => {
   const data = dataWith({ Fast: ({ forms: [{ skills }] }) => { skills[1].does = [{ do: 'extra' }]; } });
-  assert.deepEqual(clicked(data, own('Fast', 333, picks(['A3', 'A1'])), [0, 0, 'A2']), [['A2', 'A1'], []]);
+  assert.deepEqual(clicked(data, own('Fast', 333, picks(['A3', 'A3', 'A1'])), [0, 0, 'A2']), [['A2', 'A3', 'A1'], []]);
 });
 
 test('after a Morph the picks are of the other form', () => {
@@ -230,6 +230,9 @@ test('the verdict, and who falls short', () => {
     'Fails: 0 of 18 HP% hits before the boss moves: the skills picked have no more');
   const close = { ...YABU.judge(DATA, T), ahead: 0.01 };
   assert.ok(text(PAGE.verdictHtml(DATA, T, close)).includes('the last one less than 0.1 ahead of it'));
+  // By which the one is green and the other red.
+  assert.deepEqual([T, at(3, 300)].map(given => verdict(DATA, given).match(/^<div class="([^"]*)"/)[1]),
+    ['verdict works', 'verdict fails']);
 });
 
 test('what is not counted, with its text to read', () => {
@@ -571,6 +574,8 @@ test('the page opens drawn, with its team in the address', () => {
   assert.equal(page.kept(), null);  // a link opened isn't yet a team typed here
   const own = opened(GAME);
   assert.equal(own.window.location.hash, linkTo(PAGE.DEFAULT));
+  const last = at(1, 340, PAGE.DEFAULT), again = opened(GAME, { stored: JSON.stringify(last) });
+  assert.equal(again.window.location.hash, linkTo(last));
 });
 
 test('a speed typed digit by digit: what is typed stays, all else follows', () => {
@@ -735,8 +740,11 @@ test('a Journal and boxes set by hand go with their champion', () => {
   const held = () => [journal.value, ...boxes.map(box => box.checked)];
   page.click(journal);
   page.fill('4');
-  for (const box of boxes) page.click(box);
-  assert.deepEqual(held(), ['4', true, true]);
+  for (const ticked of [true, false, true]) {
+    for (const box of boxes) page.click(box);
+    assert.deepEqual(held(), ['4', ticked, ticked]);
+    assert.deepEqual(page.kept(), having(1, { journal: 4, supersonic: ticked, crit: ticked }));
+  }
   page.click(page.find('name', 1));
   page.type('glad');
   page.enter();
@@ -753,6 +761,15 @@ test('a click on a skill or a gem, which keeps the focus', () => {
   assert.equal(page.kept().champions[1].gems, 1);
   assert.equal(inUse(page), page.find('gem', 1, { n: 1 }));
   assert.deepEqual([0, 1].map(n => page.find('gem', 1, { n }).getAttribute('aria-checked')), ['false', 'true']);
+});
+
+test('a gem that a Journal blocks can be lit once the Journal is off', () => {
+  const page = opened(DATA, { hash: linkTo(having(1, { journal: 4 })) }), gem = page.find('gem', 1, { n: 1 });
+  const lit = () => (page.click(gem), gem.getAttribute('aria-checked'));
+  assert.equal(lit(), 'false');
+  page.click(page.find('journal', 1));
+  page.fill('0');
+  assert.equal(lit(), 'true');
 });
 
 // The tooltip that is up, if one is.
@@ -983,6 +1000,8 @@ test('a link pasted into the open page opens its team', () => {
   page.goTo(linkTo(T));
   assert.deepEqual([page.says('note'), page.controls()[0]], ['', page.find('boss')]);
   assert.equal(page.find('speed', 3).value, '324');
+  page.goTo(linkTo(at(1, 331)));
+  assert.equal(page.says('works-1'), '314–456');  // the same as in the team before, and still there
 });
 
 test('a link opened from a marked field leaves nothing of the mark', () => {

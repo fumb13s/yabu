@@ -77,6 +77,18 @@ test('the speeds are those that a verdict at every one of them gives', () => {
   }
 });
 
+test('few of the speeds are tried, as most can change nothing', () => {
+  const given = at(3, 300);  // nothing mends it but the third hitter's speed, so the others' are searched to both ends
+  for (const i of everyone(given)) {
+    // Each fight reads the speeds of the others twice, and trying every speed on one side alone takes hundreds of fights.
+    const other = i ? 0 : 1, watched = having(other, {}, given), { speed } = given.champions[other];
+    let reads = 0;
+    Object.defineProperty(watched.champions[other], 'speed', { get() { reads++; return speed; } });
+    YABU.fixedAt(DATA, watched, i);
+    assert.ok(reads > 0 && reads < 60, `${i}: ${reads}`);
+  }
+});
+
 test('a champion a hair short of 100 has no turn yet, not even by a tie with one who is there', () => {
   const [short, over] = [250, 251].map(speed => YABU.judge(HAIR, hair(speed)));
   assert.ok(short.ticks[3].tm[2] < 100 && short.ticks[3].tm[1] > 100);
