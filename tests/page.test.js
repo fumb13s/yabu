@@ -719,6 +719,16 @@ test('a champion picked from the list comes at once', () => {
   assert.equal(page.kept()?.champions[0].name, 'Glad');
 });
 
+test("a key that is none, sent to a name field that was left, doesn't undo what was typed since", () => {
+  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('name', 1);
+  page.click(field);
+  page.type('Gl');
+  page.tab();
+  page.type('400');
+  page.document.fire('keyup', field);
+  assert.deepEqual([page.kept(), inUse(page).value, field.value], [at(1, 400), '400', 'Hits']);
+});
+
 test('a Journal and boxes set by hand go with their champion', () => {
   const page = opened(DATA, { hash: linkTo(T) });
   const journal = page.find('journal', 1), boxes = ['supersonic', 'crit'].map(what => page.find(what, 1));

@@ -924,8 +924,10 @@ const PAGE = (function () {
         `Until then, ${entered.champions[target.dataset.i][what]} counts.`);
     });
     // Where the entry picked is what the field holds already, no `input` comes. Chrome ends every pick with a `keyup` of no key.
+    // One for a field that holds its row's champion, as any that was left does, has nothing to bring.
     document.addEventListener('keyup', ({ target, key }) => {
-      if (key === undefined && target.dataset.do === 'name') bring(target, target.value);
+      if (key !== undefined || target.dataset.do !== 'name') return;
+      if (target.value !== team.champions[target.dataset.i].name) bring(target, target.value);
     });
     // On Enter part of a name will do, where it is one champion's alone.
     document.addEventListener('keydown', ({ target, key }) => {
