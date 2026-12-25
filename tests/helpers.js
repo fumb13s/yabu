@@ -32,16 +32,19 @@ const having = (n, change, of = T) =>
   ({ ...of, champions: of.champions.map((c, i) => i === n ? { ...c, ...change } : c) });
 const at = (n, speed) => having(n, { speed });
 
-// The made-up data with some of its champions changed.
-function dataWith(changes) {
-  const data = structuredClone(DATA);
+// The made-up data, or other data, with some of its champions changed.
+function dataWith(changes, of = DATA) {
+  const data = structuredClone(of);
   for (const [name, change] of Object.entries(changes)) change(YABU.champion(data, name));
   return data;
 }
+
+// The made-up data with a Hitter whose A2 lands all 18 hits at once.
+const ALL_AT_ONCE = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
 
 // What a reader sees of some HTML.
 const plain = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
   .replace(/&amp;/g, '&');
 const text = html => plain(html.replace(/<[^>]*>/g, ''));
 
-module.exports = { DATA, near, picks, own, team, T, having, at, dataWith, plain, text };
+module.exports = { DATA, near, picks, own, team, T, having, at, dataWith, ALL_AT_ONCE, plain, text };

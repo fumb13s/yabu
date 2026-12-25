@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
-const { DATA, picks, own, team, T, having, at, dataWith, plain, text } = require('./helpers.js');
+const { DATA, picks, own, team, T, having, at, dataWith, ALL_AT_ONCE, plain, text } = require('./helpers.js');
 const { browser } = require('./browser.js');
 
 const count = (html, what) => html.split(what).length - 1;
@@ -206,10 +206,9 @@ test('who stands at the edge of what works', () => {
   assert.equal(edge(at(3, 300)), undefined);  // a team that fails
 
   // A lone hitter works from 11 up. 700 is the most there is, and no edge.
-  const data = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
-  const alone = speed => verdict(data, team(['Hitter', speed, 'A2']));
+  const alone = speed => verdict(ALL_AT_ONCE, team(['Hitter', speed, 'A2']));
   assert.deepEqual([11, 12, 700].map(speed => alone(speed).includes('At the edge')), [true, false, false]);
-  assert.ok(!verdict(data, team(['Hitter', 500, 'A2'], ['Late', 1])).includes('At the edge'));  // nor is 1 one
+  assert.ok(!verdict(ALL_AT_ONCE, team(['Hitter', 500, 'A2'], ['Late', 1])).includes('At the edge'));  // nor is 1 one
 });
 
 test('the speeds that work, or the one that mends', () => {

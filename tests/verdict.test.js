@@ -1,20 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
-const { DATA, near, picks, own, team, T, having, at, dataWith } = require('./helpers.js');
+const { DATA, near, picks, own, team, T, having, at, dataWith, ALL_AT_ONCE } = require('./helpers.js');
 
 const everyone = of => of.champions.map((_, i) => i);
 
-// The made-up data with a Hitter whose A2 lands all 18 hits at once.
-const allAtOnce = ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; };
-const ALL_AT_ONCE = dataWith({ Hitter: allAtOnce });
-
-// Lead's fill brings that Hitter to 100.0000003 on tick 4, by a boost made for it, and Cut at 250 to 99.9999998. The boss
-// acts on tick 5, so Hitter has to go first.
-const HAIR = dataWith({ Hitter: hitter => {
-  allAtOnce(hitter);
-  hitter.forms[0].passives.push({ boosts: 'received', part: 32.8000005 / 30 - 1 });
-} });
+// Lead's fill brings a Hitter with all its hits at once to 100.0000003 on tick 4, by a boost made for it, and Cut at 250 to
+// 99.9999998. The boss acts on tick 5, so Hitter has to go first.
+const HAIR = dataWith({ Hitter: ({ forms: [{ passives }] }) => {
+  passives.push({ boosts: 'received', part: 32.8000005 / 30 - 1 });
+} }, ALL_AT_ONCE);
 const hair = speed => ({ ...team(['Lead', 500, 'A2'], ['Hitter', 240, 'A2'], ['Cut', speed]), boss: 'Brutal' });
 
 test('a team that works, and one whose third hitter is too slow', () => {
