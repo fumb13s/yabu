@@ -1524,7 +1524,7 @@ const YABU = (function () {
     } while (path.length);
   }
 
-  // The tie at which a fight of a team first parts with another: its place among the ticks, who is level there, who goes
+  // The tie at which a fight of a team first parts from another: its place among the ticks, who is level there, who goes
   // first in the other fight, and the other's hits.
   function parting(fight, other) {
     const tick = fight.ticks.findIndex(({ who }, n) => who !== other.ticks[n].who);
@@ -1532,7 +1532,7 @@ const YABU = (function () {
   }
 
   // The worst fight a team can have, whether the team works, and who lands fewer hits than their picks hold. In a team that
-  // fails, `better` is where the fight with the most hits parts with the worst, or null where none has more than the worst.
+  // fails, `better` is where the fight with the most hits parts from the worst, or null where none has more than the worst.
   function judge(data, team) {
     const prepared = prepare(data, team);
     let worst = null, best = null;
@@ -1647,7 +1647,7 @@ const YABU = (function () {
       return 'the skills have to be two lists, before the reset and after it';
     }
     const picks = skills.flat();
-    if (picks.length > MOST_PICKS) return `it can have ${MOST_PICKS} skills picked at most, not ${picks.length}`;
+    if (picks.length > MOST_PICKS) return `it can have at most ${MOST_PICKS} skills picked, not ${picks.length}`;
     if (!picks.every(pick => isObject(pick) && typeof pick.skill === 'string')) return 'a pick has no skill';
     for (const { pick, form, skill } of plan(record, picks)) {
       const where = record.forms.length > 1 ? ` in its ${form ? 'other' : 'base'} form` : '';

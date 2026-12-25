@@ -4,7 +4,8 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const {
-  DATA, picks, own, team, T, having, at, paced, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
+  DATA, picks, manyPicks, own, team, T, having, at, paced, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
+  plain, text,
 } = require('./helpers.js');
 const { browser } = require('./browser.js');
 
@@ -97,14 +98,14 @@ test('after a Morph the picks are of the other form', () => {
 });
 
 test('no click picks more than a champion can have', () => {
-  const extra = (before, after = 0) => own('Fast', 333, picks(Array(before).fill('A3'), Array(after).fill('A3')));
+  const extra = (...counts) => own('Fast', 333, manyPicks(...counts));
   const counts = (champion, ...click) => clicked(DATA, champion, click).map(set => set.length);
   assert.deepEqual(counts(extra(150, 49), 1, 49, 'A2'), [150, 50]);
   assert.deepEqual(counts(extra(150, 49), 1, 49, 'A3'), [150, 49]);  // with the pick of its Extra Turn it would be 201
   assert.deepEqual(counts(extra(200), 0, 200, 'A2'), [200, 0]);
   assert.deepEqual(counts(extra(200), 1, 0, 'A2'), [200, 0]);
-  assert.deepEqual(counts(extra(200), 0, 199, 'A2'), [200, 0]);  // another in place of the last
   assert.deepEqual(counts(extra(200), 0, 9, 'A3'), [9, 0]);
+  assert.equal(clicked(DATA, extra(200), [0, 199, 'A2'])[0].at(-1), 'A2');  // in place of the last A3
 });
 
 test('whatever is clicked, the team can be played', () => {

@@ -6,6 +6,8 @@ const near = (got, want, within = 1e-6) => assert.ok(Math.abs(got - want) < with
 
 // The slots picked before the reset, and after it.
 const picks = (before = [], after = []) => [before, after].map(slots => slots.map(skill => ({ skill })));
+// As many picks of A3 before the reset, and after it.
+const manyPicks = (...counts) => picks(...counts.map(count => Array(count).fill('A3')));
 
 // A team's champion, with no gear but what is given.
 const own = (name, speed, skills, gear) =>
@@ -60,6 +62,6 @@ const plain = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/
 const text = html => plain(html.replace(/<[^>]*>/g, ''));
 
 module.exports = {
-  DATA, near, picks, own, team, T, having, at, paced, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
+  DATA, near, picks, manyPicks, own, team, T, having, at, paced, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
   plain, text,
 };
