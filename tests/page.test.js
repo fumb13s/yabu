@@ -61,7 +61,7 @@ test('the best skill of a champion that comes is one that does something in the 
     [[[], []], [['A2'], ['A2']]]);  // its A3 can't be used
 });
 
-test("a second form's speed comes by the difference, and only where there is one", () => {
+test("an alt form's speed comes by the difference, and only where there is one", () => {
   assert.deepEqual([300, 5, 700].map(speed => fresh(DATA, 'Twin', speed).speed2), [290, 1, 690]);
   assert.ok(!('speed2' in fresh(DATA, 'Hits', 300)));
   assert.ok(!('speed2' in fresh(GAME, 'Arne the White', 300)));  // 115 in both
@@ -150,7 +150,7 @@ test('a skill that cannot be used is not picked, and one picked before a teammat
   assert.deepEqual(slots(clickedIn(DATA, without, 0, [1, 0, 'A2'])), [['A4', 'A2'], ['A2']]);
 });
 
-test('after a Morph the picks are of the other form', () => {
+test('after a Morph the picks are of the form it leads to', () => {
   const twin = (...sets) => own('Twin', 300, picks(...sets));
   assert.deepEqual(clicked(DATA, twin([]), [0, 0, 'A2']), [['A2', 'A1'], []]);
   assert.deepEqual(clicked(DATA, twin([]), [0, 0, 'A2'], [0, 1, 'A3']), [['A2', 'A3', 'A1'], []]);  // there and back
@@ -343,7 +343,7 @@ test('what is not counted, with its text to read', () => {
   const aura = "Can't be worked out, so not counted: Perhaps.";
   assert.deepEqual(tips(html), [aura, aura, "Does something that can't be worked out, so not counted: Maybe."]);
   const twin = verdict(DATA, team(['Twin', 500, 'A2', 'A2']));
-  assert.ok(text(twin).endsWith("Not counted, may change the turns: Twin's A2 in the other form"));
+  assert.ok(text(twin).endsWith("Not counted, may change the turns: Twin's A2 in the alt form"));
   assert.deepEqual(tips(twin), ['Not counted without 100% crit: Bites.']);
 });
 
@@ -558,7 +558,7 @@ test("an ally's Extra Turn follows in the action, and both who acted are framed"
 // The tooltip of a skill of the first champion in a team, beside others.
 function skillTip(data, name, slot, { form = 0, beside = [], crit = false } = {}) {
   const given = having(0, { crit }, team([name, 300], ...beside.map(other => [other, 300])));
-  return PAGE.skillTip(data, given, 0, YABU.skillOf(YABU.member(data, given, 0).forms[form], slot));
+  return PAGE.skillTip(data, given, 0, form, YABU.skillOf(YABU.member(data, given, 0).forms[form], slot));
 }
 
 test("a skill's tooltip", () => {
@@ -575,7 +575,8 @@ test("a skill's tooltip", () => {
     [DATA, 'Gift', 'A2', 0, 'Present\nTurn Meter fill: 50% to another ally\nMAX HP damage: none\n' +
       'There is nobody else in the team to use it on.'],
     [DATA, 'Late', 'A2', 0, `Nudge\n${none}\nAlso: 15% Increase SPD to everyone for 1 turn`],
-    [DATA, 'Twin', 'A2', 0, `Change\n${none}\nAlso: the other form, with an Extra Turn`],
+    [DATA, 'Twin', 'A2', 0, `Change\n${none}\nAlso: the alt form, with an Extra Turn`],
+    [DATA, 'Twin', 'A3', 1, `Change Back\n${none}\nAlso: the base form, with an Extra Turn`],
     [DATA, 'Twin', 'A2', 1, 'Bite\nTurn Meter fill: 15% to itself for each of 3 critical hits\n' +
       "MAX HP damage: 5% of the target's MAX HP per hit, 3 hits\nNot counted without 100% crit: Bites."],
     [DATA, 'Luck', 'A2', 0, `Gamble\n${none}\nDoes something that can't be worked out, so not counted: Maybe.`],
@@ -744,7 +745,7 @@ test('what a passive does that is counted, over its champion\'s column of ticks'
   assert.deepEqual(glad(boost, 'Kin', 'Glad'), [`${stronger}, but not twice with another Glad`]);
   assert.deepEqual(said(DATA, ['Glad', 300], ['Glad', 300]), said(DATA, ['Glad', 300]));  // each of the two fills
 
-  // A second form's only where it is seen, and before what is left out.
+  // An alt form's only where it is seen, and before what is left out.
   const twin = dataWith({ Twin: ({ forms: [, { passives }] }) => {
     passives.push({ partly: 'Howl [P]', text: 'Might.' }, { boosts: 'received', part: 0.1 });
   } });
@@ -824,9 +825,27 @@ test("the team's table", () => {
   const both = having(0, { name: 'Twin', speed2: 320, skills: picks(['A2', 'A2']) });
   const [, twin] = rowsOf(PAGE.teamHtml(DATA, both));
   assert.ok(twin.includes('data-do="speed2"') && twin.includes('value="320"') && twin.includes('>Morph</button>'));
-  assert.ok(text(twin).includes('other form'));  // where the second set starts
   const same = team(['Arne the White', 300]);
   assert.ok(!PAGE.teamHtml(GAME, same).includes('data-do="speed2"'));
+});
+
+test('each form goes by its name, before the reset and after it, there and back', () => {
+  // What stands between a champion's groups of buttons, what the groups are called, and where an Extra Turn leads.
+  const says = (...sets) => {
+    const given = team(['Twin', 300]);
+    given.champions[0].skills = picks(...sets);
+    const html = PAGE.teamHtml(DATA, given);
+    return [[...html.matchAll(/class="then"[^>]*>([^<]*)</g)].map(([, word]) => word),
+      [...html.matchAll(/role="group" aria-label="Twin: ([^"]*)"/g)].map(([, called]) => called),
+      thenTips(DATA, given).map(tip => tip.match(/at once(?:, in the (.*?))?\./)[1])];
+  };
+  assert.deepEqual(says(['A2', 'A1'], ['A2']), [['then', 'alt form'],
+    ['before the reset', 'before the reset, then, in the alt form', 'after the reset, in the alt form'], ['alt form']]);
+  assert.deepEqual(says(['A2', 'A3', 'A1'], []), [['then', 'then'],
+    ['before the reset', 'before the reset, then, in the alt form', 'before the reset, then', 'after the reset'],
+    ['alt form', 'base form']]);
+  const [head] = rowsOf(ticks(DATA, having(0, { speed2: 290 }, team(['Twin', 300]))));
+  assert.ok(tips(head)[1].includes(' In the alt form: 290, 290.0 with the aura.'));
 });
 
 test('two speeds stand side by side, and tooltips say which form each is for', () => {
@@ -838,10 +857,10 @@ test('two speeds stand side by side, and tooltips say which form each is for', (
     return [fields.map(field => field.slice(1)), text(`<td${speeds}`), tips(speeds), text(`<td${aura}`), tips(aura)];
   });
   assert.deepEqual(first, [
-    [['speed', 'Twin: speed', '330'], ['speed2', 'Twin: speed in the other form', '320']], '',
-    ['Its speed in the form it starts in, as the game lists it.',
-      'Its speed in the other form, as the game lists it. It moves with the first.'],
-    '349.0 / 337.1', ['349.0 in the form it starts in, 337.1 in the other form.'],  // 19% of 100, and of 90
+    [['speed', 'Twin: speed', '330'], ['speed2', 'Twin: speed in the alt form', '320']], '',
+    ['Speed in the base form, as the game lists it.',
+      'Speed in the alt form, as the game lists it. It moves with the first.'],
+    '349.0 / 337.1', ['349.0 in the base form, 337.1 in the alt form.'],  // 19% of 100, and of 90
   ]);
   assert.deepEqual(second, [[['speed', 'Hits 1: speed', '327']], '', [], '345.8', []]);
 });
@@ -1105,7 +1124,7 @@ test('while a speed cannot count it is marked, and the one from before counts', 
   assert.deepEqual(page.kept(), at(1, 331));
 });
 
-test("a second form's speed keeps its distance while the first is typed, and is typed alone", () => {
+test("an alt form's speed keeps its distance while the first is typed, and is typed alone", () => {
   const page = opened(DATA, { hash: linkTo(having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() })) });
   const speeds = () => ['speed', 'speed2'].map(what => page.kept().champions[1][what]);
   page.click(page.find('speed', 1));
@@ -1322,10 +1341,10 @@ test("a field's own tooltip, and that of the one beside it, give way to why the 
   const page = opened(DATA, { hash: linkTo(having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() })) });
   const [first, second] = ['speed', 'speed2'].map(what => page.find(what, 1));
   for (const field of [first, second]) putAt(field, 200, 300);
-  const [starts, other] = [/^Its speed in the form it starts in/, /^Its speed in the other form/];
+  const [base, alt] = [/^Speed in the base form/, /^Speed in the alt form/];
   page.click(first);
   page.fill('34');
-  assert.match(tipOf(page), starts);
+  assert.match(tipOf(page), base);
   page.fill('701');
   for (const on of [first, second]) {
     page.hover(on);
@@ -1336,12 +1355,12 @@ test("a field's own tooltip, and that of the one beside it, give way to why the 
   assert.equal(tipOf(page), 'Invigorated: not worn');
   page.fill('345');
   page.hover(second);
-  assert.match(tipOf(page), other);
+  assert.match(tipOf(page), alt);
 
   // By the keyboard too.
   page.tab();
   assert.deepEqual([inUse(page), second.getAttribute('aria-describedby')], [second, 'tip']);
-  assert.match(tipOf(page), other);
+  assert.match(tipOf(page), alt);
   page.fill('');
   assert.deepEqual([tipOf(page), second.getAttribute('aria-describedby')], [null, 'wrong']);
   assert.match(reasonOf(page), /315 counts\.$/);

@@ -16,10 +16,10 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
 2. Choose the difficulty, whose aura leads the team, and the stars of Intimidating Presence, or of Commanding Presence, which
    does the same, if a champion has that blessing. When the leader is swapped out, or the first champion with a speed aura
    joins, YABU picks the aura that gives the team the most speed. Choose another, or "none", if that isn't your plan.
-3. For each champion, type the speed as the game lists it. Some champions that change form have a second speed beside the
-   first, for their other form. YABU works it out from the first. Change it if the game lists another. Then say whether the
-   champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has 100% crit, that is, whether all
-   its hits are critical.
+3. For each champion, type the speed as the game lists it. Some champions that can change from their base form to an alt form
+   have a second speed beside the first, for the alt form. YABU works it out from the first. Change it if the game lists
+   another. Then say whether the champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has
+   100% crit, that is, whether all its hits are critical.
 4. Pick the skills each champion uses, in order: those before the reset, then those after it. The names are for plans in which
    a teammate resets cooldowns in between, but YABU doesn't wait for that. A champion uses its next skill on its next turn,
    or, if the skill is still on cooldown then, on the first turn it is ready.
@@ -52,7 +52,7 @@ Where that team can't be shown, as when a champion in it is no longer in YABU, a
 
 **It counts** the leader's aura, Intimidating Presence or Commanding Presence, and Increase SPD; Turn Meter fills, with what
 Supersonic, the Journal, Invigorated and some champions' passives add to them; Extra Turns, also those for an ally; cooldowns,
-and what cuts or resets them; second forms; skills with which others in the team attack too, each with its A1; and what a
+and what cuts or resets them; alt forms; skills with which others in the team attack too, each with its A1; and what a
 skill does only with certain champions in the team, or only without them. Its tooltip says whom it needs, or who is in its
 way.
 
@@ -116,10 +116,10 @@ To write a file for your own team, of one to six champions, start from `tests/te
 | `skills` | two lists, the skills before the reset and those after it, each in order, with up to 200 in the two together. Either can be empty |
 
 A skill goes by its slot, as `{"skill": "A3"}`. Metamorph, which the page and the command call "Morph", is `"A4"`. After it,
-the slots are those of the other form, where the Metamorph back is `"A4"` too, but `"A3"` for Gharol Bloodmaul and Mezomel
+the slots are those of the alt form, where the Metamorph back is `"A4"` too, but `"A3"` for Gharol Bloodmaul and Mezomel
 Luperfang. A skill used on one ally also needs that ally's place, counted from 0: `{"skill": "A2", "on": 1}`.
 
-Where a champion's two forms differ in base speed, `speed2` can give the speed listed in the other form. Without it, YABU
+Where a champion's two forms differ in base speed, `speed2` can give the speed listed in the alt form. Without it, YABU
 works it out from `speed`.
 
 ## Building and testing

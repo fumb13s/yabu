@@ -109,7 +109,7 @@ test('the 18th hit in an Extra Turn counts from the turn meter of its tick', () 
 });
 
 test('with fewer than 18 hits there is no telling how far ahead', () => {
-  assert.equal(YABU.fight(DATA, teamOf('the second form')).ahead, null);
+  assert.equal(YABU.fight(DATA, teamOf('the alt form')).ahead, null);
 });
 
 test('champions who tie: the earlier in the list goes first, or the later', () => {
@@ -131,7 +131,7 @@ test('no tie: nobody level, or level with the boss', () => {
 });
 
 test('a second speed that is missing, and speeds in place of the listed ones', () => {
-  const given = teamOf('the second form');
+  const given = teamOf('the alt form');
   const twin = (speed, speed2) => ({ ...given, champions: [{ ...given.champions[0], speed, speed2 }] });
   assert.deepEqual(YABU.fight(DATA, twin(500)), YABU.fight(DATA, twin(500, 490)));
   assert.deepEqual(YABU.fight(DATA, twin(500, 485), { speeds: [520] }), YABU.fight(DATA, twin(520, 505)));
@@ -169,7 +169,7 @@ test("the first time a skill is used is that of its form, and one that stands in
   } });
   const turnMeters = (...slots) => YABU.fight(data, team(['Twin', 500, ...slots])).ticks
     .filter(({ who }) => who === 0).slice(0, 5).map(({ tm: [own] }) => own);
-  // The second A1 fills nothing. After the Metamorph on tick 9 the other form's does, at 34.3 a tick, and then no more.
+  // The second A1 fills nothing. After the Metamorph on tick 9 the alt form's does, at 34.3 a tick, and then no more.
   [105, 125, 105, 122.9, 102.9].forEach((tm, i) => near(turnMeters('A1', 'A1', 'A2')[i], tm));
   // After the Metamorph on tick 3 A3 waits, with the A1 in its place, which fills in the Extra Turn alone.
   [105, 122.9, 102.9].forEach((tm, i) => near(turnMeters('A2', 'A3')[i], tm));
@@ -214,8 +214,8 @@ test('Increase SPD stays through a Metamorph, with its turns', () => {
 });
 
 // The turn meters of Twin and Lead on tick 5, after a fill of 30 that Lead gives everyone on tick 4: with Twin in its base
-// form, then with Twin in the other, since tick 3. Twin's passive boosts fills by a half in the base form, and by a fifth in
-// the other.
+// form, then with Twin in the alt form, since tick 3. Twin's passive boosts fills by a half in the base form, and by a fifth
+// in the alt form.
 const boosted = boosts => [[], ['A2']].map(slots => {
   const data = dataWith({ Twin: ({ forms: [base, other] }) => {
     base.passives.push({ boosts, part: 0.5 });
@@ -389,7 +389,7 @@ test('what reaches nobody did not come', () => {
   assert.deepEqual(all(YABU.fight(DATA, host))[0].did, []);
 });
 
-test("a second form's unsure passive is named only where a Morph is picked", () => {
+test("an alt form's unsure passive is named only where a Morph is picked", () => {
   const data = dataWith({ Twin: twin => twin.forms[1].passives.push({ unsure: 'Howl [P]', text: 'Might.' }) });
   assert.deepEqual(YABU.fight(data, team(['Twin', 500])).uncounted, []);
   assert.deepEqual(YABU.fight(data, team(['Lead', 500], ['Twin', 490, 'A2'])).uncounted,

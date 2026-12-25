@@ -78,7 +78,7 @@ test('the nearest speed that mends a failing team', () => {
 });
 
 test('the speeds are those that a verdict at every one of them gives', () => {
-  // The last hitter bites in its other form, where it is 10 slower: it works from 312 to 415, and from 451 up.
+  // The last hitter bites in its alt form, where it is 10 slower: it works from 312 to 415, and from 451 up.
   const twin = having(3, { name: 'Twin', crit: true, skills: picks(['A2', 'A2'], ['A2']) });
   for (const [data, given] of [
     ...[T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330)), twin].map(given => [DATA, given]),
@@ -142,8 +142,8 @@ test('a speed that makes exactly 100 on paper is too slow', () => {
   assert.equal(YABU.fixedAt(ALL_AT_ONCE, filled(240), 1), 251);
 });
 
-test('the speed in the other form moves with the one that is tried', () => {
-  // It bites in its second turn, for which its turn meter grows at the other form's speed: 11 is enough against 10.
+test('the speed in the alt form moves with the one that is tried', () => {
+  // It bites in its second turn, for which its turn meter grows at the alt form's speed: 11 is enough against 10.
   const data = dataWith({ Twin: ({ forms: [, { skills }] }) => { skills[1].does[0].count = 18; } });
   const twin = (speed, speed2) => having(0, { speed2 }, team(['Twin', speed, 'A2', 'A1', 'A2']));
   assert.deepEqual(YABU.worksAt(data, twin(500, 20), 0), [491, null]);
@@ -267,9 +267,9 @@ test('why a team cannot be played', () => {
     [having(1, { speed: 0 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
     [having(1, { speed: 701 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
     [having(1, { speed: 330.5 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
-    [having(1, { speed2: 320 }), 'Champion 2 (Hits): it has no other form for a second speed'],
+    [having(1, { speed2: 320 }), 'Champion 2 (Hits): it has no alt form for a second speed'],
     ...[0, null].map(speed2 => [having(1, { name: 'Twin', speed2, skills: [[], []] }),
-      'Champion 2 (Twin): the speed in the other form has to be a whole number from 1 to 700']),
+      'Champion 2 (Twin): the speed in the alt form has to be a whole number from 1 to 700']),
     [having(1, { supersonic: 'yes' }), 'Champion 2 (Hits): Supersonic has to be true or false'],
     [having(1, { crit: undefined }), 'Champion 2 (Hits): 100% crit has to be true or false'],
     [having(1, { journal: 7 }), 'Champion 2 (Hits): the Journal has to be a whole number from 0 to 6'],
@@ -284,7 +284,7 @@ test('why a team cannot be played', () => {
     [having(1, { skills: picks(['A2']) }), 'Champion 2 (Hits): it has no skill "A2"'],
     [twin('A3'), 'Champion 2 (Twin): it has no skill "A3" in its base form'],
     [twin('A2', 'A2', 'A3', 'A3'), 'Champion 2 (Twin): it has no skill "A3" in its base form'],
-    [twin('A2', 'A4'), 'Champion 2 (Twin): it has no skill "A4" in its other form'],
+    [twin('A2', 'A4'), 'Champion 2 (Twin): it has no skill "A4" in its alt form'],
     [gift(), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
     [gift(6), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
     [gift(1), 'Champion 2 (Gift): its A2 needs another ally to be used on'],  // itself

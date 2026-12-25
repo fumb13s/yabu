@@ -28,6 +28,9 @@ const PAGE = (function () {
   const kindFor = ({ affinity, faction }) => affinity ?? (faction && factionName(faction));
   const eachFor = gift => ['each', kindFor(gift), 'champion'].filter(Boolean).join(' ');
 
+  // What a champion's forms are called, in the data's order.
+  const FORMS = ['base form', 'alt form'];
+
   // The champions' short names, numbered where two would read the same.
   function labels(data, team) {
     const names = team.champions.map(own => engine.champion(data, own.name).short);
@@ -288,9 +291,9 @@ const PAGE = (function () {
     return `with ${allies > 1 ? `${allies} others of ` : some}${them} in ${team}`;
   }
 
-  // What an effect does, of a skill that `own` uses with that aim in a team of `size`. A fill says that it is one where
-  // nothing before it does, as it then stands `alone`.
-  function effectText(own, size, aim, e, alone = false) {
+  // What an effect does, of a skill that `own` uses with that aim, and in that form, in a team of `size`. A fill says that it
+  // is one where nothing before it does, as it then stands `alone`.
+  function effectText(own, size, { aim, form }, e, alone = false) {
     const { to, part, each = 0, crits, turns } = e;
     const who = {
       all: 'everyone', others: 'everyone else', self: 'itself', rest: 'everyone but that ally',
@@ -309,7 +312,7 @@ const PAGE = (function () {
       spread: () => 'its Increase SPD for everyone else, with the turns left',
       cut: () => turns === null ? `resets ${cooldown}` : `cuts ${cooldown} by ${counted(turns, 'turn')}`,
       extra: () => to === 'target' ? `an Extra Turn for ${whom}` : 'an Extra Turn',
-      morph: () => 'the other form, with an Extra Turn',
+      morph: () => `the ${FORMS[1 - form]}, with an Extra Turn`,
       join: () => {
         if (to === 'self') return 'attacks with its A1';
         if (!asked) return `${who} attacks with their A1`;
@@ -345,7 +348,7 @@ const PAGE = (function () {
   // What a passive of champion i's does that is counted.
   function passiveText(data, team, i, { at, boosts, needs, ...e }) {
     const { name } = team.champions[i], size = team.champions.length;
-    const does = at ? `${effectText(name, size, 'none', { do: 'fill', ...e }, true)} at the end of each of its turns`
+    const does = at ? `${effectText(name, size, {}, { do: 'fill', ...e }, true)} at the end of each of its turns`
       : `Turn Meter fills ${boosts === 'received' ? 'this champion' : eachFor(e)} receives are ${percent(e.part)} stronger`;
     const isShared = boosts === 'team' && engine.areThere(data, team, i, { allies: 1, names: [name] });
     return [does, needs && needsText(name, needs), isShared && `but not twice with ${beside(name, [name])}`]
@@ -353,12 +356,12 @@ const PAGE = (function () {
   }
 
   // A line each: its name, its Turn Meter fill, its MAX HP damage, what else moves the turns, what of it doesn't come
-  // in this team, and why something isn't counted. The skill is champion i's, as `engine.member` has it.
-  function skillTip(data, team, i, skill) {
-    const { name } = team.champions[i], size = team.champions.length;
+  // in this team, and why something isn't counted. The skill is champion i's in that form, as `engine.member` has it.
+  function skillTip(data, team, i, form, skill) {
+    const { name } = team.champions[i], size = team.champions.length, used = { aim: skill.aim, form };
     const needs = e => e.needs && needsText(name, e.needs);
     const put = (...said) => said.filter(Boolean).join(', ');
-    const here = e => put(effectText(name, size, skill.aim, e), needs(e), e.first && 'the first time');
+    const here = e => put(effectText(name, size, used, e), needs(e), e.first && 'the first time');
 
     // Effects that come here. One for any ally but a certain champion, and one for that champion, are told together.
     function list(effects) {
@@ -370,7 +373,7 @@ const PAGE = (function () {
 
     // An effect that doesn't come here, after the reason: whom it needs, or the teammates that keep it from coming.
     function left(e) {
-      const { unless, first } = e, does = effectText(name, size, skill.aim, e, true);
+      const { unless, first } = e, does = effectText(name, size, used, e, true);
       if (!unless || !engine.areThere(data, team, i, unless)) return `Only ${needs(e)}: ${does}`;
       const against = engine.among(data, team, i, unless).map(place => labels(data, team)[place]);
       const why = first ? ', who can place the same debuff' : '';
@@ -468,7 +471,7 @@ const PAGE = (function () {
 
     // A skill, for the reasons its own tooltip gives, or a passive.
     function leftOut({ who, source, form, slot, text, luck }) {
-      const name = `${names[who]}'s ${source ?? slot + (form ? ' in the other form' : '')}`;
+      const name = `${names[who]}'s ${source ?? slot + (form ? ` in the ${FORMS[form]}` : '')}`;
       const reasons = source ? [passiveReason({ luck, text })]
         : skillReasons(data, team, who, engine.skillOf(engine.member(data, team, who).forms[form], slot));
       return { name: luck ? `${name} (${percent(luck)})` : name, text: reasons.join('\n') };
@@ -675,12 +678,12 @@ const PAGE = (function () {
     }).join('');
   }
 
-  // Why a next pick stands after another, or the first is of the other form.
+  // Why a next pick stands after another, or the first is of the alt form.
   function thenTip(last, isExtra) {
-    if (!last) return 'The skills of the form it is in after the reset.';
+    if (!last) return 'The skills of the alt form, which it is in after the reset.';
     if (!isExtra) return 'On its next turn.';
-    return `On the Extra Turn, which comes at once${engine.isMorph(last.skill) ? ', in the other form' : ''}. ` +
-      'Nothing lit: the next skill picked, or else A1.';
+    const where = engine.isMorph(last.skill) ? `, in the ${FORMS[1 - last.form]}` : '';
+    return `On the Extra Turn, which comes at once${where}. Nothing lit: the next skill picked, or else A1.`;
   }
 
   // The buttons of a set of picks: a group for each pick, and one for a next pick where there can be one. Each has an id, by
@@ -692,13 +695,13 @@ const PAGE = (function () {
     const isExtra = n => givesExtraTurn(planned[n], [...before, ...planned.slice(0, n)]);
 
     // A lit one can be cleared, also where it can't be used any more.
-    function buttonHtml(skill, n, lit) {
+    function buttonHtml(form, skill, n, lit) {
       const { slot } = skill, on = lit?.skill === skill, isOut = !canUse(skill, i, size), reads = buttonName(skill);
       return tag('button', {
         type: 'button', id: `pick-${i}-${set}-${n}-${reads}`, ...control('pick', { i, set, n, slot }),
         class: isOut ? 'out' : on && skill.luck && 'luck',
         'aria-pressed': `${on}`, 'aria-disabled': isOut && !on && 'true',
-        'data-tip': skillTip(data, team, i, skill),
+        'data-tip': skillTip(data, team, i, form, skill),
       }, esc(reads));
     }
     function whomHtml({ skill, pick: { on } }, n) {
@@ -715,9 +718,9 @@ const PAGE = (function () {
       const form = formAfter(planned.slice(0, n), start), last = planned[n - 1];
       const why = thenTip(last, last && isExtra(n - 1));
       const between = last || form
-        ? tag('span', { class: 'then', 'data-tip': why }, last ? 'then' : 'other form') : '';
-      const when = [`${set ? 'after' : 'before'} the reset`, n && 'then', form && 'in the other form'];
-      const buttons = record.forms[form].skills.map(skill => buttonHtml(skill, n, lit));
+        ? tag('span', { class: 'then', 'data-tip': why }, last ? 'then' : FORMS[form]) : '';
+      const when = [`${set ? 'after' : 'before'} the reset`, n && 'then', form && `in the ${FORMS[form]}`];
+      const buttons = record.forms[form].skills.map(skill => buttonHtml(form, skill, n, lit));
       return between + tag('span', {
         class: 'seg', id: `picks-${i}-${set}-${n}`, role: 'group',
         'aria-label': `${who}: ${when.filter(Boolean).join(', ')}`,
@@ -751,13 +754,13 @@ const PAGE = (function () {
       after: picksHtml(data, team, names, i, 1),
     };
     if (hasTwoSpeeds(record)) {
-      const [first, second] = [own.speed, own.speed2].map((listed, form) => withAura(data, team, i, form, listed));
-      parts.speed = speed('speed', 'speed', 'Its speed in the form it starts in, as the game lists it.');
-      parts.speed2 = speed('speed2', 'speed in the other form',
-        'Its speed in the other form, as the game lists it. It moves with the first.');
+      const [base, alt] = [own.speed, own.speed2].map((listed, form) => withAura(data, team, i, form, listed));
+      parts.speed = speed('speed', 'speed', 'Speed in the base form, as the game lists it.');
+      parts.speed2 = speed('speed2', 'speed in the alt form',
+        'Speed in the alt form, as the game lists it. It moves with the first.');
       parts.aura = tag('span', {
-        class: 'dim what pair', 'data-tip': `${first} in the form it starts in, ${second} in the other form.`,
-      }, `${first} / ${second}`);
+        class: 'dim what pair', 'data-tip': `${base} in the base form, ${alt} in the alt form.`,
+      }, `${base} / ${alt}`);
     }
     return parts;
   }
@@ -797,13 +800,13 @@ const PAGE = (function () {
   // passives that is counted, then for each of which something is left out on purpose.
   function meterTip(data, team, i, label) {
     const { name, speed, speed2, skills } = team.champions[i];
-    const other = speed2 === undefined ? ''
-      : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
+    const alt = speed2 === undefined ? ''
+      : ` In the alt form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
     const passives = engine.formsSeen(engine.member(data, team, i), skills.flat()).flatMap(form => form.passives);
     const counts = passives.filter(p => p.at || p.boosts).map(p => `Counted: ${passiveText(data, team, i, p)}`);
     const partly = passives.filter(p => p.partly).map(({ partly, luck, text }) =>
       `Some of ${partly} is left out on purpose${luck ? `, by a chance of ${percent(luck)}` : ''}: ${text}`);
-    return [`${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.${other} ` +
+    return [`${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.${alt} ` +
       `Below: the Turn Meter at each tick, framed when ${label} acts.`, ...counts, ...partly].join('\n');
   }
 

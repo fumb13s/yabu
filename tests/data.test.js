@@ -10,7 +10,7 @@ const { own } = require('./helpers.js');
 
 const champions = () => GAME.champions.map(champion => [champion.name, champion]);
 const forms = () => GAME.champions.flatMap(champion => (champion.forms ?? []).map((form, n) =>
-  [champion.name + (n ? ' in the other form' : ''), form, champion, n]));
+  [champion.name + (n ? ' in the alt form' : ''), form, champion, n]));
 const skills = () => forms().flatMap(([called, form, champion, n]) => (form.skills ?? []).map(skill =>
   [`${called}, ${skill.slot}`, skill, form, champion, n]));
 const passives = () => forms().flatMap(([called, form]) => (form.passives ?? []).map(passive =>
@@ -275,7 +275,7 @@ function withAllies({ name }, skill) {
   return names.length > 1 ? names : [name, name];
 }
 
-// Whether the first of a team uses a skill of a form, the other one by its Metamorph. Where it doesn't, its A1 has to take
+// Whether the first of a team uses a skill of a form, the alt form by its Metamorph. Where it doesn't, its A1 has to take
 // the skill's place.
 function isUsed(names, { forms }, form, skill) {
   const team = teamOf(...names), pick = { skill: skill.slot, on: YABU.allies(skill, 0, names.length)?.at(-1) };

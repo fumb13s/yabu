@@ -67,7 +67,7 @@ const YABU = (function () {
     return [...Array(size).keys()].filter(place => place !== i || skill.aim === 'ally');
   }
 
-  // What the game lists for the other form of a champion with this listed speed.
+  // What the game lists for the alt form of a champion with this listed speed.
   const otherSpeed = ({ forms: [base, other] }, speed) => speed + other.speed - base.speed;
 
   // Whether an aura or a boost reaches a champion: some are for one affinity or faction alone.
@@ -100,7 +100,7 @@ const YABU = (function () {
     return planned;
   }
 
-  // The forms that count for a champion with these picks: the other one only where a Metamorph is among them.
+  // The forms that count for a champion with these picks: the alt form only where a Metamorph is among them.
   const formsSeen = (record, picks) =>
     plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : record.forms.slice(0, 1);
 
@@ -467,8 +467,8 @@ const YABU = (function () {
     const levels = data.journal.length - 1, speeds = wholeFrom(LEAST_SPEED, MOST_SPEED);
     if (!isSpeed(own.speed)) return `the speed has to be ${speeds}`;
     if (own.speed2 !== undefined) {
-      if (record.forms.length === 1) return 'it has no other form for a second speed';
-      if (!isSpeed(own.speed2)) return `the speed in the other form has to be ${speeds}`;
+      if (record.forms.length === 1) return 'it has no alt form for a second speed';
+      if (!isSpeed(own.speed2)) return `the speed in the alt form has to be ${speeds}`;
     }
     if (typeof own.supersonic !== 'boolean') return 'Supersonic has to be true or false';
     if (typeof own.crit !== 'boolean') return '100% crit has to be true or false';
@@ -487,7 +487,7 @@ const YABU = (function () {
     if (picks.length > MOST_PICKS) return `it can have at most ${MOST_PICKS} skills picked, not ${picks.length}`;
     if (!picks.every(pick => isObject(pick) && typeof pick.skill === 'string')) return 'a pick has no skill';
     for (const { pick, form, skill } of plan(record, picks)) {
-      const where = record.forms.length > 1 ? ` in its ${form ? 'other' : 'base'} form` : '';
+      const where = record.forms.length > 1 ? ` in its ${form ? 'alt' : 'base'} form` : '';
       if (!skill) return `it has no skill ${quoted(pick.skill)}${where}`;
       const reached = allies(skill, i, last + 1);
       if (reached && !reached.includes(pick.on)) {
