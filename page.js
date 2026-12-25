@@ -695,7 +695,7 @@ const PAGE = (function () {
 
   // ---- The document
 
-  const DESCRIBED = 'aria-describedby';  // what the tooltips give an element, and no HTML here has
+  const DESCRIBED = 'aria-describedby';  // what a tooltip or a mark gives an element, and no HTML here has
 
   // Makes `old` hold what `next` does, and keeps each element that is in both, by its id, or else by its place. So what has
   // the focus, or a menu open, keeps it for as long as it is there. `typing` is a field to be left alone.
