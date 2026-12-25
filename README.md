@@ -22,9 +22,11 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
    a teammate resets cooldowns in between, but YABU doesn't wait for that. A champion uses its next skill on its next turn,
    or, if the skill is still on cooldown then, on the first turn it is ready.
 
-The verdict follows every change. "Works at" gives the speeds each champion can have while the others stay as they are, or, in
-a team that fails, the nearest one that mends the team by itself, if there is one. The table at the bottom shows every tick.
-Point at a column's head, a skill or anything with a dotted line under it, and the page explains it.
+The verdict follows every change. In a team that works, "24.8 ahead of it" is how much more Turn Meter the champion with the
+last hit had than the boss on that tick: the smaller, the closer. "Works at" gives the speeds each champion can have while the
+others stay as they are. In a team that fails it gives the nearest speed that mends the team by itself, as "fixed at 314", if
+there is one. The table at the bottom shows every tick. Point at a column's head, a skill or anything with a dotted line under
+it, and the page explains it.
 
 The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team for anyone.
 
@@ -44,7 +46,7 @@ it. If it ties with a champion, it goes first. If champions tie, the team works 
 Where such a tie costs a failing team hits, a line under the verdict says who ties, how many hits can land in a better order,
 and whether 1 more or 1 less speed helps.
 
-**It names what it can't count.** Some skills and passives turn on chance, or on what happens in the fight. Those that could
+**It names what it can't count.** Some skills and passives depend on chance, or on what happens in the fight. Those that could
 change the turns stand under the verdict, after "Not counted, may change the turns". They can help the plan or spoil it.
 
 **It leaves these out**, so think of them yourself:
@@ -72,10 +74,11 @@ With [Node](https://nodejs.org) 22, a team in a file can be checked in the termi
 node yabu.js tests/team.json
 ```
 
-It prints the page's table of ticks, the verdict, and the speeds that work or the ones that mend the team. A cell with
-"+30% 2t" is a champion that holds a 30% Increase SPD for 2 more of its turns. With six champions the table is about 160
-characters wide. The exit code is 0 for a team that works, 1 for one that fails, and 2, with a line that says why, where the
-file can't be read or doesn't hold a team that can be played. An error in the command itself gives 2 as well.
+It prints the page's table of ticks, the verdict, and the speeds that work or, in a team that fails, those that mend it, each
+as "fixed at 314". A cell with "+30% 2t" is a champion that holds a 30% Increase SPD for 2 more of its turns. With six
+champions the table is about 160 characters wide. The exit code is 0 for a team that works, 1 for one that fails, and 2, with
+a line that says why, where the file can't be read or doesn't hold a team that can be played. An error in the command itself
+gives 2 as well.
 
 To write a file for your own team, of one to six champions, start from `tests/team.json`. It needs every field in there:
 
