@@ -47,7 +47,41 @@ test('every skill can be picked, and is used in a fight that goes on to the end'
 });
 
 const isPart = value => Number.isFinite(value) && value > 0;
+const isWhole = (value, least) => Number.isInteger(value) && value >= least;
 const isText = value => typeof value === 'string' && value.trim() !== '';
+
+// What an Increase SPD and a cut of cooldowns have to say. The engine wouldn't notice if they didn't.
+const SAYS = {
+  haste: e => [15, 30].includes(e.percent) && isWhole(e.turns, 1),
+  cut: e => e.turns === null || isWhole(e.turns, 1),
+};
+
+test('every form has a speed, every skill a cooldown, every Increase SPD and cut its turns', () => {
+  eachChampion(({ forms }) => {
+    for (const { speed, skills } of forms) {
+      assert.ok(isWhole(speed, 1), `the base speed ${speed}`);
+      for (const { slot, cooldown, does } of skills) {
+        assert.ok(isWhole(cooldown, 0), `${slot} has the cooldown ${cooldown}`);
+        const wrong = does.find(e => SAYS[e.do]?.(e) === false);
+        assert.ok(!wrong, `${slot} doesn't say how much or how long, ${JSON.stringify(wrong)}`);
+      }
+    }
+  });
+});
+
+test('every aura and boost for one affinity or faction is for one that a champion has', () => {
+  eachChampion(champion => {
+    const { aura, forms } = champion;
+    assert.ok(aura !== undefined, 'neither an aura nor null for none');
+    for (const kind of ['affinity', 'faction']) {
+      assert.ok(isText(champion[kind]), `no ${kind}`);
+      for (const gift of [aura ?? {}, ...forms.flatMap(form => form.passives)]) {
+        const known = !(kind in gift) || GAME.champions.some(other => other[kind] === gift[kind]);
+        assert.ok(known, `no champion has the ${kind} ${gift[kind]}`);
+      }
+    }
+  });
+});
 
 // The four kinds of passive.
 const KINDS = [
