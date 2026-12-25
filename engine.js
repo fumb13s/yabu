@@ -25,6 +25,11 @@ const YABU = (function () {
 
   const isMorph = skill => skill.does.some(e => e.do === 'morph');
 
+  // The cooldowns in a form, by slot, as the fight starts or, where `morphed`, just after a Metamorph. Every skill is ready
+  // then, but after a Metamorph the one that leads back is on its full cooldown.
+  const cooldownsIn = ({ skills }, morphed) =>
+    Object.fromEntries(skills.map(s => [s.slot, morphed && isMorph(s) ? s.cooldown : 0]));
+
   // What a skill does for each critical hit comes only where its user has 100% crit.
   const comes = (effect, own) => !effect.crits || own.crit;
 
@@ -35,7 +40,7 @@ const YABU = (function () {
   }
 
   // What the game lists for the other form of a champion with this listed speed.
-  const otherSpeed = ({ forms: [first, second] }, speed) => speed + second.speed - first.speed;
+  const otherSpeed = ({ forms: [base, other] }, speed) => speed + other.speed - base.speed;
 
   // Whether an aura or a boost reaches a champion: some are for one affinity or faction alone.
   const isFor = (gift, record) =>
@@ -68,15 +73,15 @@ const YABU = (function () {
   function prepare(data, team) {
     const champions = team.champions.map((own, who) => {
       const record = champion(data, own.name);
-      const [first, second] = record.forms;
+      const [base, other] = record.forms;
       const listed = [own.speed];
-      if (second) listed.push(own.speed2 ?? otherSpeed(record, own.speed));
+      if (other) listed.push(own.speed2 ?? otherSpeed(record, own.speed));
       const picks = own.skills.flat();
-      const forms = plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : [first];
+      const forms = plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : [base];
       return {
         who, own, record, listed, picks,
         gains: record.forms.map((_, form) => speed(data, team, who, form, 0)),
-        cooldowns: Object.fromEntries(first.skills.map(s => [s.slot, 0])),
+        cooldowns: cooldownsIn(base, false),
         unsure: forms.flatMap(form => form.passives.filter(p => p.unsure)),
       };
     });
@@ -143,11 +148,9 @@ const YABU = (function () {
       c.haste = { percent, turns, placed: taken };
     }
 
-    // In the form a champion comes to, every skill is ready but that form's Metamorph.
     function morph(c) {
       c.form = 1 - c.form;
-      const { skills } = c.record.forms[c.form];
-      c.cooldowns = Object.fromEntries(skills.map(s => [s.slot, isMorph(s) ? s.cooldown : 0]));
+      c.cooldowns = cooldownsIn(c.record.forms[c.form], true);
     }
 
     function takeTurn(c, tick) {
