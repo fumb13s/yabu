@@ -98,12 +98,15 @@ test('whatever is clicked, the team can be played', () => {
   for (const { name, forms } of GAME.champions) {
     if (forms.length === 1 && !forms[0].skills.some(s => /ally/.test(s.aim))) continue;
     let given = PAGE.change(GAME, PAGE.DEFAULT, { do: 'name', i: 1 }, name);
+    const first = new Set();    // the skills picked first, before the reset
     for (let step = 0; step < 60; step++) {
       const set = step % 2, sets = given.champions[1].skills;
-      const n = step % 3 % (sets[set].length + 1), slot = `A${1 + step * 7 % 4}`;
+      const n = step % 3 % (sets[set].length + 1), slot = `A${1 + Math.floor(step / 2) % 4}`;
       given = PAGE.change(GAME, given, { do: 'pick', i: 1, set, n, slot }) ?? given;
       assert.equal(YABU.problem(GAME, given), null, `${name}: ${JSON.stringify(given.champions[1].skills)}`);
+      first.add(given.champions[1].skills[0][0]?.skill);
     }
+    for (const { slot } of forms[0].skills) assert.ok(first.has(slot), `${name}: ${slot} was never picked`);  // Morphs too
   }
 });
 
@@ -358,6 +361,7 @@ test("the team's table", () => {
   assert.equal(count(rows[0], '>then<'), 2);
   assert.equal(count(rows[4], 'aria-pressed="true"'), 1);
   assert.equal(count(html, 'data-do="speed2"'), 0);
+  for (const row of rows) assert.equal(count(row, `<img src="${DATA.images.invigorated}"`), 2);
 
   const both = having(0, { name: 'Twin', speed2: 320, skills: picks(['A2', 'A2']) });
   const [, twin] = rowsOf(PAGE.teamHtml(DATA, both));
@@ -400,8 +404,8 @@ test('whose aura can lead, and what it comes to', () => {
 test('the champions to pick from', () => {
   const [groups, everyone] = PAGE.listsHtml(GAME).split('<datalist').slice(1);
   assert.ok(groups.includes('id="groups"') && everyone.includes('id="everyone"'));
-  assert.equal(count(groups, '<option'), 80 + 16 + 17);
-  assert.equal(count(everyone, '<option'), 1038);
+  assert.equal(count(groups, '<option'), GAME.champions.flatMap(champion => champion.groups).length);
+  assert.equal(count(everyone, '<option'), GAME.champions.length);
   assert.ok(groups.indexOf('value="Arbiter"') < groups.indexOf('value="Gnut"'));
   assert.ok(groups.indexOf('value="Gnut"') < groups.lastIndexOf('value="Prince Kymar"'));
   assert.ok(plain(everyone).includes('value="Ash’nar Dragonsoul" label="Ash\'nar Dragonsoul"'));  // to type it plainly
