@@ -632,10 +632,10 @@ const PAGE = (function () {
       "Click for a list of champions who fill the team's Turn Meters, have HP% hits or cut cooldowns, or type any " +
       'other name and press Enter. Each is taken as fully ascended, with all its skill books. The order in the team ' +
       "doesn't matter." },
-    { head: 'Speed', parts: ['speed', 'speed2'], says: () =>
+    { head: 'Speed', parts: ['speed', 'speed2'], kind: 'l', says: () =>
       'Total SPD as the game lists it for the champion, without any aura. The game lists speeds without their ' +
       'fraction, so with the first or the last speed that works, the plan can go either way.' },
-    { head: 'with aura', parts: ['aura'], says: () =>
+    { head: 'with aura', parts: ['aura'], kind: 'l', says: () =>
       "Speed in the fight: the speed listed plus the leader's aura." },
     { head: WORKS_AT, parts: ['works'], kind: 'works-at', says: () =>
       `The speeds, as listed, that still land all ${engine.HITS} HP% hits before the boss while everyone else stays ` +
@@ -729,8 +729,8 @@ const PAGE = (function () {
   function rowParts(data, team, i, lone) {
     const own = team.champions[i], record = engine.champion(data, own.name), names = labels(data, team), who = names[i];
     const input = (what, label, rest) => tag('input', { ...control(what, { i }), 'aria-label': label, ...rest });
-    const speed = (what, label) => input(what, `${who}: ${label}`,
-      { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what] });
+    const speed = (what, label, says) => input(what, `${who}: ${label}`,
+      { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what], 'data-tip': says });
     const checkbox = (what, label) => input(what, `${who}: ${label}`, { type: 'checkbox', checked: own[what] });
     const parts = {
       // Without the hint a phone's keyboard can have a key to the next field in place of Enter. What it corrects by itself
@@ -741,7 +741,7 @@ const PAGE = (function () {
       }),
       speed: speed('speed', 'speed'),
       speed2: '',
-      aura: withAura(data, team, i, 0, own.speed),
+      aura: tag('span', { class: 'dim' }, withAura(data, team, i, 0, own.speed)),
       supersonic: checkbox('supersonic', 'Supersonic'),
       journal: tag('select', { ...control('journal', { i }), 'aria-label': `${who}: Journal of Necrotos` },
         data.journal.map((_, level) => option(level, level ? `level ${level}` : 'none', own.journal))),
@@ -751,13 +751,14 @@ const PAGE = (function () {
       after: picksHtml(data, team, names, i, 1),
     };
     if (hasTwoSpeeds(record)) {
-      const says = 'Its speed in the other form, as the game lists it. It moves with the first.';
-      parts.speed2 = tag('span', { class: 'second' }, tag('span', { class: 'dim', 'data-tip': says }, 'Morph'), ' ',
-        speed('speed2', 'speed in the other form'));
-      parts.aura = tag('span', { class: 'level' }, parts.aura) +
-        tag('span', { class: 'level second' }, withAura(data, team, i, 1, own.speed2));
+      const [first, second] = [own.speed, own.speed2].map((listed, form) => withAura(data, team, i, form, listed));
+      parts.speed = speed('speed', 'speed', 'Its speed in the form it starts in, as the game lists it.');
+      parts.speed2 = speed('speed2', 'speed in the other form',
+        'Its speed in the other form, as the game lists it. It moves with the first.');
+      parts.aura = tag('span', {
+        class: 'dim what pair', 'data-tip': `${first} in the form it starts in, ${second} in the other form.`,
+      }, `${first} / ${second}`);
     }
-    parts.aura = tag('span', { class: 'dim' }, parts.aura);
     return parts;
   }
 
@@ -909,10 +910,11 @@ const PAGE = (function () {
   function tooltips(document, window) {
     const box = document.getElementById('tip');
     let shown = null;           // what the box is for
+    // A field's gives way to the reason for a mark, which stands in the same place.
     function show(holder) {
-      shown = holder;
-      box.textContent = holder?.getAttribute('data-tip') ?? '';
-      box.style.display = holder ? 'block' : 'none';
+      shown = holder?.matches('input') && document.getElementById('wrong').textContent ? null : holder;
+      box.textContent = shown?.getAttribute('data-tip') ?? '';
+      box.style.display = shown ? 'block' : 'none';
     }
     const hide = () => show(null);
     const placeBy = ({ clientX: x, clientY: y }) =>
@@ -1013,6 +1015,7 @@ const PAGE = (function () {
       if (wrong) field.setAttribute(DESCRIBED, 'wrong');
       else field.removeAttribute(DESCRIBED);
       if ($('wrong').textContent !== wrong) $('wrong').textContent = wrong;  // told once, not at each letter
+      renewTip();
       placeReason();
     }
 

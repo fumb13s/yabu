@@ -829,6 +829,23 @@ test("the team's table", () => {
   assert.ok(!PAGE.teamHtml(GAME, same).includes('data-do="speed2"'));
 });
 
+test('two speeds stand side by side, and tooltips say which form each is for', () => {
+  const twin = having(1, { name: 'Twin', speed: 330, speed2: 320, skills: picks() }, { ...T, presence: 0 });
+  // The fields for a speed in a champion's row, with what else stands there, and the speeds with the aura.
+  const [first, second] = rowsOf(PAGE.teamHtml(DATA, twin)).slice(2).map(row => {
+    const [, speeds, aura] = row.split('<td').slice(1);
+    const fields = [...speeds.matchAll(/<input data-do="(\w+)"[^>]*aria-label="([^"]*)"[^>]*value="(\d+)"/g)];
+    return [fields.map(field => field.slice(1)), text(`<td${speeds}`), tips(speeds), text(`<td${aura}`), tips(aura)];
+  });
+  assert.deepEqual(first, [
+    [['speed', 'Twin: speed', '330'], ['speed2', 'Twin: speed in the other form', '320']], '',
+    ['Its speed in the form it starts in, as the game lists it.',
+      'Its speed in the other form, as the game lists it. It moves with the first.'],
+    '349.0 / 337.1', ['349.0 in the form it starts in, 337.1 in the other form.'],  // 19% of 100, and of 90
+  ]);
+  assert.deepEqual(second, [[['speed', 'Hits 1: speed', '327']], '', [], '345.8', []]);
+});
+
 test('a skill for one ally has a menu of whom, or nobody to go to', () => {
   const giver = (...others) => team(['Gift', 300], ...others);
   const three = having(0, { skills: [[{ skill: 'A2', on: 2 }], []] }, giver(['Hits', 300], ['Hits', 300]));
@@ -1299,6 +1316,35 @@ test('why a field is marked is shown beside it, and told, for as long as it is m
   assert.deepEqual(boxesOf(page), [null, NOBODY, '200px', '336px']);
   page.tab();
   assert.equal(page.says('wrong'), '');
+});
+
+test("a field's own tooltip, and that of the one beside it, give way to why the field is marked", () => {
+  const page = opened(DATA, { hash: linkTo(having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() })) });
+  const [first, second] = ['speed', 'speed2'].map(what => page.find(what, 1));
+  for (const field of [first, second]) putAt(field, 200, 300);
+  const [starts, other] = [/^Its speed in the form it starts in/, /^Its speed in the other form/];
+  page.click(first);
+  page.fill('34');
+  assert.match(tipOf(page), starts);
+  page.fill('701');
+  for (const on of [first, second]) {
+    page.hover(on);
+    assert.equal(tipOf(page), null);
+    assert.match(reasonOf(page), /330 counts\.$/);
+  }
+  page.hover(page.find('gem', 1, { n: 0 }));
+  assert.equal(tipOf(page), 'Invigorated: not worn');
+  page.fill('345');
+  page.hover(second);
+  assert.match(tipOf(page), other);
+
+  // By the keyboard too.
+  page.tab();
+  assert.deepEqual([inUse(page), second.getAttribute('aria-describedby')], [second, 'tip']);
+  assert.match(tipOf(page), other);
+  page.fill('');
+  assert.deepEqual([tipOf(page), second.getAttribute('aria-describedby')], [null, 'wrong']);
+  assert.match(reasonOf(page), /315 counts\.$/);
 });
 
 test('the reason for a mark goes with its field, and is out of sight while the field is, but not told again', () => {

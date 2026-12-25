@@ -30,10 +30,11 @@
 
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }  /* so that the page doesn't move aside as the ticks outgrow the window */
-/* The box is 110rem wide, which is this less the padding, or as wide as a narrower window allows. It holds a champion with
-   four skills in each form and an Extra Turn on both sides of the reset. */
+/* The box is 115rem wide, which is this less the padding, or as wide as a narrower window allows: all that one of 1920 has
+   room for beside its scroll bar. It holds a champion with two speeds, four skills in each form and an Extra Turn on both
+   sides of the reset. */
 body {
-  max-width: 114rem; margin: 0 auto; padding: 2rem;
+  max-width: 119rem; margin: 0 auto; padding: 2rem;
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--bg-primary); color: var(--text-primary);
 }
@@ -75,6 +76,7 @@ h1:focus { outline: none; }  /* it is where the focus goes from the note's x, an
 tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
 
 [data-tip] { cursor: help; }
+input[data-tip] { cursor: text; }
 th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
 /* The tooltip, and the reason why a field is marked, under the tooltip where they meet. */
 #tip, #wrong {
@@ -96,9 +98,10 @@ input[type=text] { width: 12.5rem; }
 input[type=number] { width: 4.3rem; text-align: right; }
 input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--accent); }
 input[aria-invalid=true] { border-color: var(--error); outline: 2px solid var(--error); outline-offset: -1px; }
-.level { display: block; line-height: calc(1.5em + .24rem + 2px); }  /* as tall as a field, to be level with it */
-.second { display: block; margin-top: .2rem; }
-.works-at { min-width: 6.6rem; }  /* room for "fixed at 314", so that nothing moves while a speed is typed */
+input[data-do=speed2] { margin-left: .3rem; }
+/* Room for "fixed at 314" and for "395.6 / 402.3", so that nothing moves while a speed is typed. */
+.works-at { min-width: 6.6rem; }
+.pair { display: inline-block; min-width: 10.8ch; }
 
 .gem { border: 0; background: none; padding: 0 2px; cursor: pointer; vertical-align: middle; line-height: 0; }
 .gem img { width: 28px; height: 28px; filter: grayscale(1); opacity: .38; transition: filter .12s, opacity .12s; }

@@ -16,8 +16,8 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
 2. Choose the difficulty, whose aura leads the team, and the stars of Intimidating Presence, or of Commanding Presence, which
    does the same, if a champion has that blessing. When the leader is swapped out, or the first champion with a speed aura
    joins, YABU picks the aura that gives the team the most speed. Choose another, or "none", if that isn't your plan.
-3. For each champion, type the speed as the game lists it. Some champions that change form have a second speed, marked
-   "Morph", for their other form. YABU works it out from the first. Change it if the game lists another. Then say whether the
+3. For each champion, type the speed as the game lists it. Some champions that change form have a second speed beside the
+   first, for their other form. YABU works it out from the first. Change it if the game lists another. Then say whether the
    champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has 100% crit, that is, whether all
    its hits are critical.
 4. Pick the skills each champion uses, in order: those before the reset, then those after it. The names are for plans in which
