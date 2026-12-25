@@ -9,10 +9,10 @@ const teamOf = name => CASES.find(c => c.name === name).team;
 
 // A case's turns are [place or "boss", tick, turn meter]; its slots [place, form, slot, the planned one that waits], one a
 // turn, Extra Turns among them.
-for (const { name, team, turns, slots, hits, uncounted } of CASES) {
+for (const { name, team: given, turns, slots, hits, uncounted } of CASES) {
   test(name, () => {
-    const boss = team.champions.length;
-    const fight = YABU.fight(DATA, team);
+    const boss = given.champions.length;
+    const fight = YABU.fight(DATA, given);
     const played = fight.ticks
       .map(({ who, tm }, i) => [who === boss ? 'boss' : who, i + 1, tm[who]])
       .filter(([who]) => who !== null)

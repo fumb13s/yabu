@@ -235,12 +235,12 @@ test('the ticks', () => {
 });
 
 test("a cell's turn meter, and the Increase SPD it holds", () => {
-  const data = { ...DATA, images: { haste15: 'data:fifteen', haste30: 'data:thirty', invigorated: 'data:gem' } };
-  const rows = rowsOf(ticks(data, team(['Lead', 500, 'A3'], ['Late', 290, 'A2'])));
-  assert.ok(!rows[3].includes('data:thirty') && rows[4].includes('data:thirty') && !rows[4].includes('data:fifteen'));
+  const { haste15, haste30 } = DATA.images;
+  const rows = rowsOf(ticks(DATA, team(['Lead', 500, 'A3'], ['Late', 290, 'A2'])));
+  assert.ok(!rows[3].includes(haste30) && rows[4].includes(haste30) && !rows[4].includes(haste15));
   assert.ok(tips(rows[4]).includes('Increase SPD 30%, 2 more turns'));
   assert.ok(tips(rows[7]).includes('Increase SPD 30%, 1 more turn'));
-  assert.ok(rowsOf(ticks(data, team(['Late', 500, 'A2'])))[4].includes('data:fifteen'));
+  assert.ok(rowsOf(ticks(DATA, team(['Late', 500, 'A2'])))[4].includes(haste15));
   assert.ok(text(rows[1]).includes('35.0'));
 
   // A hair short of 100 gives no turn, so it doesn't read as 100.
