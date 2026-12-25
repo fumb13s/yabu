@@ -592,6 +592,21 @@ test('a champion picked by name: its row follows, but for the field itself', () 
   assert.ok(page.says('ticks').includes('Mage A1'));
 });
 
+test('a Journal and boxes set by hand go with their champion', () => {
+  const page = opened(DATA, { hash: linkTo(T) });
+  const journal = page.find('journal', 1), boxes = ['supersonic', 'crit'].map(what => page.find(what, 1));
+  const held = () => [journal.value, ...boxes.map(box => box.checked)];
+  page.click(journal);
+  page.fill('4');
+  for (const box of boxes) page.click(box);
+  assert.deepEqual(held(), ['4', true, true]);
+  page.click(page.find('name', 1));
+  page.type('glad');
+  page.enter();
+  assert.deepEqual(held(), ['0', false, false]);
+  assert.ok([journal, ...boxes].every(control => control.isConnected));  // the same ones as before
+});
+
 test('a click on a skill or a gem, which keeps the focus', () => {
   const page = opened(DATA, { hash: linkTo(T) });
   page.click(page.find('pick', 1, { set: 1, slot: 'A3' }));
