@@ -45,9 +45,10 @@ Where that team can't be shown, as when a champion in it is no longer in YABU, a
 - You use the skills picked, in that order, with the A1 while the next one is on cooldown, and once none is left.
 - A champion with "100% crit" checked never fails to land a critical hit.
 - Where a skill does something only as it places a debuff, the debuff lands. However high your accuracy, the game lets the
-  boss resist about 3 in 100. As the boss then keeps the debuff, this counts the first time alone, and not at all beside a
-  teammate who can place the same one. So Sicia Flametongue's A3 gives one Extra Turn, but none beside Artak, who can place
-  an HP Burn too. The skill's tooltip says so.
+  boss resist about 3 in 100. And the boss holds 10 debuffs at most, after which no other lands. As the boss keeps a debuff,
+  this counts the first time alone, and not at all beside a teammate who can place the same one. So YABU counts one Extra Turn
+  from Sicia Flametongue's A3, but none beside Artak, who can place an HP Burn too, though the game may give it. The skill's
+  tooltip says so.
 
 **It counts** the leader's aura, Intimidating Presence or Commanding Presence, and Increase SPD; Turn Meter fills, with what
 Supersonic, the Journal, Invigorated and some champions' passives add to them; Extra Turns, also those for an ally; cooldowns,
