@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const YABU = require('../engine.js');
 const { DATA, near, team, having, dataWith, ALL_AT_ONCE } = require('./helpers.js');
 const CASES = require('./cases.json');
@@ -245,8 +246,9 @@ test('Extra Turns that wait together, and one that comes only where none does', 
   assert.equal(turns([{ do: 'extra', once: true }]), 2);
 });
 
-// Usher with its first skill used on an ally, at 500, so that it has the turn of tick 3.
-const ushering = (ally, on = 1) => having(0, { skills: [[{ skill: 'A2', on }], []] }, team(['Usher', 500], ally));
+// Usher with a skill used on the ally beside it, at 500, so that it has the turn of tick 3.
+const ushering = (ally, slot = 'A2') =>
+  having(0, { skills: [[{ skill: slot, on: 1 }], []] }, team(['Usher', 500], ally));
 
 test("Extra Turns come in the order they were given, and one's own is none of another's", () => {
   const ally = { do: 'extra', to: 'target' }, own = { do: 'extra' }, once = { do: 'extra', once: true };
@@ -279,7 +281,7 @@ test("the 18th hit in an ally's Extra Turn counts from the turn meter that gave 
   near(ahead, 105 - 71.4);  // Hitter is at 21 itself
 });
 
-const does = (name, slot, form = 0, data = DATA) => YABU.skillOf(YABU.champion(data, name).forms[form], slot).does;
+const does = (name, slot, form = 0) => YABU.skillOf(YABU.champion(DATA, name).forms[form], slot).does;
 
 test('what came in a turn', () => {
   const did = (given, data = DATA) => all(YABU.fight(data, given)).map(turn => turn.did);
@@ -287,8 +289,7 @@ test('what came in a turn', () => {
   assert.deepEqual([came, over], [does('Shy', 'A3'), []]);
   const [toOthers, toHitter] = does('Usher', 'A3');
   for (const [ally, effect] of [['Hitter', toHitter], ['Reset', toOthers]]) {
-    const usher = having(0, { skills: [[{ skill: 'A3', on: 1 }], []] }, team(['Usher', 500], [ally, 100]));
-    assert.deepEqual(did(usher)[0], [effect]);
+    assert.deepEqual(did(ushering([ally, 100], 'A3'))[0], [effect]);
   }
   assert.deepEqual(did(team(['Chief', 500, 'A2'], ['Hitter', 100]))[0], []);  // it needs two of them
   assert.deepEqual(did(team(['Glad', 500]))[0], []);                          // a passive's fill is none of a skill's
@@ -439,9 +440,8 @@ test('who counts as another in the team', () => {
 });
 
 test('what a champion is in its team', () => {
-  const file = structuredClone(DATA);
-  const among = (name, ...others) => YABU.member(DATA, team([name, 100], ...others.map(other => [other, 100])), 0);
-  const chief = (...others) => among('Chief', ...others).forms[0].skills;
+  const beside = (name, ...others) => YABU.member(DATA, team([name, 100], ...others.map(other => [other, 100])), 0);
+  const chief = (...others) => beside('Chief', ...others).forms[0].skills;
   const [, { does: fill }] = YABU.champion(DATA, 'Chief').forms[0].skills;
 
   const [one, two] = [chief('Hitter'), chief('Hitter', 'Hitter')];
@@ -450,15 +450,16 @@ test('what a champion is in its team', () => {
   assert.deepEqual([one, chief('Hitter', 'Kin')].map(skills => skills.map(s => s.usable)),
     [[true, true, false, false], [true, true, false, true]]);  // A3 never, A4 with a Kin
 
-  const passives = (...others) => among('Dice', ...others).forms[0].passives.map(p => p.unsure ?? p.partly);
+  const passives = (...others) => beside('Dice', ...others).forms[0].passives.map(p => p.unsure ?? p.partly);
   assert.deepEqual(passives('Hitter'), ['Odds [P]', 'Habit [P]']);
   assert.deepEqual(passives('Kin'), ['Odds [P]', 'Habit [P]', 'Grudge [P]']);
 
   // Where nothing hangs on the others, it is as in the file, in both forms.
   const twin = YABU.champion(DATA, 'Twin'), asItIs = skill => ({ ...skill, usable: true, left: [] });
-  assert.deepEqual(among('Twin'),
+  assert.deepEqual(beside('Twin'),
     { ...twin, forms: twin.forms.map(form => ({ ...form, skills: form.skills.map(asItIs) })) });
-  assert.deepEqual(DATA, file);
+  // The file's own record stays as it was, whatever the tests before this one did: so it is read anew.
+  assert.deepEqual(DATA, JSON.parse(fs.readFileSync(require.resolve('./made_up.json'), 'utf8')));
 });
 
 test('speed with the aura', () => {
