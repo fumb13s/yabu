@@ -107,7 +107,17 @@ test('a skill that can be named as not counted has a name and a text', () => {
   });
 });
 
+const repeated = list => list.filter((value, i) => list.indexOf(value) !== i);
+
 test('every name is there once', () => {
-  const names = GAME.champions.map(({ name }) => name);
-  assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), []);
+  assert.deepEqual(repeated(GAME.champions.map(({ name }) => name)), []);
+});
+
+test('every slot is there once in a form', () => {
+  eachChampion(({ forms }) => {
+    for (const { skills } of forms) {
+      const twice = repeated(skills.map(({ slot }) => slot));
+      assert.ok(!twice.length, `more than one skill in ${twice}`);
+    }
+  });
 });
