@@ -1678,8 +1678,8 @@ const PAGE = (function () {
 
   // Those before the reset, and those after it.
   function plannedSets(record, own) {
-    const plan = engine.plan(record, own.skills.flat()), before = own.skills[0].length;
-    return [plan.slice(0, before), plan.slice(before)];
+    const plan = engine.plan(record, own.skills.flat()), reset = own.skills[0].length;
+    return [plan.slice(0, reset), plan.slice(reset)];
   }
 
   const formAfter = (planned, form = 0) => (form + planned.filter(p => engine.isMorph(p.skill)).length) % 2;
@@ -1966,11 +1966,11 @@ const PAGE = (function () {
     const own = team.champions[i], { forms } = engine.champion(data, own.name);
     const used = [], did = [];
     for (const { form, slot, on, waits, hits, sum } of turns) {
-      const named = slot => buttonName(engine.skillOf(forms[form], slot));
+      const reads = slot => buttonName(engine.skillOf(forms[form], slot));
       const { does } = engine.skillOf(forms[form], slot);
       const done = kind => does.find(e => e.do === kind && engine.comes(e, own));
       const cut = done('cut');
-      used.push(named(slot) + (on === null ? '' : ` on ${names[on]}`) + (waits ? ` (${named(waits)} on cooldown)` : ''));
+      used.push(reads(slot) + (on === null ? '' : ` on ${names[on]}`) + (waits ? ` (${reads(waits)} on cooldown)` : ''));
       if (cut) did.push(cut.turns === null ? 'reset' : `cooldowns cut by ${cut.turns}`);
       if (done('fill')) did.push('fill');
       if (done('haste')) did.push('Increase SPD');
@@ -2354,7 +2354,7 @@ const PAGE = (function () {
   function start(document, window, data) {
     const $ = id => document.getElementById(id), renewTip = tooltips(document, window);
     let team;
-    let before;                 // the team as it was when the field in use was entered, for typing to start from
+    let entered;                // the team as it was when the field in use was entered, for typing to start from
     let lone = [];              // for each champion with one gem, which of the two it is
     let drawn = {};             // the HTML last put in each part
     let typing = null;          // the field in use, where what it holds is the user's and not the team's
@@ -2400,8 +2400,8 @@ const PAGE = (function () {
       return control.isConnected;
     }
 
-    function show({ team: opened, note }) {
-      team = before = opened;
+    function begin({ team: opened, note }) {
+      team = entered = opened;
       lone = [];
       drawn = {};
       $('fight').innerHTML = fightHtml(data, team);
@@ -2410,11 +2410,11 @@ const PAGE = (function () {
       $('note').textContent = note ?? '';
     }
 
-    // Takes a team in place of the present one. Where it comes of typing, `before` stays as it is.
+    // Takes a team in place of the present one. Where it comes of typing, `entered` stays as it is.
     function take(next, typed = false, draw = update) {
       if (next === team) return;
       team = next;
-      if (!typed) before = team;
+      if (!typed) entered = team;
       draw();
       try {
         window.localStorage.setItem(STORED_AS, JSON.stringify(team));
@@ -2443,7 +2443,7 @@ const PAGE = (function () {
     }
 
     document.addEventListener('focusin', ({ target }) => {
-      before = team;
+      entered = team;
       if (target.dataset.do === 'name') empty(target);
     });
     document.addEventListener('mousedown', ({ target }) => {
@@ -2466,7 +2466,7 @@ const PAGE = (function () {
       if (TYPED.includes(what)) typing = target;
       if (!isThere(target)) return;
       if (typing !== target) return take(change(data, team, target.dataset, value));
-      const next = change(data, before, target.dataset, value);
+      const next = change(data, entered, target.dataset, value);
       if (what === 'name') target.setAttribute('list', value ? 'everyone' : 'groups');
       mark(target, wrongWith(target.dataset, value, next));
       if (next) take(next, true);
@@ -2476,7 +2476,7 @@ const PAGE = (function () {
       const found = target.dataset.do === 'name' && named(data, target.value);
       if (!found) return;
       target.value = found.name;
-      take(change(data, before, target.dataset, found.name), true, updateSoon);
+      take(change(data, entered, target.dataset, found.name), true, updateSoon);
     });
     // A field left shows what counts, whatever was typed.
     document.addEventListener('focusout', ({ target }) => {
@@ -2500,7 +2500,7 @@ const PAGE = (function () {
       lone[i] = clicked.lone;
       take(having(team, Number(i), { gems: clicked.gems }));
     });
-    window.addEventListener('hashchange', () => show(open(data, window.location.hash, null, team)));
+    window.addEventListener('hashchange', () => begin(open(data, window.location.hash, null, team)));
 
     let stored = null;
     try {
@@ -2509,7 +2509,7 @@ const PAGE = (function () {
     $('lists').innerHTML = listsHtml(data, window.navigator.userAgent.includes('Firefox'));
     $('key').innerHTML = hasteHtml(data, { percent: 30, turns: 2 });
     $('game').textContent = data.game;
-    show(open(data, window.location.hash, stored, DEFAULT));
+    begin(open(data, window.location.hash, stored, DEFAULT));
   }
 
   return {
