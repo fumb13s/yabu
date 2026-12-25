@@ -684,7 +684,7 @@ const PAGE = (function () {
   }
 
   // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus, and else for why
-  // the field in use is marked. It returns what brings the box up to date with what is drawn, and what shows it for a field.
+  // the field in use is marked. It returns what brings the box up to date with what is drawn, and what shows a mark's reason.
   function tooltips(document, window) {
     const box = document.getElementById('tip');
     let shown = null;           // what the box is for
@@ -702,44 +702,61 @@ const PAGE = (function () {
       box.style.top = `${Math.max(8, y)}px`;
     }
     const placeBy = ({ clientX: x, clientY: y }) => place(x + 14, x - 14, y - 14, y + 14);
-    // For what has the focus, which the box then describes to a screen reader too.
-    function showFor(inUse, holder = inUse) {
+    function showBeside(holder) {
       show(holder);
-      inUse.setAttribute(DESCRIBED, 'tip');
       const { left, right, top, bottom } = holder.getBoundingClientRect();
       place(left, right, top - 6, bottom + 6);
     }
-    // Where there is nothing else to show. A field has a tooltip only while it is marked.
-    function showMark() {
+    // The field in use, if it is marked: only then does a field have a tooltip.
+    function markedField() {
       const inUse = document.activeElement;
-      if (inUse?.matches('input[data-tip]')) showFor(inUse);
+      return inUse?.matches('input[data-tip]') ? inUse : null;
+    }
+    // Whether the middle of a field is in the window, and in the box that its table is scrolled in.
+    function isInSight(field) {
+      const { left, right, top, bottom } = field.getBoundingClientRect(), x = (left + right) / 2, y = (top + bottom) / 2;
+      const around = field.closest('.scroll').getBoundingClientRect();
+      return x >= around.left && x <= around.right && y >= 0 && y <= window.innerHeight;
+    }
+    // Where there is nothing else to show: the reason for a mark, always by its field, for as long as that is in sight.
+    function showMark() {
+      const field = markedField();
+      if (field && isInSight(field)) showBeside(field);
       else hide();
     }
     // A tap on what was tapped last, as after a drag that hid the box, brings no `mouseover`.
     for (const type of ['mouseover', 'mousedown']) {
       document.addEventListener(type, event => {
         const holder = event.target.closest('[data-tip]');
-        if (!holder) return showMark();
+        if (!holder || holder === markedField()) return showMark();
         show(holder);
         placeBy(event);
       });
     }
-    document.addEventListener('mousemove', event => { if (shown?.contains(event.target)) placeBy(event); });
+    document.addEventListener('mousemove', event => {
+      if (shown?.contains(event.target) && shown !== markedField()) placeBy(event);
+    });
+    // Heard on the way down, as the scrolling of a table doesn't come up to the window.
+    for (const type of ['scroll', 'resize']) {
+      window.addEventListener(type, () => { if (!shown || shown === markedField()) showMark(); }, true);
+    }
     document.addEventListener('mouseout', ({ relatedTarget }) => { if (!relatedTarget) showMark(); });
     document.addEventListener('focusin', ({ target }) => {
       const holder = target.matches(':focus-visible') && target.closest('[data-tip]');
-      if (holder) showFor(target, holder);
+      if (!holder) return;
+      showBeside(holder);
+      target.setAttribute(DESCRIBED, 'tip');
     });
     // On a tap the box is up before the focus leaves what was tapped last.
     document.addEventListener('focusout', ({ target }) => { if (target.closest('[data-tip]') === shown) hide(); });
-    document.addEventListener('touchmove', hide);
+    document.addEventListener('touchmove', showMark);
     document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
     const renewTip = () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
-    return { renewTip, showFor };
+    return { renewTip, showMark };
   }
 
   function start(document, window, data) {
-    const $ = id => document.getElementById(id), { renewTip, showFor } = tooltips(document, window);
+    const $ = id => document.getElementById(id), { renewTip, showMark } = tooltips(document, window);
     let team;
     let entered;                // the team as it was when the field in use was entered, for typing to start from
     let lone = [];              // for each champion with one gem, which of the two it is
@@ -810,7 +827,8 @@ const PAGE = (function () {
       if ($('wrong').textContent !== wrong) $('wrong').textContent = wrong;  // told once, not at each letter
       if (wrong) {
         field.setAttribute('data-tip', wrong);
-        showFor(field);
+        field.setAttribute(DESCRIBED, 'wrong');  // and not by the box, which the mouse takes to other things
+        showMark();
       } else {
         for (const name of ['data-tip', DESCRIBED]) field.removeAttribute(name);
         renewTip();

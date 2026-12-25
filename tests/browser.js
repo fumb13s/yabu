@@ -103,10 +103,11 @@ class Element extends Node {
 
   matches(selector) {
     if (selector === ':focus-visible') return this === this.document.activeElement && this.document.byKey;
-    const known = selector.match(/^([a-z]*)(?:\[([a-z-]+)\])?$/);
+    const known = selector.match(/^([a-z]*)(?:\.([a-z]+))?(?:\[([a-z-]+)\])?$/);
     assert.ok(known, `unknown selector ${selector}`);
-    const [, name, attribute] = known;
-    return (!name || name.toUpperCase() === this.nodeName) && (!attribute || this.hasAttribute(attribute));
+    const [, name, kind, attribute] = known, kinds = (this.getAttribute('class') ?? '').split(' ');
+    return (!name || name.toUpperCase() === this.nodeName) && (!kind || kinds.includes(kind)) &&
+      (!attribute || this.hasAttribute(attribute));
   }
   closest(selector) { return this.matches(selector) ? this : this.parentNode?.closest(selector) ?? null; }
 
@@ -256,6 +257,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     },
 
     hover: moveTo,
+    scroll() { document.fire('scroll', document); },
     click,
     // The finger is up before anything of the mouse comes. After a drag nothing of it does.
     tap(on, place) {
