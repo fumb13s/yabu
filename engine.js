@@ -161,6 +161,7 @@ const YABU = (function () {
       others: (other, c) => other !== c,
       self: (other, c) => other === c,
       target: (other, c, target) => other === target,
+      rest: (other, c, target) => other !== target,
     };
     const reach = (to, c, target) => side.filter(other => reaches[to](other, c, target));
 
@@ -204,7 +205,7 @@ const YABU = (function () {
 
     // What each effect does to those it reaches, `to`, where `c` uses the skill.
     const effects = {
-      fill: ({ part }, to, c) => fill(c, to, part),
+      fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
       haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
       cut: ({ turns }, to) => to.forEach(other => {
         const left = other.cooldowns;

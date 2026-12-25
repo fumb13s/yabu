@@ -264,6 +264,22 @@
      {"name": "Reset", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
    "turns": [[0, 3, 105], [1, 4, 114]]},
 
+  {"name": "all but the one it is used on",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Host", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A2", "on": 1}], []]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
+     {"name": "Reset", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [2, 5, 116.5], [1, 6, 126], [0, 7, 155]]},
+
+  {"name": "more for everyone in the team",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Host", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [[{"skill": "A3"}], []]},
+     {"name": "Hitter", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
+     {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+   "turns": [[0, 3, 105], [0, 6, 132.5]]},
+
   {"name": "what isn't sure",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Luck", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
