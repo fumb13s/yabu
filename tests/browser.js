@@ -205,9 +205,12 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
 
   let selected = false;         // whether all in the field is selected, as Tab leaves it
 
-  function key(name) {
+  // A key goes down, does what it does, and comes up on whatever has the focus by then.
+  function key(name, act = () => {}) {
     document.byKey = true;
     document.fire('keydown', document.activeElement, { key: name });
+    act(document.activeElement);
+    document.fire('keyup', document.activeElement, { key: name });
   }
   const controls = () => document.body.all(element => element.takesFocus && element.getAttribute('tabindex') !== '-1');
 
@@ -262,28 +265,24 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     },
     drag(on) { for (const type of ['touchstart', 'touchmove', 'touchend']) document.fire(type, on); },
     tab(back = false) {
-      key('Tab');
-      const stops = controls();
-      document.focus(stops[stops.indexOf(document.activeElement) + (back ? -1 : 1)]);
-      selected = true;
+      key('Tab', from => {
+        const stops = controls();
+        document.focus(stops[stops.indexOf(from) + (back ? -1 : 1)]);
+        selected = true;
+      });
     },
     // Letters go to whatever has the focus, and nowhere where that is no field.
     type(text) {
       for (const letter of text) {
-        key(letter);
-        const field = document.activeElement;
-        if (!TYPED_IN.includes(field.type)) continue;
-        field.edit(selected ? letter : field.value + letter);
-        selected = false;
-        document.fire('input', field, { inputType: 'insertText' });
+        key(letter, field => {
+          if (!TYPED_IN.includes(field.type)) return;
+          field.edit(selected ? letter : field.value + letter);
+          selected = false;
+          document.fire('input', field, { inputType: 'insertText' });
+        });
       }
     },
-    enter() {
-      key('Enter');
-      const on = document.activeElement;
-      if (on.nodeName === 'BUTTON') document.fire('click', on);
-      else on.tell();
-    },
+    enter() { key('Enter', on => on.nodeName === 'BUTTON' ? document.fire('click', on) : on.tell()); },
     // Puts whole values into the field in use, or picks from the menu in use.
     fill(...values) {
       for (const value of values) {
@@ -294,14 +293,18 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
         document.fire('input', field, offered ? {} : { inputType: 'insertText' });
       }
     },
-    // Picks from the list of the field in use. Chrome doesn't say how the text came, and tells of the change at once. A
-    // browser that says so gives an `inputType`, and tells of the change as the field is left.
+    // Picks from the list of the field in use. Chrome sends keys that are none, and only where the text changes tells of it,
+    // but not of how it came. A browser that says so gives an `inputType`, and tells of the change as the field is left.
     choose(value, inputType) {
       const field = document.activeElement, list = document.getElementById(field.getAttribute('list'));
       assert.ok(list.childNodes.some(option => option.value === value), `${value} isn't in the list`);
+      const changes = field.value !== value;
       field.edit(value);
-      document.fire('input', field, { inputType });
-      if (!inputType) field.tell();
+      if (inputType) return changes && document.fire('input', field, { inputType });
+      document.fire('keydown', field);
+      if (changes) document.fire('input', field);
+      field.tell();
+      document.fire('keyup', field);
     },
     goTo(hash) {
       window.location.hash = hash;

@@ -630,6 +630,13 @@ test('a champion picked from the list comes at once', () => {
     page.tab();
     assert.deepEqual([field.value, page.kept().champions[0].name], ['Late', 'Late']);
   }
+  // Also where the name was typed in full already, and picking it changes nothing in the field.
+  const page = opened(DATA, { hash: linkTo(T) });
+  page.click(page.find('name', 0));
+  page.type('Glad');
+  assert.equal(page.kept(), null);
+  page.choose('Glad');
+  assert.equal(page.kept()?.champions[0].name, 'Glad');
 });
 
 test('a Journal and boxes set by hand go with their champion', () => {

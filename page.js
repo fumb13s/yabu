@@ -847,6 +847,10 @@ const PAGE = (function () {
       mark(target, next ? '' : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
         `Until then, ${entered.champions[target.dataset.i][what]} counts.`);
     });
+    // Where the entry picked is what the field holds already, no `input` comes. Chrome ends every pick with a `keyup` of no key.
+    document.addEventListener('keyup', ({ target, key }) => {
+      if (key === undefined && target.dataset.do === 'name') bring(target, target.value);
+    });
     // On Enter part of a name will do, where it is one champion's alone.
     document.addEventListener('keydown', ({ target, key }) => {
       if (key === 'Enter' && target.dataset.do === 'name') bring(target, named(data, target.value)?.name);
