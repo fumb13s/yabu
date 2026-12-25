@@ -314,6 +314,18 @@ test('what is not counted, with its text to read', () => {
     "Not counted, may change the turns: Twin's A2 in the other form"));
 });
 
+test('what is down to luck stands first and in amber, apart from what else is not counted', () => {
+  // The lines under the verdict, each with its colour's class.
+  const notes = given => [...verdict(DATA, given).matchAll(/<div class="([a-z]+)">(.*?)<\/div>/g)]
+    .map(([, kind, html]) => [kind, text(html), tips(html)]);
+  const luck = "Down to luck, not counted: Dice's Odds [P] (25%), Dice's A1 (20%)", why = ['Now and then.', 'Maybe an Extra Turn.'];
+  assert.deepEqual(notes(team(['Dice', 500, 'A2'])), [['fix', luck, why]]);
+  assert.deepEqual(notes(team(['Dice', 500, 'A2'], ['Kin', 100])), [['fix', luck, why],
+    ['note', "Not counted, may change the turns: Dice's Grudge [P]", ['With a Dwarf.']]]);
+  // An A1 that joins is its owner's.
+  assert.ok(notes({ ...team(['Band', 500, 'A2'], ['Dice', 100]), boss: 'Brutal' })[0][1].endsWith("Dice's A1 (20%)"));
+});
+
 // The line on a tie, where there is one.
 const tieNote = (given, data = DATA) =>
   verdict(data, given).match(/<div class="note">([^<]* tie on [^<]*)<\/div>/)?.[1];

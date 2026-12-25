@@ -2151,8 +2151,8 @@ const PAGE = (function () {
       (either ? ` ${either} helps.` : '');
   }
 
-  // The verdict, then a line for what isn't counted, each `left` out with its text, one for a tie that costs a failing team
-  // hits, and one for who stands at the edge in a team that works.
+  // The verdict, then a line for what is down to luck, one for what else isn't counted, each `left` out with its text, one for a
+  // tie that costs a failing team hits, and one for who stands at the edge in a team that works.
   function verdictLines(data, team, judged, speeds) {
     const { works, hits, ahead, short, uncounted, better } = judged, names = labels(data, team);
     const missed = short.map(({ who, landed, planned }) => `${names[who]} lands ${landed} of ${planned}`);
@@ -2162,11 +2162,12 @@ const PAGE = (function () {
       : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves` +
         (missed.length ? ` (${missed.join(', ')})` : ': the skills picked have no more') }];
 
-    if (uncounted.length) {
-      const left = uncounted.map(({ who, source, form, slot, text }) =>
-        ({ name: `${names[who]}'s ${source ?? slot + (form ? ' in the other form' : '')}`, text }));
-      lines.push({ says: 'Not counted, may change the turns: ', left });
-    }
+    const leftOut = ({ who, source, form, slot, text, luck }) => ({
+      name: `${names[who]}'s ${source ?? slot + (form ? ' in the other form' : '')}${luck ? ` (${percent(luck)})` : ''}`, text,
+    });
+    const [lucky, unsure] = [u => u.luck, u => !u.luck].map(is => uncounted.filter(is).map(leftOut));
+    if (lucky.length) lines.push({ says: 'Down to luck, not counted: ', left: lucky, isLuck: true });
+    if (unsure.length) lines.push({ says: 'Not counted, may change the turns: ', left: unsure });
     if (better) lines.push({ says: tieText(data, team, names, judged) });
     const atEdge = ([least, most], { speed }) => (speed === least && least > engine.LEAST_SPEED) || speed === most;
     const edge = works ? names.filter((_, i) => atEdge(speeds[i], team.champions[i])) : [];
@@ -2439,7 +2440,8 @@ const PAGE = (function () {
     const uncounted = ({ name, text }) => tag('span', { class: 'what', tabindex: 0, 'data-tip': text }, esc(name));
     const [verdict, ...notes] = verdictLines(data, team, judged, speeds);
     return tag('div', { class: `verdict ${judged.works ? 'works' : 'fails'}` }, esc(verdict.says)) +
-      notes.map(({ says, left = [] }) => tag('div', { class: 'note' }, esc(says), left.map(uncounted).join(', '))).join('');
+      notes.map(({ says, left = [], isLuck }) =>
+        tag('div', { class: isLuck ? 'fix' : 'note' }, esc(says), left.map(uncounted).join(', '))).join('');
   }
 
   // The icon of an Increase SPD with its turns left, or the room for one.

@@ -87,7 +87,7 @@ test('the table, lined up, and the verdict of a team that nothing mends', () => 
 });
 
 test("the words are the page's", () => {
-  const luck = team(['Luck', 500, 'A2'], ['Luck', 400]);
+  const luck = team(['Luck', 500, 'A2'], ['Dice', 400], ['Luck', 400]);
   for (const given of [T, at(1, 314), at(3, 300), TIE, luck, gift(3)]) {
     const judged = YABU.judge(DATA, given), { works, lines: [aura, , ...lines] } = report(DATA, given);
     assert.equal(works, judged.works);
