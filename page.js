@@ -445,7 +445,8 @@ const PAGE = (function () {
   const COLUMNS = [
     { head: 'Champion', parts: ['name'], kind: 'l', says: () =>
       "Click for a list of champions who fill the team's Turn Meters, have HP% hits or cut cooldowns, or type any " +
-      "other name. Each is taken as fully ascended, with all its skill books. The order in the team doesn't matter." },
+      'other name and press Enter. Each is taken as fully ascended, with all its skill books. The order in the team ' +
+      "doesn't matter." },
     { head: 'Speed', parts: ['speed', 'speed2'], says: () =>
       'Total SPD as the game lists it for the champion, without any aura. The game lists speeds without their ' +
       'fraction, so with the first or the last speed that works, the plan can go either way.' },

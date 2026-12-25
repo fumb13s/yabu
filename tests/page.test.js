@@ -328,6 +328,7 @@ test('every column says what it is', () => {
     const heads = html.match(/<th\b[^>]*>/g);
     assert.ok(heads.length >= 9 && heads.every(head => /data-tip="[^"]{20,}"/.test(head)));
   }
+  assert.match(tips(PAGE.teamHtml(DATA, T))[0], /or type any other name and press Enter\./);
   assert.ok(tips(PAGE.teamHtml(DATA, T)).some(tip => tip.includes('without their fraction')));
   const [before, after] = tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).slice(-2);
   assert.match(before, /With nothing lit here, the skill lit after the reset is used first\./);
