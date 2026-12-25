@@ -69,8 +69,8 @@ boss's first turn.
 
 **The fight:** the difficulty and its speed; whose aura leads, among the team's champions that have one, or none; the stars of
 Intimidating Presence, or none, 6 in the default team; and the aura they come to. The aura that gives the team the most speed is
-chosen by itself where the leader has none, or where the first champion with one joins the team. "None" stays where the user
-chose it.
+chosen by itself where the leader has none or is swapped out, or where the first champion with one joins the team. "None" stays
+where the user chose it.
 
 **The team,** a row a champion:
 
