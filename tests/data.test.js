@@ -46,6 +46,12 @@ test('every skill can be picked, and is used in a fight that goes on to the end'
   }));
 });
 
+test('no A1 is used on an ally: it stands in for other skills, and nobody picks an ally for it then', () => {
+  eachChampion(({ forms }) => {
+    for (const form of forms) assert.ok(!YABU.allies(YABU.skillOf(form, 'A1'), 0, 2), 'an A1 used on an ally');
+  });
+});
+
 const isPart = value => Number.isFinite(value) && value > 0;
 const isWholeFrom = (least, value) => YABU.isWhole(value, least, Infinity);
 const isText = value => typeof value === 'string' && value.trim() !== '';

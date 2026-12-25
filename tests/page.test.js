@@ -445,12 +445,12 @@ test('the champions to pick from', () => {
 test("a list's label says what the champion is there for, and in Firefox, which shows nothing else, its name too", () => {
   const chrome = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
   const firefox = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0';
-  for (const [agent, before] of [[chrome, () => ''], [firefox, name => `${name}: `]]) {
+  const inGroups = [['fills', 'fills Turn Meters'], ['hits', 'HP% hits'], ['cooldowns', 'cuts cooldowns']]
+    .flatMap(([group, says]) => GAME.champions.filter(({ groups }) => groups.includes(group)).map(({ name }) => [name, says]));
+  for (const [agent, label] of [[chrome, (name, says) => says], [firefox, (name, says) => `${name}: ${says}`]]) {
     const { childNodes: options } = opened(GAME, { agent }).part('groups');
-    const labels = Object.fromEntries(options.map(option => [option.value, option.getAttribute('label')]));
-    assert.deepEqual(['Arbiter', 'Gnut', 'Prince Kymar'].map(name => labels[name].slice(before(name).length)),
-      ['fills Turn Meters', 'HP% hits', 'cuts cooldowns']);
-    assert.ok(options.every(option => labels[option.value].startsWith(before(option.value))));
+    assert.deepEqual(options.map(option => [option.value, option.getAttribute('label')]),
+      inGroups.map(([name, says]) => [name, label(name, says)]));
   }
 });
 
