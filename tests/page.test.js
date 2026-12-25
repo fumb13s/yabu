@@ -165,6 +165,9 @@ test('no click picks more than a champion can have', () => {
   assert.equal(clicked(DATA, extra(200), [0, 199, 'A2'])[0].at(-1), 'A2');  // in place of the last A3
 });
 
+// Whether some HTML, or some lines, are without what a value that isn't there leaves.
+const isWhole = drawn => !/undefined|NaN|null|\[object/.test(drawn);
+
 test('whatever is clicked, the team can be played', () => {
   // The champion clicked on is at place 1. Between the clicks others come to place 0 or 2, in turn.
   function clickAbout(data, start, { name, forms }, comes) {
@@ -178,6 +181,7 @@ test('whatever is clicked, the team can be played', () => {
       if (step % 4 === 1) given = PAGE.change(data, given, { do: 'name', i: step % 8 === 1 ? 0 : 2 }, comes());
       const says = `${given.champions.map(own => own.name)}: ${JSON.stringify(given.champions[1].skills)}`;
       assert.equal(YABU.problem(data, given), null, says);
+      if (data === DATA) assert.ok(isWhole(PAGE.teamHtml(data, given) + ticks(data, given)), says);
     }
     for (const { slot, never, needs } of forms[0].skills) {  // Morphs too
       if (!needs) assert.equal(first.has(slot), !never, `${name}: ${slot}`);
@@ -187,9 +191,20 @@ test('whatever is clicked, the team can be played', () => {
     return () => names[next++ % names.length];
   }
   const isOdd = ({ forms }) => forms.length > 1 || forms[0].skills.some(s => /ally/.test(s.aim) || s.never || s.needs);
-  for (const [data, start] of [[GAME, PAGE.DEFAULT], [DATA, T]]) {
+  for (const [data, start, wanted] of [[GAME, PAGE.DEFAULT, isOdd], [DATA, T, () => true]]) {
     const comes = inTurn(data.champions.map(({ name }) => name));
-    for (const champion of data.champions.filter(isOdd)) clickAbout(data, start, champion, comes);
+    for (const champion of data.champions.filter(wanted)) clickAbout(data, start, champion, comes);
+  }
+});
+
+test('a champion alone in a team is drawn whole, whatever it does with others', () => {
+  for (const { name, forms: [{ skills }] } of DATA.champions) {
+    for (const skill of skills) {
+      const on = YABU.allies(skill, 0, 1) ? { on: 0 } : {};
+      const given = PAGE.tidy(DATA, having(0, { skills: [[{ skill: skill.slot, ...on }], []] }, team([name, 500])));
+      const drawn = [PAGE.fightHtml, PAGE.teamHtml, verdict, ticks].map(draw => draw(DATA, given)).join('');
+      assert.ok(isWhole(drawn), `${name} ${skill.slot}`);
+    }
   }
 });
 
@@ -431,14 +446,72 @@ test('a planned skill still on cooldown is named, in red', () => {
   assert.ok(off.every(row => text(row).includes('Lead A1 (A2 on cooldown)')));
 });
 
+// What acts on each tick on which a champion does, in words, and whether that is in red.
+const actsOf = (given, data = DATA) => PAGE.ticksTable(data, given, YABU.judge(data, given)).rows
+  .filter(({ act }) => act).slice(0, -1).map(({ act }) => act);
+
+test('a planned skill that cannot be used is named, in red', () => {
+  const chief = team(['Chief', 500, 'A3', 'A2'], ['Hitter', 100]);
+  const [first, second] = rowsOf(ticks(DATA, chief)).filter(row => row.includes('class="goes"'));
+  assert.ok(text(first).endsWith("Chief A1 (A3 can't be used)") && /class="[^"]*\boff\b/.test(first));
+  assert.ok(text(second).endsWith('Chief A2') && !/class="[^"]*\boff\b/.test(second));  // what it does needs two Hitters
+});
+
 test('what a turn did, in words', () => {
-  const said = given => text(ticks(DATA, given));
-  assert.ok(said(team(['Cut', 500, 'A2'])).includes('Cut A2: cooldowns cut by 2'));
+  const said = (given, data) => actsOf(given, data)[0];
+  assert.equal(said(team(['Cut', 500, 'A2'], ['Hits', 100])), 'Cut A2: cooldowns cut by 2');
+  assert.equal(said(team(['Cut', 500, 'A2'])), 'Cut A2');  // there is nobody else
   const twin = crit => having(0, { crit }, team(['Twin', 500, 'A2', 'A2']));
-  assert.ok(said(twin(true)).includes('Twin Morph, A2: fill, 3 hits (3 of 18)'));
-  assert.ok(said(twin(false)).includes('Twin Morph, A2: 3 hits (3 of 18)'));  // no crits, no fill
-  assert.ok(text(ticks(hitting(1), team(['Hitter', 500, 'A2']))).includes('Hitter A2: 1 hit (1 of 18)'));
-  assert.ok(said(gift(3)).includes('Gift A2 on Hits 2: fill'));
+  assert.equal(said(twin(true)), 'Twin Morph, A2: fill, 3 hits (3 of 18)');
+  assert.equal(said(twin(false)), 'Twin Morph, A2: 3 hits (3 of 18)');  // no crits, no fill
+  assert.equal(said(team(['Hitter', 500, 'A2']), hitting(1)), 'Hitter A2: 1 hit (1 of 18)');
+  assert.ok(actsOf(gift(3)).includes('Gift A2 on Hits 2: fill'));
+  assert.equal(said(team(['Nimble', 500, 'A2'])), "Nimble A2: A3's cooldown cut by 1");
+  assert.deepEqual(actsOf(team(['Long', 500, 'A3', 'A2', 'A4'], ['Hitter', 100])).slice(0, 3),
+    ['Long A3: Increase SPD', 'Long A2: Increase SPD longer', 'Long A4: Increase SPD']);
+  assert.deepEqual(actsOf(team(['Shy', 500, 'A3', 'A3'])).slice(0, 2), ['Shy A3: fill', 'Shy A3']);  // the first time alone
+
+  // Each thing once, and in one order, whatever comes first and however often.
+  const data = dataWith({ Fast: ({ forms: [{ skills }] }) => {
+    skills[1].does = [{ do: 'hits', count: 2, part: 0.1 }, { do: 'prolong', turns: 1, to: 'all' }, { do: 'fill', part: 0.1, to: 'self' },
+      { do: 'cut', turns: null, to: 'self', skill: 'A3' }, { do: 'cut', turns: 1, to: 'all' }];
+  } });
+  assert.equal(said(team(['Fast', 500, 'A3', 'A2']), data),
+    "Fast A3, A2: A3's cooldown reset, cooldowns cut by 1, fill, Increase SPD, Increase SPD longer, 2 hits (2 of 18)");
+});
+
+test('who joins with an A1, in words', () => {
+  const said = (slot, others, data) =>
+    actsOf(having(1, { crit: true }, team(['Band', 500, slot], ...others.map(name => [name, 100]))), data)[0];
+  assert.equal(said('A2', ['Nick']), "Band A2, with everyone's A1: fill, 1 hit (1 of 18)");
+  assert.equal(said('A3', ['Hitter']), "Band A3, with everyone else's A1");
+  assert.equal(said('A4', ['Nick']), "Band A4, with Nick's A1: fill, 1 hit (1 of 18)");
+  assert.equal(said('A4', ['Nick', 'Band']), "Band 1 A4, with Nick's and Band 2's A1: fill, 1 hit (1 of 18)");
+  assert.equal(said('A4', ['Nick', 'Hits', 'Band', 'Nick']),
+    "Band 1 A4, with Nick 1's, Band 2's and Nick 2's A1: fill, 2 hits (2 of 18)");
+  assert.equal(said('A4', ['Hits']), 'Band A4');  // none of them is there
+  const alone = dataWith({ Band: ({ forms: [{ skills }] }) => { skills[1].does[0].to = 'self'; } });
+  assert.equal(said('A2', ['Nick'], alone), 'Band A2, with its own A1');
+  assert.deepEqual(['A2', 'A3', 'A4'].map(slot => actsOf(team(['Band', 500, slot]))[0]),
+    ["Band A2, with everyone's A1", 'Band A3', 'Band A4']);
+});
+
+test("an ally's Extra Turn follows in the action, and both who acted are framed", () => {
+  const usher = (ally, does) => {
+    const data = does ? dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[1].does = does; } }) : DATA;
+    const three = { ...team(['Usher', 500], ['Hits', 100], ally), boss: 'Brutal' };
+    const given = having(0, { skills: [[{ skill: 'A2', on: 2 }], []] }, three);
+    const row = rowsOf(ticks(data, given)).find(row => row.includes('class="goes"'));
+    const framed = row.split('<td').slice(1).flatMap((cell, n) => cell.includes('class="goes"') ? [n - 1] : []);
+    return [actsOf(given, data)[0], framed];
+  };
+  assert.deepEqual(usher(['Hitter', 300, 'A2']), ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
+  assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra', to: 'target' }, { do: 'extra' }]),
+    ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18). Usher A1', [0, 2]]);
+  assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra' }, { do: 'extra', to: 'target' }]),
+    ['Usher A2 on Hitter, A1: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
+  // What is on the ally's plan and can't be used is as red as if it had the turn itself.
+  assert.deepEqual(usher(['Chief', 300, 'A3']), ["Usher A2 on Chief: Extra Turn. Chief A1 (A3 can't be used)", [0, 2]]);
 });
 
 // The tooltip of a skill of the first champion in a team, beside others.

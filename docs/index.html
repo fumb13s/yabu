@@ -2180,28 +2180,59 @@ const PAGE = (function () {
 
   const hasteText = held => `Increase SPD ${held.percent}%, ${counted(held.turns, 'more turn')}`;
 
-  // What champion i did on a tick, as "Gnut 1 A3: 3 hits (3 of 18)" or "Fyna A2 on Gnut 1: reset".
-  function action(data, team, names, i, turns) {
-    const own = team.champions[i], { forms } = engine.champion(data, own.name);
-    const used = [], did = [];
-    for (const { form, slot, on, waits, hits, sum } of turns) {
-      const reads = slot => buttonName(engine.skillOf(forms[form], slot));
-      const { does } = engine.skillOf(forms[form], slot);
-      const done = kind => does.find(e => e.do === kind && engine.comes(e, own));
-      const cut = done('cut');
-      used.push(reads(slot) + (on === null ? '' : ` on ${names[on]}`) + (waits ? ` (${reads(waits)} on cooldown)` : ''));
-      if (cut) did.push(cut.turns === null ? 'reset' : `cooldowns cut by ${cut.turns}`);
-      if (done('fill')) did.push('fill');
-      if (done('haste')) did.push('Increase SPD');
-      if (hits) did.push(`${counted(hits, 'hit')} (${sum} of ${engine.HITS})`);
+  // What came in a turn, in the order it is told. Its user's own Extra Turn shows by the skill used in it.
+  const CAME = {
+    cut: ({ turns, skill }) => {
+      if (skill) return `${skill}'s cooldown ${turns === null ? 'reset' : `cut by ${turns}`}`;
+      return turns === null ? 'reset' : `cooldowns cut by ${turns}`;
+    },
+    fill: () => 'fill',
+    haste: () => 'Increase SPD',
+    spread: () => 'Increase SPD',
+    prolong: () => 'Increase SPD longer',
+    extra: ({ to }) => to === 'target' && 'Extra Turn',
+  };
+
+  // Who joined a turn with an A1, as ", with Nick's A1".
+  function joinedText(names, { did, joined }) {
+    const join = did.find(e => e.do === 'join');
+    if (!join) return '';
+    const whose = { all: "everyone's", others: "everyone else's", self: 'its own' }[join.to] ??
+      series(joined.map(who => `${names[who]}'s`), 'and');
+    return `, with ${whose} A1`;
+  }
+
+  // What a champion did in one or more turns on end, as "Gnut 1 A3: 3 hits (3 of 18)" or "Fyna A2 on Gnut 1: reset".
+  function deed(data, team, names, turns) {
+    const [{ who }] = turns, { forms } = engine.champion(data, team.champions[who].name);
+    const used = turns.map(turn => {
+      const { form, slot, on, waits, barred } = turn, reads = slot => buttonName(engine.skillOf(forms[form], slot));
+      return reads(slot) + (on === null ? '' : ` on ${names[on]}`) + (waits ? ` (${reads(waits)} on cooldown)` : '') +
+        (barred ? ` (${reads(barred)} can't be used)` : '') + joinedText(names, turn);
+    });
+    const did = turns.flatMap(turn => turn.did);
+    const came = Object.keys(CAME).flatMap(kind => did.filter(e => e.do === kind).map(CAME[kind])).filter(Boolean);
+    const hits = turns.filter(turn => turn.hits)
+      .map(({ hits, sum }) => `${counted(hits, 'hit')} (${sum} of ${engine.HITS})`);
+    const told = [...new Set(came), ...hits].join(', ');
+    return `${names[who]} ${used.join(', ')}${told && `: ${told}`}`;
+  }
+
+  // What was done on a tick: by the champion it gave its turn to, and after that by an ally with an Extra Turn.
+  function action(data, team, names, turns) {
+    const deeds = [];           // each the turns one champion had on end
+    for (const turn of turns) {
+      if (deeds.at(-1)?.[0].who === turn.who) deeds.at(-1).push(turn);
+      else deeds.push([turn]);
     }
-    return `${names[i]} ${used.join(', ')}${did.length ? `: ${did.join(', ')}` : ''}`;
+    return deeds.map(turns => deed(data, team, names, turns)).join('. ');
   }
 
   const withAura = (data, team, i, form, listed) => engine.speed(data, team, i, form, listed).toFixed(1);
 
   // The table of ticks. What heads a column is a name, and for a champion and the boss a speed. A row holds the turn meters,
-  // the boss's last, and for each champion the Increase SPD it holds.
+  // the boss's last, for each champion the Increase SPD it holds, the places of all who act on the tick, what they do, and whether
+  // that is another skill than planned.
   function ticksTable(data, team, judged) {
     const names = labels(data, team), boss = names.length;
     const heads = [
@@ -2213,10 +2244,12 @@ const PAGE = (function () {
     const rows = judged.ticks.map(({ tm, haste, who, turns }, n) => {
       // Where nobody has a turn, nobody is at 100, however near.
       const shown = tm.map(value => value.toFixed(1)).map(text => who === null && text === '100.0' ? '99.9' : text);
-      let act = '';
-      if (who === boss) act = "the boss's first turn";
-      else if (who !== null) act = action(data, team, names, who, turns);
-      return { tick: n + 1, tm: shown, haste, who, act, waits: turns.some(turn => turn.waits) };
+      return {
+        tick: n + 1, tm: shown, haste,
+        acts: who === boss ? [boss] : turns.map(turn => turn.who),
+        act: who === boss ? "the boss's first turn" : action(data, team, names, turns),
+        isOff: turns.some(turn => turn.waits || turn.barred),
+      };
     });
     return { heads, rows };
   }
@@ -2486,11 +2519,11 @@ const PAGE = (function () {
   function ticksHtml(data, team, judged) {
     const { heads, rows } = ticksTable(data, team, judged), boss = team.champions.length;
     const cell = (kind, side, html) => tag('td', { class: kind }, tag('div', { class: `cell ${side}` }, html));
-    const drawn = rows.map(({ tick, tm, haste, who, act, waits }) => tag('tr', { class: who === boss && 'boss' },
+    const drawn = rows.map(({ tick, tm, haste, acts, act, isOff }) => tag('tr', { class: acts.includes(boss) && 'boss' },
       cell(undefined, 'r', tick),
-      haste.map((held, i) => cell(i === who && 'goes', 'apart', hasteHtml(data, held) + tag('span', {}, tm[i]))),
+      haste.map((held, i) => cell(acts.includes(i) && 'goes', 'apart', hasteHtml(data, held) + tag('span', {}, tm[i]))),
       cell('boss', 'r', tm[boss]),
-      cell(waits ? 'l off' : 'l', 'l', esc(act))));
+      cell(isOff ? 'l off' : 'l', 'l', esc(act))));
     return tag('thead', {}, tag('tr', {}, ticksHead(data, team, heads))) + tag('tbody', {}, drawn);
   }
 
