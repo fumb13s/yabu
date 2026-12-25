@@ -1498,6 +1498,29 @@ const PAGE = (function () {
     }[e.do]();
   }
 
+  // The chance of what isn't counted for it. The game's text of a skill can name the one it has without books.
+  const downToLuck = (luck, books = '') => `Down to luck, a chance of ${percent(luck)}${books}, so not counted`;
+
+  // Why something of champion i's skill, as from `engine.member`, isn't counted, or why it can't be used: a line for each
+  // reason, with the game's text after the last.
+  function skillReasons(data, team, i, skill) {
+    const own = team.champions[i];
+    const why = skill.usable ? [
+      skill.needs && `Only there ${needsText(own.name, skill.needs)}`,
+      skill.luck && downToLuck(skill.luck, ' with all skill books'),
+      skill.unsure && "Does something that can't be worked out, so not counted",
+      skill.partly && 'Some of it is left out on purpose',
+      !skill.does.every(e => engine.comes(e, own)) && 'Not counted without 100% crit',
+    ].filter(Boolean) : [
+      skill.never ? "Can't be used before the boss's first turn"
+        : `Can't be used in this team, only ${needsText(own.name, skill.needs, 'it')}`,
+    ];
+    return why.map((reason, n) => n === why.length - 1 && skill.text ? `${reason}: ${skill.text}` : reason);
+  }
+
+  // The same for a passive that isn't counted.
+  const passiveReason = ({ luck, text }) => `${luck ? downToLuck(luck) : "Can't be worked out, so not counted"}: ${text}`;
+
   // A line each: its name, its Turn Meter fill, its MAX HP damage, what else moves the turns, what of it doesn't come
   // in this team, and why something isn't counted. The skill is champion i's, as `engine.member` has it.
   function skillTip(data, team, i, skill) {
@@ -1530,23 +1553,13 @@ const PAGE = (function () {
       else hits.push({ ...e });
     }
     const also = list(skill.does.filter(e => e.do !== 'hits' && e.do !== 'fill'));
-    const why = skill.usable ? [
-      skill.needs && `Only there ${needsText(name, skill.needs)}`,
-      skill.luck && `Down to luck, a chance of ${percent(skill.luck)} with all skill books, so not counted`,
-      skill.unsure && "Does something that isn't counted",
-      skill.partly && 'Some of it is left out on purpose',
-    ].filter(Boolean) : [
-      skill.never ? "Can't be used before the boss's first turn"
-        : `Can't be used in this team, only ${needsText(name, skill.needs, 'it')}`,
-    ];
-    if (why.length && skill.text) why.push(`${why.pop()}: ${skill.text}`);
     return [
       skill.name,
       `Turn Meter fill: ${list(skill.does.filter(e => e.do === 'fill')) || 'none'}`,
       `MAX HP damage: ${list(hits) || 'none'}`,
       also && `Also: ${also}`,
       ...skill.left.map(left),
-      ...why,
+      ...skillReasons(data, team, i, skill),
       hasNobody(skill, i, size) && 'There is nobody else in the team to use it on.',
     ].filter(Boolean).join('\n');
   }
@@ -1614,8 +1627,8 @@ const PAGE = (function () {
       (either ? ` ${either} helps.` : '');
   }
 
-  // The verdict, then a line for what is down to luck, one for what else isn't counted, each `left` out with its text,
-  // one for a tie that costs a failing team hits, and one for who stands at the edge in a team that works.
+  // The verdict, then a line for what is down to luck, one for what else isn't counted, each `left` out with a text that
+  // says why, one for a tie that costs a failing team hits, and one for who stands at the edge in a team that works.
   function verdictLines(data, team, judged, speeds) {
     const { works, hits, ahead, short, hasMore, uncounted, better } = judged, names = labels(data, team);
     const missed = short.map(({ who, landed, planned }) => `${names[who]} lands ${landed} of ${planned}`);
@@ -1625,12 +1638,12 @@ const PAGE = (function () {
         `${ahead < 0.05 ? 'less than 0.1' : ahead.toFixed(1)} ahead of it`
       : `Fails: ${hits} of ${engine.HITS} HP% hits before the boss moves${why}` }];
 
-    // The game's text of a skill can name the chance it has without books.
+    // A skill, for the reasons its own tooltip gives, or a passive.
     function leftOut({ who, source, form, slot, text, luck }) {
       const name = `${names[who]}'s ${source ?? slot + (form ? ' in the other form' : '')}`;
-      if (!luck) return { name, text };
-      const books = source ? '' : ' with all skill books';
-      return { name: `${name} (${percent(luck)})`, text: `A chance of ${percent(luck)}${books}: ${text}` };
+      const reasons = source ? [passiveReason({ luck, text })]
+        : skillReasons(data, team, who, engine.skillOf(engine.member(data, team, who).forms[form], slot));
+      return { name: luck ? `${name} (${percent(luck)})` : name, text: reasons.join('\n') };
     }
     const [lucky, unsure] = [u => u.luck, u => !u.luck].map(is => uncounted.filter(is).map(leftOut));
     if (lucky.length) lines.push({ says: 'Down to luck, not counted: ', left: lucky, isLuck: true });

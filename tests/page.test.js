@@ -340,9 +340,27 @@ test('what is not counted, with its text to read', () => {
   const html = verdict(DATA, team(['Luck', 500, 'A2'], ['Luck', 400]));
   assert.ok(text(html).includes(
     "Not counted, may change the turns: Luck 1's Aura [P], Luck 2's Aura [P], Luck 1's A2"));
-  assert.deepEqual(tips(html), ['Perhaps.', 'Perhaps.', 'Maybe.']);
-  assert.ok(text(verdict(DATA, team(['Twin', 500, 'A2', 'A2']))).endsWith(  // without 100% crit
-    "Not counted, may change the turns: Twin's A2 in the other form"));
+  const aura = "Can't be worked out, so not counted: Perhaps.";
+  assert.deepEqual(tips(html), [aura, aura, "Does something that can't be worked out, so not counted: Maybe."]);
+  const twin = verdict(DATA, team(['Twin', 500, 'A2', 'A2']));
+  assert.ok(text(twin).endsWith("Not counted, may change the turns: Twin's A2 in the other form"));
+  assert.deepEqual(tips(twin), ['Not counted without 100% crit: Bites.']);
+});
+
+test('a name under the verdict says why in the words of the skill\'s own tooltip, each reason and the text once', () => {
+  const data = dataWith({ Nick: ({ forms: [{ skills: [nick] }] }) => {
+    nick.luck = 0.15;
+    nick.does[1].needs = { allies: 1, names: ['Kin'] };
+  } });
+  const says = (crit, ...beside) => {
+    const own = tips(verdict(data, having(0, { crit }, team(['Nick', 500], ...beside.map(name => [name, 100])))));
+    assert.ok(skillTip(data, 'Nick', 'A1', { beside, crit }).endsWith(`\n${own[0]}`));
+    return own;
+  };
+  const luck = 'Down to luck, a chance of 15% with all skill books, so not counted';
+  assert.deepEqual(says(false, 'Kin'), [`${luck}\nNot counted without 100% crit: Nicks.`]);
+  // With the box checked, or where nothing comes for critical hits, luck alone is left.
+  assert.deepEqual([says(true, 'Kin'), says(false, 'Hits')], Array(2).fill([`${luck}: Nicks.`]));
 });
 
 test('what is down to luck stands first and in amber, apart from what else is not counted', () => {
@@ -351,10 +369,11 @@ test('what is down to luck stands first and in amber, apart from what else is no
     .map(([, kind, html]) => [kind, text(html), tips(html)]);
   const luck = "Down to luck, not counted: Dice's Odds [P] (25%), Dice's A1 (20%)";
   // The game's text can name the chance without books.
-  const why = ['A chance of 25%: Now and then.', 'A chance of 20% with all skill books: Maybe an Extra Turn.'];
+  const why = ['Down to luck, a chance of 25%, so not counted: Now and then.',
+    'Down to luck, a chance of 20% with all skill books, so not counted: Maybe an Extra Turn.'];
   assert.deepEqual(notes(team(['Dice', 500, 'A2'])), [['fix', luck, why]]);
   assert.deepEqual(notes(team(['Dice', 500, 'A2'], ['Kin', 100])), [['fix', luck, why],
-    ['note', "Not counted, may change the turns: Dice's Grudge [P]", ['With a Dwarf.']]]);
+    ['note', "Not counted, may change the turns: Dice's Grudge [P]", ["Can't be worked out, so not counted: With a Dwarf."]]]);
   // An A1 that joins is its owner's.
   assert.ok(notes({ ...team(['Band', 500, 'A2'], ['Dice', 100]), boss: 'Brutal' })[0][1].endsWith("Dice's A1 (20%)"));
 });
@@ -537,8 +556,8 @@ test("an ally's Extra Turn follows in the action, and both who acted are framed"
 });
 
 // The tooltip of a skill of the first champion in a team, beside others.
-function skillTip(data, name, slot, { form = 0, beside = [] } = {}) {
-  const given = team([name, 300], ...beside.map(other => [other, 300]));
+function skillTip(data, name, slot, { form = 0, beside = [], crit = false } = {}) {
+  const given = having(0, { crit }, team([name, 300], ...beside.map(other => [other, 300])));
   return PAGE.skillTip(data, given, 0, YABU.skillOf(YABU.member(data, given, 0).forms[form], slot));
 }
 
@@ -558,8 +577,8 @@ test("a skill's tooltip", () => {
     [DATA, 'Late', 'A2', 0, `Nudge\n${none}\nAlso: 15% Increase SPD to everyone for 1 turn`],
     [DATA, 'Twin', 'A2', 0, `Change\n${none}\nAlso: the other form, with an Extra Turn`],
     [DATA, 'Twin', 'A2', 1, 'Bite\nTurn Meter fill: 15% to itself for each of 3 critical hits\n' +
-      "MAX HP damage: 5% of the target's MAX HP per hit, 3 hits"],
-    [DATA, 'Luck', 'A2', 0, `Gamble\n${none}\nDoes something that isn't counted: Maybe.`],
+      "MAX HP damage: 5% of the target's MAX HP per hit, 3 hits\nNot counted without 100% crit: Bites."],
+    [DATA, 'Luck', 'A2', 0, `Gamble\n${none}\nDoes something that can't be worked out, so not counted: Maybe.`],
   ]) assert.equal(skillTip(data, name, slot, { form }), tip);
   assert.ok(skillTip(DATA, 'Gift', 'A2', { beside: ['Hits'] }).endsWith('\nMAX HP damage: none'));
   assert.ok(skillTip(GAME, 'Sydax King-killer', 'A2').includes(
@@ -676,7 +695,16 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
   assert.deepEqual(last(DATA, 'Dice', 'A1'),
     ['Down to luck, a chance of 20% with all skill books, so not counted: Maybe an Extra Turn.']);
   assert.deepEqual(last(DATA, 'Dice', 'A2'), ['Some of it is left out on purpose: Fills a random ally too.']);
-  assert.deepEqual(last(DATA, 'Nick', 'A1'), []);  // its text is there for its critical hits
+
+  // What comes for critical hits is counted with 100% crit, and only what comes in this team is missed without it.
+  const nick = (data, crit, ...beside) => skillTip(data, 'Nick', 'A1', { beside, crit }).split('\n').slice(3);
+  const crits = 'Not counted without 100% crit: Nicks.';
+  assert.deepEqual([nick(DATA, true), nick(DATA, false)], [[], [crits]]);
+  const alone = dataWith({ Nick: ({ forms: [{ skills }] }) => {
+    skills[0].does[1].unless = { allies: 1, names: ['Kin'] };
+  } });
+  assert.deepEqual([nick(alone, false, 'Hits'), nick(alone, false, 'Kin')],
+    [[crits], ['Not beside Kin: 10% Turn Meter fill to itself on a critical hit']]);
 
   const marked = change => dataWith({ Chief: ({ forms: [{ skills }] }) => { change(skills[3]); } });
   const textless = marked(skill => { delete skill.text; });
