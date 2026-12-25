@@ -468,8 +468,9 @@ test('the team the page opens with', () => {
 
 test('the default team works', () => {
   assert.equal(YABU.problem(GAME, PAGE.DEFAULT), null);
-  const judged = YABU.judge(GAME, PAGE.DEFAULT);
-  assert.ok(judged.works && judged.hits === 18 && judged.ahead.toFixed(1) === '5.6');
+  const { champions, leader, presence } = PAGE.DEFAULT, judged = YABU.judge(GAME, PAGE.DEFAULT);
+  assert.deepEqual([champions[leader]?.name, presence], ['Lyssandra', 6]);
+  assert.ok(judged.works && judged.hits === 18 && judged.ahead.toFixed(1) === '24.8');
   assert.deepEqual(PAGE.decode(GAME, PAGE.encode(PAGE.DEFAULT)), PAGE.DEFAULT);
 });
 

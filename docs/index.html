@@ -1864,7 +1864,7 @@ const PAGE = (function () {
   const once = slot => [[{ skill: slot }], []];
   const starter = (name, speed, journal, crit, skills) => ({ name, speed, ...NO_GEAR, journal, crit, skills });
   const DEFAULT = {
-    boss: 'Brutal', leader: null, presence: 0,
+    boss: 'Brutal', leader: 0, presence: 6,
     champions: [
       starter('Lyssandra', 478, 5, false, both('A3')),
       starter('Gnut', 356, 0, true, both('A3')),
