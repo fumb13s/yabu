@@ -1449,6 +1449,8 @@ const YABU = (function () {
     const effects = {
       fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
       haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
+      prolong: ({ turns }, to) => { for (const { haste } of to) if (haste) haste.turns += turns; },
+      spread: (e, to, c) => reach('others', c).forEach(other => hasten(other, c.haste.percent, c.haste.turns)),
       cut: ({ turns, skill }, to) => to.forEach(other => {
         const left = other.cooldowns;
         for (const { slot, fixed } of formOf(other).skills) {
@@ -1472,7 +1474,8 @@ const YABU = (function () {
       const isFirst = !c.known.includes(skill), name = target?.record.name;
       if (isFirst) c.known.push(skill);
       const comesNow = e => comes(e, c.own) && (!e.first || isFirst) &&
-        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting);
+        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting) &&
+        (e.do !== 'spread' || c.haste);
       for (const e of skill.does) {
         if (!comesNow(e)) continue;
         const to = reach(e.to ?? 'self', c, target);

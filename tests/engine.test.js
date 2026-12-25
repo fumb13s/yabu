@@ -68,6 +68,27 @@ test('which Increase SPD stays', () => {
   }
 });
 
+const hasteOn = (tick, fight) => fight.ticks[tick - 1].haste.map(held => held && [held.percent, held.turns]);
+
+test('Increase SPD made longer', () => {
+  // Placed on tick 3 for 2 turns, made longer on tick 4 by Long, whose turn it is.
+  assert.deepEqual(hasteOn(5, YABU.fight(DATA, team(['Lead', 500, 'A3'], ['Long', 490, 'A2']))), [[30, 3], [30, 2]]);
+  const { ticks } = YABU.fight(DATA, team(['Long', 500, 'A2']));
+  assert.ok(ticks.every(({ haste: [held] }) => held === null));
+});
+
+test('Increase SPD shared, with the turns it has left', () => {
+  const shared = (data, ...second) => hasteOn(7, YABU.fight(data, team(['Long', 500, 'A3', 'A4'], second)));
+  assert.deepEqual(shared(DATA, 'Hitter', 300), [[30, 1], [30, 2]]);  // on tick 6 Long had 2 left, and that turn took one
+  // One who placed its own on tick 4 keeps it where it lasts longer.
+  for (const [turns, left] of [[3, 3], [1, 2]]) {
+    const data = dataWith({ Lead: ({ forms: [{ skills }] }) => { Object.assign(skills[2].does[0], { turns, to: 'self' }); } });
+    assert.deepEqual(shared(data, 'Lead', 490, 'A3'), [[30, 1], [30, left]]);
+  }
+  const { ticks } = YABU.fight(DATA, team(['Long', 500, 'A4'], ['Hitter', 300]));
+  assert.ok(ticks.every(({ haste }) => haste.every(held => held === null)));
+});
+
 test('the hits add up, and the 18th tells how far ahead of the boss it lands', () => {
   const fight = YABU.fight(DATA, team(['Hitter', 500, 'A2', 'A2', 'A2', 'A2', 'A2', 'A2', 'A2']));
   assert.deepEqual(all(fight).filter(t => t.hits).map(t => [t.hits, t.sum]),
