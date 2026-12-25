@@ -1,131 +1,255 @@
-// What data.json has to hold for the engine, whoever is in it: a guard for the file's next version.
+// What data.json has to hold for the engine and the page, whoever is in it: a guard for the file's next version. Each test
+// names all that fail it, with the champion, the skill and what is wrong.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
 const GAME = require('../data.json');
 const { own } = require('./helpers.js');
 
-// Checks every champion, and names each that fails, with the first thing wrong with it.
-function eachChampion(check) {
+// ---- What there is to check: what each is called, then what a check is given
+
+const champions = () => GAME.champions.map(champion => [champion.name, champion]);
+const forms = () => GAME.champions.flatMap(champion => (champion.forms ?? []).map((form, n) =>
+  [champion.name + (n ? ' in the other form' : ''), form, champion, n]));
+const skills = () => forms().flatMap(([called, form, champion, n]) => (form.skills ?? []).map(skill =>
+  [`${called}, ${skill.slot}`, skill, form, champion, n]));
+const passives = () => forms().flatMap(([called, form]) => (form.passives ?? []).map(passive =>
+  [`${called}, ${passive.unsure ?? passive.partly ?? 'a passive'}`, passive]));
+
+// Of each that fails a check, the first thing wrong with it.
+function every(things, check) {
   const wrong = [];
-  for (const champion of GAME.champions) {
+  for (const [called, ...thing] of things) {
     try {
-      check(champion);
+      check(...thing);
     } catch (error) {
-      wrong.push(`${champion.name}: ${error.message}`);
+      wrong.push(`${called}: ${error.message}`);
     }
   }
   assert.deepEqual(wrong, []);
 }
 
-// A boss half as fast as the slowest there is, so that a Metamorph back comes off its cooldown before the fight ends.
-const SLOW = { ...GAME, bosses: { Easy: 60 } };
-const GEAR = { supersonic: true, journal: 6, gems: 1, crit: true };
+// ---- The words, and what each can hold
 
-// Plays a team in which a champion uses a skill of a form, the other one by its Metamorph. A second champion of the same
-// name is there for the skills that go to an ally.
-function use({ name, forms }, form, skill) {
-  const slot = `${skill.slot}${form ? ' in the other form' : ''}`;
-  const pick = { skill: skill.slot, on: YABU.allies(skill, 0, 2)?.at(-1) };
-  const picked = form ? [{ skill: forms[0].skills.find(YABU.isMorph)?.slot }, pick] : [pick];
-  const champions = [picked, []].map(before => own(name, 700, [before, []], GEAR));
-  const given = { boss: 'Easy', leader: 0, presence: 6, champions };
-  const problem = YABU.problem(SLOW, given);
-  assert.ok(problem === null, `${slot}: ${problem}`);
-
-  const { ticks, hits } = YABU.fight(SLOW, given), { tm } = ticks.at(-1);
-  assert.ok([hits, ...ticks.flatMap(tick => tick.tm)].every(Number.isFinite), `${slot} gives what is no number`);
-  assert.ok(ticks.some(({ turns }) => turns.some(t => t.who === 0 && t.form === form && t.slot === skill.slot)),
-    `${slot} is never used`);
-  assert.ok(Math.max(...tm) - tm.at(-1) < 1e-5, `${slot}: the fight is cut off before the boss's turn`);
+// Checks that something has every word in `must`, and beside those only words in `may`, each with a value its check takes.
+// With a word missing, unknown or out of place the engine would mostly play on.
+function fits(what, thing, must, may = {}) {
+  const checks = { ...must, ...may };
+  for (const word in must) assert.ok(word in thing, `${what} has no "${word}"`);
+  for (const [word, value] of Object.entries(thing)) {
+    assert.ok(word in checks, `${what} can't have "${word}"`);
+    assert.ok(checks[word](value), `${what} can't have "${word}": ${JSON.stringify(value)}`);
+  }
+  return true;
 }
 
-test('every skill can be picked, and is used in a fight that goes on to the end', () => {
-  eachChampion(champion => champion.forms.forEach(({ skills }, form) => {
-    for (const skill of skills) use(champion, form, skill);
-  }));
-});
-
-test('no A1 is used on an ally: it stands in for other skills, and nobody picks an ally for it then', () => {
-  eachChampion(({ forms }) => {
-    for (const form of forms) assert.ok(!YABU.allies(YABU.skillOf(form, 'A1'), 0, 2), 'an A1 used on an ally');
-  });
-});
-
-const isPart = value => Number.isFinite(value) && value > 0;
-const isWholeFrom = (least, value) => YABU.isWhole(value, least, Infinity);
+const oneOf = (...values) => value => values.includes(value);
+const isTrue = value => value === true;
 const isText = value => typeof value === 'string' && value.trim() !== '';
+const isWhole = (least, most = Infinity) => value => YABU.isWhole(value, least, most);
+const isCount = isWhole(1);
+// A part of 1, not a percent. Some fills are over 100%.
+const isPart = (value, most = 1) => Number.isFinite(value) && value > 0 && value <= most;
+const isFill = value => isPart(value, 4);
+const isChance = value => isPart(value) && value < 1;
 
-// The numbers of what a skill does. With others, or with none, the engine would mostly play on.
-const NUMBERS = {
-  fill: e => isPart(e.part),
-  hits: e => isWholeFrom(1, e.count) && isPart(e.part),
-  haste: e => [15, 30].includes(e.percent) && isWholeFrom(1, e.turns),
-  cut: e => e.turns === null || isWholeFrom(1, e.turns),
+// A name, an affinity or a faction that a champion here has.
+const isSomebodys = kind => value => {
+  const isThere = GAME.champions.some(champion => champion[kind] === value);
+  assert.ok(isThere, `nobody has the ${kind} ${JSON.stringify(value)}`);
+  return true;
+};
+const isName = isSomebodys('name');
+const areNames = value => Array.isArray(value) && value.length > 0 && value.every(isName);
+// For whom an aura or a boost is, where it isn't for everyone.
+const FOR_SOME = { affinity: isSomebodys('affinity'), faction: isSomebodys('faction') };
+
+// So many others in the team, of a faction or with one of some names.
+function areOthers(value) {
+  assert.ok('faction' in value || 'names' in value, 'neither "faction" nor "names" for whom it asks for');
+  return fits('whom it asks for', value,
+    { allies: isWhole(1, 5), ...('names' in value ? { names: areNames } : { faction: FOR_SOME.faction }) });
+}
+
+const isAura = aura => aura === null ||
+  fits('the aura', aura, 'flat' in aura ? { flat: isCount } : { part: isPart }, FOR_SOME);
+
+const CHAMPION = {
+  name: isText, short: isText, affinity: isText, faction: isText, aura: isAura,
+  groups: value => Array.isArray(value) && value.every(oneOf('fills', 'hits', 'cooldowns')),
+  forms: value => Array.isArray(value) && [1, 2].includes(value.length),
+};
+const FORM = { speed: isCount, skills: Array.isArray, passives: Array.isArray };
+const SKILL = {
+  slot: isText, name: isText, cooldown: isWhole(0), aim: oneOf('enemy', 'ally', 'other ally', 'none'), does: Array.isArray,
+};
+const MARKS = { unsure: isTrue, partly: isTrue, never: isTrue, luck: isChance };  // each asks for a text
+
+// What a skill does, each with the words it has to have, and those it can have. The hits a plan holds are counted without
+// a look at whom a skill is used on, or how often it was, and its forms as if every Metamorph came.
+const isReached = oneOf('all', 'others', 'self', 'target', 'rest');
+const inTeam = { needs: areOthers, unless: areOthers }, given = { ...inTeam, on: isName, notOn: isName, first: isTrue };
+const EFFECTS = {
+  fill: [{ part: isFill, to: isReached }, { ...given, each: isPart, crits: isCount }],
+  haste: [{ percent: oneOf(15, 30), turns: isCount, to: isReached }, { ...given, crits: isCount }],
+  prolong: [{ turns: isCount, to: isReached }, given],
+  spread: [{}, given],
+  cut: [{ turns: value => value === null || isCount(value), to: isReached }, { ...given, skill: isText }],
+  extra: [{}, { ...given, once: isTrue, to: oneOf('target') }],
+  morph: [{}],
+  hits: [{ count: isCount, part: isPart }, inTeam],
+  join: [{ to: value => isReached(value) || areNames(value) }, given],
 };
 
-test('every form has a speed, every skill a cooldown, and all that a skill does its numbers', () => {
-  eachChampion(({ forms }) => {
-    for (const { speed, skills } of forms) {
-      assert.ok(isWholeFrom(1, speed), `the base speed ${speed}`);
-      for (const { slot, cooldown, does } of skills) {
-        assert.ok(isWholeFrom(0, cooldown), `${slot} has the cooldown ${cooldown}`);
-        const wrong = does.find(e => NUMBERS[e.do]?.(e) === false);
-        assert.ok(!wrong, `${slot} has a number wrong or missing, ${JSON.stringify(wrong)}`);
-      }
+// A passive's, by what kind it is.
+const boost = kind => ({ boosts: oneOf(kind), part: isPart });
+const PASSIVES = {
+  'turn end': [{ at: isText, part: isPart, to: oneOf('all', 'others', 'self') }],
+  received: [boost('received')],
+  team: [boost('team'), FOR_SOME],
+  unsure: [{ unsure: isText, text: isText }, { luck: isChance }],
+  partly: [{ partly: isText, text: isText }, { luck: isChance }],
+};
+const kindOf = passive => passive.at ?? passive.boosts ?? ['unsure', 'partly'].find(kind => kind in passive);
+
+test('every champion and every form has all its words, and no others', () => {
+  every(champions(), champion => fits('the champion', champion, CHAMPION));
+  every(forms(), form => fits('the form', form, FORM));
+});
+
+test('every skill, and all it does, is in words the engine knows, with what they can hold', () => {
+  every(skills(), skill => {
+    fits('the skill', skill, SKILL, { ...MARKS, fixed: isTrue, needs: areOthers, text: isText });
+    for (const { do: what, ...effect } of skill.does) {
+      assert.ok(what in EFFECTS, `it does ${JSON.stringify(what)}, which nothing knows`);
+      fits(`"${what}"`, effect, ...EFFECTS[what]);
     }
   });
 });
 
-test('every aura and boost for one affinity or faction is for one that a champion has', () => {
-  eachChampion(champion => {
-    const { aura, forms } = champion;
-    assert.ok(aura !== undefined, 'neither an aura nor null for none');
-    for (const kind of ['affinity', 'faction']) {
-      assert.ok(isText(champion[kind]), `no ${kind}`);
-      for (const gift of [aura ?? {}, ...forms.flatMap(form => form.passives)]) {
-        const known = !(kind in gift) || GAME.champions.some(other => other[kind] === gift[kind]);
-        assert.ok(known, `no champion has the ${kind} ${gift[kind]}`);
-      }
-    }
-  });
-});
-
-// The four kinds of passive.
-const KINDS = [
-  p => p.at === 'turn end' && isPart(p.part) && ['all', 'others', 'self'].includes(p.to),
-  p => p.boosts === 'received' && isPart(p.part),
-  p => p.boosts === 'team' && isPart(p.part),
-  p => isText(p.unsure) && isText(p.text),
-];
-
-test('every passive is one of the kinds the engine knows', () => {
-  eachChampion(({ forms }) => {
-    for (const passive of forms.flatMap(form => form.passives)) {
-      assert.ok(KINDS.filter(is => is(passive)).length === 1, `a passive of no kind, ${JSON.stringify(passive)}`);
-    }
-  });
-});
-
-test('a skill that can be named as not counted has a name and a text', () => {
-  eachChampion(({ forms }) => {
-    for (const { slot, name, text, unsure, does } of forms.flatMap(form => form.skills)) {
-      if (unsure || does.some(e => e.crits)) assert.ok(isText(name) && isText(text), `${slot} has no name or no text`);
-    }
+test('every passive is of a kind the engine knows, in its words', () => {
+  every(passives(), passive => {
+    const kind = PASSIVES[kindOf(passive)];
+    assert.ok(kind, `of no kind that is known, ${JSON.stringify(passive)}`);
+    const [must, may] = kind;
+    fits('the passive', passive, must, { ...may, needs: areOthers });
   });
 });
 
 const repeated = list => list.filter((value, i) => list.indexOf(value) !== i);
 
-test('every name is there once', () => {
+test('every name is there once, and every slot once in a form', () => {
   assert.deepEqual(repeated(GAME.champions.map(({ name }) => name)), []);
+  every(forms(), ({ skills }) => {
+    const twice = repeated(skills.map(({ slot }) => slot));
+    assert.ok(!twice.length, `more than one skill in ${twice}`);
+  });
 });
 
-test('every slot is there once in a form', () => {
-  eachChampion(({ forms }) => {
-    for (const { skills } of forms) {
-      const twice = repeated(skills.map(({ slot }) => slot));
-      assert.ok(!twice.length, `more than one skill in ${twice}`);
+// ---- What the engine and the page take for granted
+
+test('every form has an A1 that can always stand in for another skill, on no ally, and does the same each time', () => {
+  every(forms(), form => {
+    const hit = YABU.skillOf(form, 'A1');
+    assert.ok(hit, 'no A1');
+    assert.ok(!hit.never && !hit.needs, "the A1 can't always be used");
+    assert.ok(hit.cooldown === 0, `the A1 has the cooldown ${hit.cooldown}`);
+    assert.ok(!YABU.allies(hit, 0, 2), 'the A1 is used on an ally, whom nobody picks for it');
+    assert.ok(!YABU.isMorph(hit), 'the A1 is a Metamorph');
+    assert.ok(!hit.does.some(e => e.first), 'the A1 does something the first time alone');
+  });
+});
+
+test('a champion with two forms has one Metamorph to the other, which can always be used, and any other has none', () => {
+  every(forms(), ({ skills }, { forms }, n) => {
+    const morphs = skills.filter(YABU.isMorph), isEnough = n ? morphs.length < 2 : morphs.length === forms.length - 1;
+    assert.ok(isEnough, `it has this many forms: ${forms.length}, and Metamorphs in this one: ${morphs.length}`);
+    for (const { slot, never, needs } of morphs) assert.ok(!never && !needs, `its Metamorph, ${slot}, can't always be used`);
+  });
+});
+
+test('only a skill used on an ally has something that hangs on which ally that is', () => {
+  every(skills(), skill => {
+    const hangs = skill.does.find(e => ['target', 'rest'].includes(e.to) || e.on || e.notOn);
+    assert.ok(!hangs || YABU.allies(skill, 0, 2), `"${hangs?.do}" hangs on an ally, but the aim is "${skill.aim}"`);
+  });
+});
+
+test("what a skill does the first time alone doesn't come beside a second one of its user", () => {
+  every(skills(), ({ does }, form, { name }) => {
+    const lone = does.find(e => e.first && !e.unless?.names?.includes(name));
+    assert.ok(!lone, `"${lone?.do}" has "first", but no "unless" with ${name}`);
+  });
+});
+
+test('a skill cuts the cooldown of one that is there, and has others join once', () => {
+  every(skills(), ({ does }, form) => {
+    const lost = does.find(e => e.skill && !YABU.skillOf(form, e.skill));
+    assert.ok(!lost, `it cuts the cooldown of ${lost?.skill}, which isn't there`);
+    assert.ok(does.filter(e => e.do === 'join').length < 2, 'more than one "join"');
+  });
+});
+
+test('what can be named as not counted has a text, and nothing is both unsure and left out on purpose', () => {
+  every(skills(), skill => {
+    const asks = [...Object.keys(MARKS).filter(mark => mark in skill), ...(skill.does.some(e => e.crits) ? ['crits'] : [])];
+    assert.ok(!asks.length || isText(skill.text), `"${asks[0]}", but no text`);
+    assert.ok(!skill.unsure || !skill.partly, '"partly" beside "unsure"');
+  });
+});
+
+test('those with HP% hits, and no others, are in the group for them', () => {
+  every(champions(), ({ groups, forms }) => {
+    const hits = forms.some(({ skills }) => skills.some(({ does }) => does.some(e => e.do === 'hits')));
+    assert.ok(hits === groups.includes('hits'), hits ? 'HP% hits, but not in "hits"' : 'in "hits", but no HP% hits');
+  });
+});
+
+// ---- Every skill in a fight
+
+// A boss half as fast as the slowest there is, so that a Metamorph back comes off its cooldown before the fight ends.
+const SLOW = { ...GAME, bosses: { Easy: 60 } };
+const GEAR = { supersonic: true, journal: 6, gems: 1, crit: true };
+const teamOf = (...names) =>
+  ({ boss: 'Easy', leader: 0, presence: 6, champions: names.map(name => own(name, 700, [[], []], GEAR)) });
+
+const isMet = (needs, ...names) => YABU.areThere(GAME, teamOf(...names), 0, needs);
+
+// The champion with those its skill, or something that does, needs in the team, or else with a second one of itself.
+function withAllies({ name }, skill) {
+  const names = [name];
+  for (const { needs } of [skill, ...skill.does]) {
+    while (needs && names.length < 6 && !isMet(needs, ...names)) {
+      names.push(needs.names?.[0] ?? GAME.champions.find(({ faction }) => faction === needs.faction).name);
     }
+  }
+  return names.length > 1 ? names : [name, name];
+}
+
+// Whether the first of a team uses a skill of a form, the other one by its Metamorph. Where it doesn't, its A1 has to take
+// the skill's place.
+function isUsed(names, { forms }, form, skill) {
+  const team = teamOf(...names), pick = { skill: skill.slot, on: YABU.allies(skill, 0, names.length)?.at(-1) };
+  team.champions[0].skills[0] = form ? [{ skill: forms[0].skills.find(YABU.isMorph)?.slot }, pick] : [pick];
+  const problem = YABU.problem(SLOW, team);
+  assert.ok(problem === null, problem);
+
+  const { ticks, hits } = YABU.fight(SLOW, team), { tm } = ticks.at(-1);
+  assert.ok([hits, ...ticks.flatMap(tick => tick.tm)].every(Number.isFinite), 'it gives what is no number');
+  assert.ok(Math.max(...tm) - tm.at(-1) < 1e-5, "the fight is cut off before the boss's turn");
+  const turns = ticks.flatMap(tick => tick.turns).filter(turn => turn.who === 0 && turn.form === form);
+  if (turns.some(turn => turn.slot === skill.slot)) return true;
+  const gaveWay = turns.some(turn => turn.slot === 'A1' && turn.barred === skill.slot);
+  assert.ok(gaveWay, 'neither it nor the A1 in its place is used');
+  return false;
+}
+
+test("every skill is used in a fight that goes on to the end, and where it can't be, the A1 takes its place", () => {
+  every(skills(), (skill, form, champion, n) => {
+    const isThere = isUsed(withAllies(champion, skill), champion, n, skill);
+    assert.ok(isThere === !skill.never, skill.never ? 'it is used, but has "never"' : 'it is never used');
+    if (!skill.needs) return;
+    const { name } = GAME.champions.find(({ name }) => !isMet(skill.needs, champion.name, name));
+    assert.ok(!isUsed([champion.name, name], champion, n, skill), 'it is used without those it needs');
   });
 });
