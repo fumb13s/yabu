@@ -4,6 +4,7 @@ const YABU = (function () {
   const TICK = 300647710 / 2 ** 32;  // of the speed, added to a turn meter each tick: the game's 0.07, a hair less
   const FULL = 100 - 1e-9;      // a turn meter that gives a turn
   const LEVEL = 1e-6;           // turn meters no further apart than this tie
+  const ROUNDING = 1e-6;        // points of speed: more than rounding can add to a `room`
   const HITS = 18;              // the HP% hits a team needs
   const MOST_TICKS = 400;       // past either of these, the next turn is the boss's
   const MOST_TURNS = 200;
@@ -91,8 +92,8 @@ const YABU = (function () {
   // Plays a fight up to the boss's first turn, or until `enough` hits have landed.
   //   speeds  listed speeds in place of the team's, by place
   //   first   picks who goes first of those who tie
-  //   watch   {who, step, room}: `room` is narrowed to how many points the listed speed of `who` can go, up for a `step`
-  //           of 1 or down for -1, with every tick still giving the same turn
+  //   watch   {who, step, room}: `room` is narrowed to how many points the listed speed of `who` has to go, up for a `step`
+  //           of 1 or down for -1, before a tick can give another turn
   function play({ data, champions, bossSpeed }, { speeds, first, watch, enough = Infinity }) {
     const boss = champions.length;
     const tm = Array(boss + 1).fill(0);
@@ -290,10 +291,11 @@ const YABU = (function () {
 
   // The first listed speed, from champion i's present one up for a `step` of 1 or down for -1, at which the team works, or
   // at which it doesn't, as `wanted`. Null where there is none.
-  // It skips the speeds that can't have another verdict. The fights at one speed all narrow the same `room`, so within it
-  // each of them can still be had, turn for turn. Where one fails, the team goes on failing, whatever its other fights do.
-  // Where all work, it goes on working, for there are no others: a tie changes only as champion i comes level with someone
-  // or stops being so, and the room ends short of both. Once it is in a tie there is no room, and the next speed is tried.
+  // It skips the speeds that can't have another verdict. The fights at one speed all narrow the same `room`, so short of its
+  // end each of them can still be had, turn for turn. Where one fails, the team goes on failing, whatever its other fights
+  // do. Where all work, it goes on working, for there are no others: a tie changes only as champion i comes level with
+  // someone or stops being so, and the room ends at the first of these, or before. The next speed tried is the first whole
+  // one at that end or past it. In a tie there is no room, and it is the very next.
   function seek(data, team, i, step, wanted) {
     const prepared = prepare(data, team), speeds = [];
     let { speed } = team.champions[i];
@@ -306,7 +308,7 @@ const YABU = (function () {
         if (!works) break;
       }
       if (works === wanted) return speed;
-      speed += step * (1 + Math.max(0, Math.floor(watch.room)));
+      speed += step * Math.max(1, Math.ceil(watch.room - ROUNDING));
     }
     return null;
   }

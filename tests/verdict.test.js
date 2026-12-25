@@ -5,12 +5,24 @@ const { DATA, near, picks, own, team, T, having, at, dataWith, ALL_AT_ONCE } = r
 
 const everyone = of => of.champions.map((_, i) => i);
 
-// Lead's fill brings a Hitter with all its hits at once to 100.0000003 on tick 4, by a boost made for it, and Cut at 250 to
-// 99.9999998. The boss acts on tick 5, so Hitter has to go first.
-const HAIR = dataWith({ Hitter: ({ forms: [{ passives }] }) => {
-  passives.push({ boosts: 'received', part: 32.8000005 / 30 - 1 });
-} }, ALL_AT_ONCE);
+// The data with all the hits at once, and with boosts of what some champions receive, made to bring turn meters within a
+// hair of each other.
+const receiving = parts => dataWith(Object.fromEntries(Object.entries(parts).map(([name, part]) =>
+  [name, ({ forms: [{ passives }] }) => { passives.push({ boosts: 'received', part }); }])), ALL_AT_ONCE);
+
+// Lead's fill brings Hitter to 100.0000003 on tick 4, and Cut at 250 to 99.9999998. The boss acts on tick 5, so Hitter has
+// to go first.
+const HAIR = receiving({ Hitter: 32.8000005 / 30 - 1 });
 const hair = speed => ({ ...team(['Lead', 500, 'A2'], ['Hitter', 240, 'A2'], ['Cut', speed]), boss: 'Brutal' });
+
+// After Reset's fill, Second at 260 is a millionth ahead of Cut on tick 4, the most that is still a tie. From 261 on it goes
+// first, and its own fill gives Hitter a turn before the boss.
+const EDGE = receiving({ Reset: 0.09333336333333332, Second: 0.09333338333333333, Cut: 0.09333333333333332 });
+const edge = speed => ({
+  boss: 'Brutal', leader: null, presence: 0,
+  champions: [own('Reset', 490, picks(['A2']), { supersonic: true }), own('Second', speed, picks(['A3'])),
+    own('Hitter', 240, picks(['A2'])), own('Cut', 260, picks())],
+});
 
 test('a team that works, and one whose third hitter is too slow', () => {
   const good = YABU.judge(DATA, T);
@@ -48,6 +60,7 @@ test('the speeds are those that a verdict at every one of them gives', () => {
   for (const [data, given] of [
     ...[T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330)), twin].map(given => [DATA, given]),
     ...[240, 250, 260].map(speed => [HAIR, hair(speed)]),
+    ...[250, 261, 700].map(speed => [EDGE, edge(speed)]),
   ]) {
     for (const i of everyone(given)) {
       const { speed } = given.champions[i];
@@ -68,6 +81,14 @@ test('a champion a hair short of 100 has no turn yet, not even by a tie with one
   near(short.ticks[3].tm[2], short.ticks[3].tm[1]);  // as near as those who tie
   assert.deepEqual([short.works, short.tied, short.ticks[3].who], [true, false, 1]);
   assert.deepEqual([over.works, over.tied, over.ticks[3].who], [false, false, 2]);
+});
+
+test('a speed is tried where it only just makes a tie', () => {
+  assert.deepEqual([260, 261].map(speed => {
+    const { works, tied } = YABU.judge(EDGE, edge(speed));
+    return [works, tied];
+  }), [[false, true], [true, false]]);
+  assert.deepEqual([261, 700].map(speed => YABU.worksAt(EDGE, edge(speed), 1)), [[261, null], [261, null]]);
 });
 
 test('speeds up to 700, where a lone hitter only has to be faster than the boss', () => {
