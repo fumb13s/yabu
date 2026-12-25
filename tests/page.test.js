@@ -693,11 +693,15 @@ test('why a field is marked is shown beside it, and told, for as long as it is m
   }
   page.hover(page.find('gem', 1, { n: 0 }), { x: 600, y: 300 });
   assert.deepEqual([...said(), style.left, style.top], ['Invigorated: not worn', why, '614px', '314px']);
-  page.hover(page.part('verdict'));
+  page.leaveWindow();
   assert.deepEqual([...said(), style.left, style.top], [why, why, '200px', '336px']);
 
+  const told = page.part('wrong').firstChild;
+  page.fill('7010');
+  assert.equal(page.part('wrong').firstChild, told);  // told once, not at each letter
   page.fill('70');
-  assert.deepEqual([...said(), field.getAttribute('aria-describedby')], [null, '', null]);
+  assert.deepEqual([...said(), page.says('tip')], [null, '', '']);  // a hidden box has nothing to read out either
+  assert.equal(field.getAttribute('aria-describedby'), null);
   page.fill('');
   assert.deepEqual(said(), [why, why]);
   page.click(page.find('gem', 2, { n: 0 }));
@@ -734,6 +738,26 @@ test('the reason for a mark stays by its field as the page is scrolled, and goes
 
   page.hover(page.find('gem', 1, { n: 0 }), { x: 600, y: 300 });
   assert.deepEqual([scrolledTo(200, 200), tipOf(page)], [['614px', '314px'], 'Invigorated: not worn']);
+});
+
+test('Escape takes a tooltip away, and the reason for a mark until something else is typed', () => {
+  const page = opened(DATA, { hash: linkTo(T) });
+  page.tab();
+  assert.match(tipOf(page), /^The boss's speed/);
+  page.escape();
+  assert.equal(tipOf(page), null);
+
+  page.click(page.find('speed', 1));
+  page.fill('');
+  const why = tipOf(page);
+  assert.match(why, /^This has to be/);
+  page.escape();
+  page.hover(page.find('speed', 1));
+  page.scroll();
+  page.leaveWindow();
+  assert.deepEqual([tipOf(page), page.says('wrong')], [null, why]);  // it is still marked
+  page.fill('0');
+  assert.equal(tipOf(page), why);
 });
 
 test('a tap on one thing after another shows what each says', () => {

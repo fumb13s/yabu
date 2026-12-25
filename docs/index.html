@@ -2399,7 +2399,11 @@ const PAGE = (function () {
     // On a tap the box is up before the focus leaves what was tapped last.
     document.addEventListener('focusout', ({ target }) => { if (target.closest('[data-tip]') === shown) hide(); });
     document.addEventListener('touchmove', showMark);
-    document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
+    document.addEventListener('keydown', ({ key }) => {
+      if (key !== 'Escape') return;
+      markedField()?.removeAttribute('data-tip');  // or the mouse would bring its reason back
+      hide();
+    });
     const renewTip = () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
     return { renewTip, showMark };
   }

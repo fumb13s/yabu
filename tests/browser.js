@@ -257,6 +257,10 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     },
 
     hover: moveTo,
+    leaveWindow() {
+      document.fire('mouseout', over, { relatedTarget: null });
+      over = null;
+    },
     scroll() { document.fire('scroll', document); },
     click,
     // The finger is up before anything of the mouse comes. After a drag nothing of it does.
@@ -284,6 +288,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
         });
       }
     },
+    escape() { key('Escape'); },
     enter() { key('Enter', on => on.nodeName === 'BUTTON' ? document.fire('click', on) : on.tell()); },
     // Puts whole values into the field in use, or picks from the menu in use.
     fill(...values) {
