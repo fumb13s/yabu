@@ -185,11 +185,15 @@ test('every form has an A1 that can always stand in for another skill, on no all
   });
 });
 
-test('a champion with two forms has one Metamorph to the other, which can always be used, and any other has none', () => {
-  every(forms(), ({ skills }, { forms }, n) => {
-    const morphs = skills.filter(YABU.isMorph), isEnough = n ? morphs.length < 2 : morphs.length === forms.length - 1;
-    assert.ok(isEnough, `it has this many forms: ${forms.length}, and Metamorphs in this one: ${morphs.length}`);
-    for (const { slot, never, needs } of morphs) assert.ok(!never && !needs, `its Metamorph, ${slot}, can't always be used`);
+test('a champion with two forms has one Metamorph in each, which can always be used, and any other has none', () => {
+  every(forms(), ({ skills }, { forms }) => {
+    const morphs = skills.filter(YABU.isMorph);
+    assert.ok(morphs.length === forms.length - 1,
+      `it has this many forms: ${forms.length}, and Metamorphs in this one: ${morphs.length}`);
+    for (const { slot, never, needs, does } of morphs) {
+      assert.ok(!never && !needs, `its Metamorph, ${slot}, can't always be used`);
+      assert.ok(!does.some(e => e.do === 'extra'), `its Metamorph, ${slot}, has an "extra" beside the Extra Turn it gives`);
+    }
   });
 });
 
