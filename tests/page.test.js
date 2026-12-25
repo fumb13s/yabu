@@ -837,17 +837,25 @@ test('names and texts come out escaped, wherever they stand', () => {
       Object.assign(luck, { name, short: name, aura: { part: 0.2, faction: line }, faction: line, groups: ['hits'] });
       Object.assign(luck.forms[0].passives[0], { unsure: line, text: line });
       luck.forms[0].passives.push({ partly: line, text: line }, { unsure: `${line} [P]`, text: line, luck: 0.5 });
-      Object.assign(luck.forms[0].skills[1], { name: line, text: line, needs: { allies: 1, names: [name] }, does: [
-        { do: 'hits', count: 3, part: 0.1 }, { do: 'join', to: [name] },
+      Object.assign(luck.forms[0].skills[1], { slot: line, name: line, text: line, needs: { allies: 1, names: [name] }, does: [
+        { do: 'hits', count: 18, part: 0.1 }, { do: 'join', to: [name] },
         { do: 'cut', turns: 1, to: 'self', skill: line }, { do: 'extra', needs: { allies: 1, faction: line } },
         { do: 'extra', unless: { allies: 1, names: [name] } }] });
     },
   });
-  const given = { ...team([name, 300, 'A2'], [name, 301]), leader: 0, boss: 'Brutal' };
-  const all = [PAGE.teamHtml(data, given), PAGE.fightHtml(data, given), verdict(data, given), ticks(data, given),
-    PAGE.listsHtml(data)];
-  for (const html of all) {
-    assert.ok(html.includes('&lt;b&gt;&amp;&quot;&#39;'));
+  // Against a boss that goes first the verdict names who falls short. Against a slow one there are actions, and a champion
+  // at the edge of what works is named under the verdict.
+  const against = (boss, leader, ...speeds) => {
+    const given = { ...team([name, speeds[0], line], [name, speeds[1]]), leader, boss };
+    return [PAGE.teamHtml, PAGE.fightHtml, verdict, ticks].map(draw => draw(data, given));
+  };
+  const escaped = '&lt;b&gt;&amp;&quot;&#39;', slot = '&quot;&gt;&lt;i&gt;';
+  const [first, slow, edge] = [against('Brutal', 0, 300, 301), against('Easy', 0, 300, 301), against('Easy', null, 11, 1)];
+  assert.ok(first[2].includes(`(${escaped} 1 lands 0 of 18)`) && edge[2].includes(`At the edge of what works: ${escaped} 1.`));
+  assert.ok(slow[3].includes(
+    `${escaped} 1 ${slot}, with ${escaped} 2&#39;s A1, A1: ${slot}&#39;s cooldown cut by 1, 18 hits`));
+  for (const html of [...first, ...slow, ...edge, PAGE.listsHtml(data)]) {
+    assert.ok(html.includes(escaped));
     assert.ok(!html.includes('<i>') && !html.includes(name));
   }
 });
