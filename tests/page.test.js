@@ -648,7 +648,8 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
   const last = (data, name, slot, ...beside) => skillTip(data, name, slot, { beside }).split('\n').slice(3);
   assert.deepEqual(last(DATA, 'Chief', 'A3'), ["Can't be used before the boss's first turn: Revives an ally."]);
   const pact = 'Only there with another of the Dwarves in the team';
-  assert.deepEqual(last(DATA, 'Chief', 'A4'), ['Also: an Extra Turn', `${pact}: With a Dwarf.`]);
+  const missing = "Can't be used in this team, only with another of the Dwarves in it";
+  assert.deepEqual(last(DATA, 'Chief', 'A4'), ['Also: an Extra Turn', `${missing}: With a Dwarf.`]);
   assert.deepEqual(last(DATA, 'Chief', 'A4', 'Kin'), ['Also: an Extra Turn', `${pact}: With a Dwarf.`]);
   assert.deepEqual(last(DATA, 'Dice', 'A1'),
     ['Down to luck, a chance of 20% with all skill books, so not counted: Maybe an Extra Turn.']);
@@ -656,9 +657,14 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
   assert.deepEqual(last(DATA, 'Nick', 'A1'), []);  // its text is there for its critical hits
 
   const marked = change => dataWith({ Chief: ({ forms: [{ skills }] }) => { change(skills[3]); } });
-  assert.deepEqual(last(marked(skill => { delete skill.text; }), 'Chief', 'A4').at(-1), pact);
-  assert.deepEqual(last(marked(skill => { skill.luck = 0.5; }), 'Chief', 'A4').slice(1),  // the text once
+  const textless = marked(skill => { delete skill.text; }), named = marked(skill => { skill.needs = { allies: 1, names: ['Kin'] }; });
+  assert.deepEqual([[], ['Kin']].map(others => last(textless, 'Chief', 'A4', ...others).at(-1)), [missing, pact]);
+  assert.equal(last(named, 'Chief', 'A4').at(-1), "Can't be used in this team, only with Kin in it: With a Dwarf.");
+  // With two marks the text stands once, and what can't be used has nothing more to say.
+  const lucky = marked(skill => { skill.luck = 0.5; });
+  assert.deepEqual(last(lucky, 'Chief', 'A4', 'Kin').slice(1),
     [pact, 'Down to luck, a chance of 50% with all skill books, so not counted: With a Dwarf.']);
+  assert.deepEqual(last(lucky, 'Chief', 'A4').slice(1), [`${missing}: With a Dwarf.`]);
 });
 
 test('what a passive does that is left out on purpose, over its champion\'s column of ticks', () => {

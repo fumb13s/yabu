@@ -2023,11 +2023,11 @@ const PAGE = (function () {
   // Some names as champion `own` has them beside it: its own stands for a second one of that name.
   const beside = (own, names) => names.includes(own) ? [...names.filter(name => name !== own), `another ${own}`] : names;
 
-  // Whom `own` needs in the team, as "with 2 others of the Barbarians in the team".
-  function needsText(own, { allies, faction, names }) {
+  // Whom `own` needs in the team, as "with 2 others of the Barbarians in the team". The team can go by another word.
+  function needsText(own, { allies, faction, names }, team = 'the team') {
     const them = names ? series(beside(own, names), 'or') : `the ${factionName(faction)}`;
     const some = names ? '' : 'another of ';
-    return `with ${allies > 1 ? `${allies} others of ` : some}${them} in the team`;
+    return `with ${allies > 1 ? `${allies} others of ` : some}${them} in ${team}`;
   }
 
   // What an effect does, of a skill that `own` uses with that aim in a team of `size`. A fill says that it is one where nothing
@@ -2091,13 +2091,15 @@ const PAGE = (function () {
       else hits.push({ ...e });
     }
     const also = list(skill.does.filter(e => e.do !== 'hits' && e.do !== 'fill'));
-    const why = [
-      skill.never && "Can't be used before the boss's first turn",
+    const why = skill.usable ? [
       skill.needs && `Only there ${needsText(name, skill.needs)}`,
       skill.luck && `Down to luck, a chance of ${percent(skill.luck)} with all skill books, so not counted`,
       skill.unsure && "Does something that isn't counted",
       skill.partly && 'Some of it is left out on purpose',
-    ].filter(Boolean);
+    ].filter(Boolean) : [
+      skill.never ? "Can't be used before the boss's first turn"
+        : `Can't be used in this team, only ${needsText(name, skill.needs, 'it')}`,
+    ];
     if (why.length && skill.text) why.push(`${why.pop()}: ${skill.text}`);
     return [
       skill.name,
