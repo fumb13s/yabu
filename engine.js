@@ -292,8 +292,8 @@ const YABU = (function () {
   // at which it doesn't, as `wanted`. Null where there is none.
   // It skips the speeds that can't have another verdict. The fights at one speed all narrow the same `room`, so within it
   // each of them can still be had, turn for turn. Where one fails, the team goes on failing, whatever its other fights do.
-  // Where all work, it goes on working, for there are no others: a new tie needs champion i to come level with someone, and
-  // the room ends short of that.
+  // Where all work, it goes on working, for there are no others: a tie changes only as champion i comes level with someone
+  // or stops being so, and the room ends short of both. Once it is in a tie there is no room, and the next speed is tried.
   function seek(data, team, i, step, wanted) {
     const prepared = prepare(data, team), speeds = [];
     let { speed } = team.champions[i];
