@@ -6,7 +6,16 @@ const { DATA, near, picks, own, team, T, having, at, dataWith } = require('./hel
 const everyone = of => of.champions.map((_, i) => i);
 
 // The made-up data with a Hitter whose A2 lands all 18 hits at once.
-const ALL_AT_ONCE = dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; } });
+const allAtOnce = ({ forms: [{ skills }] }) => { skills[1].does[0].count = 18; };
+const ALL_AT_ONCE = dataWith({ Hitter: allAtOnce });
+
+// Lead's fill brings that Hitter to 100.0000003 on tick 4, by a boost made for it, and Cut at 250 to 99.9999998. The boss
+// acts on tick 5, so Hitter has to go first.
+const HAIR = dataWith({ Hitter: hitter => {
+  allAtOnce(hitter);
+  hitter.forms[0].passives.push({ boosts: 'received', part: 32.8000005 / 30 - 1 });
+} });
+const hair = speed => ({ ...team(['Lead', 500, 'A2'], ['Hitter', 240, 'A2'], ['Cut', speed]), boss: 'Brutal' });
 
 test('a team that works, and one whose third hitter is too slow', () => {
   const good = YABU.judge(DATA, T);
@@ -41,18 +50,29 @@ test('the nearest speed that mends a failing team', () => {
 test('the speeds are those that a verdict at every one of them gives', () => {
   // The last hitter bites in its other form, where it is 10 slower: it works from 312 to 415, and from 451 up.
   const twin = having(3, { name: 'Twin', crit: true, skills: picks(['A2', 'A2'], ['A2']) });
-  for (const given of [T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330)), twin]) {
+  for (const [data, given] of [
+    ...[T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330)), twin].map(given => [DATA, given]),
+    ...[240, 250, 260].map(speed => [HAIR, hair(speed)]),
+  ]) {
     for (const i of everyone(given)) {
       const { speed } = given.champions[i];
       const works = [false];
-      for (let tried = 1; tried <= 700; tried++) works.push(YABU.judge(DATA, having(i, { speed: tried }, given)).works);
+      for (let tried = 1; tried <= 700; tried++) works.push(YABU.judge(data, having(i, { speed: tried }, given)).works);
       const above = works.indexOf(false, speed);
       const run = works[speed] ? [works.lastIndexOf(false, speed) + 1, above < 0 ? null : above - 1] : null;
       const nearest = [...works.keys()].filter(tried => works[tried])
         .sort((a, b) => Math.abs(a - speed) - Math.abs(b - speed) || b - a)[0] ?? null;
-      assert.deepEqual([YABU.worksAt(DATA, given, i), YABU.fixedAt(DATA, given, i)], [run, nearest]);
+      assert.deepEqual([YABU.worksAt(data, given, i), YABU.fixedAt(data, given, i)], [run, nearest]);
     }
   }
+});
+
+test('a champion a hair short of 100 has no turn yet, not even by a tie with one who is there', () => {
+  const [short, over] = [250, 251].map(speed => YABU.judge(HAIR, hair(speed)));
+  assert.ok(short.ticks[3].tm[2] < 100 && short.ticks[3].tm[1] > 100);
+  near(short.ticks[3].tm[2], short.ticks[3].tm[1]);  // as near as those who tie
+  assert.deepEqual([short.works, short.tied, short.ticks[3].who], [true, false, 1]);
+  assert.deepEqual([over.works, over.tied, over.ticks[3].who], [false, false, 2]);
 });
 
 test('speeds up to 700, where a lone hitter only has to be faster than the boss', () => {

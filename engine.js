@@ -207,8 +207,8 @@ const YABU = (function () {
       const top = Math.max(...tm);
       if (top < FULL) return null;
       if (top - tm[boss] <= LEVEL) return boss;
-      const level = [];
-      for (const c of side) if (top - tm[c.who] <= LEVEL) level.push(c.who);
+      const level = [];          // each at 100 itself, not only level with one who is
+      for (const c of side) if (tm[c.who] >= FULL && top - tm[c.who] <= LEVEL) level.push(c.who);
       if (level.length === 1) return level[0];
       tied = true;
       return first(level);
