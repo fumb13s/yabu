@@ -24,15 +24,15 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
    a teammate resets cooldowns in between, but YABU doesn't wait for that. A champion uses its next skill on its next turn,
    or, if the skill is still on cooldown then, on the first turn it is ready.
 
-A grey skill can't be used: it has nothing to be used on before the boss's first turn, as one that revives, or it needs a
-champion who isn't in the team. If it was picked before that champion left, the A1 takes its place, and the next turn goes on
-to the next skill. A click clears it. An amber dot on a picked skill says that it does something by chance.
+A faded skill can't be used before the boss's first turn, as one that revives, or it needs a champion who isn't in the team.
+If it was picked before that champion left, the A1 takes its place, and the next turn goes on to the next skill. A click
+clears it. An amber dot on a picked skill says that it does something by chance.
 
-The verdict follows every change. In a team that works, "24.8 ahead of it" is the lead in Turn Meter over the boss, on the
-tick of the last hit, of the champion who got that turn: the smaller, the closer. "Works at" gives the speeds each champion
-can have while the others stay as they are. In a team that fails it gives the nearest speed that mends the team by itself, as
-"fixed at 314", if there is one. The table at the bottom shows every tick. Point at a column's head, a skill or anything with
-a dotted line under it, and the page explains it.
+The verdict follows every change. In a team that works, "24.8 ahead of it" says how close it was: the champion whose turn
+brought the last hit had 24.8 more Turn Meter than the boss. "Works at" gives the speeds each champion can have while the
+others stay as they are. In a team that fails it gives the nearest speed that mends the team by itself, as "fixed at 314", if
+there is one. The table at the bottom shows every tick. Point at a column's head, a skill or anything with a dotted line under
+it, and the page explains it.
 
 The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team for anyone.
 Where that team can't be shown, as when a champion in it is no longer in YABU, a note says why.
@@ -44,8 +44,10 @@ Where that team can't be shown, as when a champion in it is no longer in YABU, a
 - Every champion is fully ascended and has all its skill books.
 - You use the skills picked, in that order, with the A1 while the next one is on cooldown, and once none is left.
 - A champion with "100% crit" checked never fails to land a critical hit.
-- Where a skill does something for a debuff it places, as Sicia Flametongue's Extra Turn, the debuff lands. However high your
-  accuracy, the game lets the boss resist about 3 in 100.
+- Where a skill does something only as it places a debuff, the debuff lands. However high your accuracy, the game lets the
+  boss resist about 3 in 100. As the boss then keeps the debuff, this counts the first time alone, and not at all beside a
+  teammate who can place the same one. So Sicia Flametongue's A3 gives one Extra Turn, but none beside Artak, who can place
+  an HP Burn too. The skill's tooltip says so.
 
 **It counts** the leader's aura, Intimidating Presence or Commanding Presence, and Increase SPD; Turn Meter fills, with what
 Supersonic, the Journal, Invigorated and some champions' passives add to them; Extra Turns, also those for an ally; cooldowns,
