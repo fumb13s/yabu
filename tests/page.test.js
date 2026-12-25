@@ -4,7 +4,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const {
-  DATA, picks, own, team, T, having, at, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
+  DATA, picks, own, team, T, having, at, paced, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
 } = require('./helpers.js');
 const { browser } = require('./browser.js');
 
@@ -239,18 +239,47 @@ test('what is not counted, with its text to read', () => {
   assert.deepEqual(tips(html), ['Perhaps.', 'Perhaps.', 'Maybe.']);
 });
 
-test('a tie that costs a failing team hits: who ties, what another order can land, and what to do', () => {
-  const note = (given, data = DATA) => verdict(data, given).match(/<div class="note">([^<]* tie on [^<]*)<\/div>/)?.[1];
-  assert.equal(note(TIE), 'Fast and Clock tie on tick 9, and this is the worse order. ' +
-    'With Fast first, 15 hits can land: make it a point faster, or Clock a point slower.');
-  assert.deepEqual([at(0, 341, TIE), at(5, 339, TIE)].map(given => YABU.judge(DATA, given).hits), [15, 15]);
-  assert.equal(note(at(0, 341, TIE)), undefined);
+// The line on a tie, where there is one.
+const tieNote = (given, data = DATA) =>
+  verdict(data, given).match(/<div class="note">([^<]* tie on [^<]*)<\/div>/)?.[1];
 
-  for (const [each, most] of [[4, '16 hits'], [6, 'all 18 hits']]) {  // the second time it is 24, and 18 are enough
-    assert.equal(note(TIE_OF_THREE, hitting(each)),
-      'Hitter 1, Reset and Hitter 2 tie on tick 3, and this is the worst order. ' +
-      `With Hitter 1 first, ${most} can land: make it a point faster, or the others a point slower.`);
+test('a tie that costs a failing team hits: who ties, who goes first, and what another order can land', () => {
+  assert.equal(tieNote(TIE), 'Fast and Clock tie on tick 9, and the verdict counts the worse order: Clock first. ' +
+    'With Fast first, up to 15 hits land. 1 more speed for Fast or 1 less for Clock helps.');
+  assert.equal(tieNote(at(0, 341, TIE)), undefined);
+
+  const three = paced([690, 690, 690], TIE_OF_THREE);
+  assert.equal(tieNote(three, hitting(4)), 'Hitter 1, Reset and Hitter 2 tie on tick 3, and the verdict counts the worst ' +
+    'order: Reset first. With Hitter 1 first, up to 12 hits land. ' +
+    '1 more speed for Hitter 1 or 1 less for both Reset and Hitter 2 helps.');
+  const four = { ...three, champions: [...three.champions, three.champions[0]] };
+  assert.match(tieNote(four, hitting(3)), /1 less for each of Reset, Hitter 2 and Hitter 3 helps\.$/);
+
+  // Hitter and Cut are level on tick 4, and the boss acts on tick 5.
+  const last = { ...team(['Lead', 500, 'A2'], ['Hitter', 252, 'A2'], ['Cut', 252]), boss: 'Brutal' };
+  for (const [each, most] of [[1, '1 hit can land'], [17, 'up to 17 hits land'], [18, 'all 18 hits can land'],
+    [19, 'all 18 hits can land']]) {
+    assert.ok(tieNote(last, hitting(each)).includes(` With Hitter first, ${most}. 1 more speed for Hitter or `), most);
   }
+});
+
+test('the line on a tie names only changes of speed that bring more hits', () => {
+  // At 340 Prince Kymar is level with the boss on tick 6, which then goes first.
+  const six = paced([332, 341, 332, 331, 331, 341], { ...PAGE.DEFAULT, leader: null });
+  const harmed = [{ journal: 0 }, { gems: 1 }, {}, {}, { journal: 3 }, { supersonic: true }]
+    .reduce((of, gear, i) => having(i, gear, of), six);
+  const hits = (data, ...teams) => teams.map(given => YABU.judge(data, given).hits);
+  assert.deepEqual(hits(GAME, harmed, at(1, 342, harmed), at(5, 340, harmed)), [9, 12, 3]);
+  assert.equal(tieNote(harmed, GAME), 'Gnut 1 and Prince Kymar tie on tick 5, and the verdict counts the worse order: ' +
+    'Prince Kymar first. With Gnut 1 first, up to 12 hits land. 1 more speed for Gnut 1 helps.');
+
+  // Hitter 1 is at 700 already.
+  assert.ok(tieNote(TIE_OF_THREE, hitting(4)).endsWith(' hits land. 1 less speed for both Reset and Hitter 2 helps.'));
+
+  const neither = { ...team(['Clock', 625, 'A3'], ['Fast', 625, 'A3'], ['Hits', 625, 'A3', 'A3']), boss: 'Brutal' };
+  assert.deepEqual(hits(DATA, neither, at(1, 626, neither), paced([624, 625, 624], neither)), [3, 3, 3]);
+  assert.equal(tieNote(neither), 'Clock, Fast and Hits tie on tick 3, and the verdict counts the worst order: Clock first. ' +
+    'With Fast first, up to 6 hits land.');
 });
 
 test('who stands at the edge of what works', () => {

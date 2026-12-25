@@ -1974,13 +1974,38 @@ const PAGE = (function () {
     return speeds === null ? '' : `fixed at ${speeds}`;
   }
 
-  // The line for a tie that costs hits. They only "can land", as there may be further ties to settle.
-  function tieText(names, { tick, level, first, hits }) {
-    const [other, ...more] = level.filter(who => who !== first).map(who => names[who]);
-    const [order, rest] = more.length ? ['worst', 'the others'] : ['worse', other];
-    const landed = hits < engine.HITS ? counted(hits, 'hit') : `all ${engine.HITS} hits`;
-    return `${joined(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and this is the ${order} order. ` +
-      `With ${names[first]} first, ${landed} can land: make it a point faster, or ${rest} a point slower.`;
+  // The champions for each of whom something is so.
+  function eachOf(names) {
+    if (names.length === 1) return names[0];
+    return `${names.length === 2 ? 'both' : 'each of'} ${joined(names, 'and')}`;
+  }
+
+  // The team with the speed typed for each of some places changed by a `step`, or null where one of them can't have it.
+  const withStep = (data, team, places, step) => places.reduce((moved, i) =>
+    moved && change(data, moved, { do: 'speed', i }, moved.champions[i].speed + step), team);
+
+  // The changes of 1 speed that settle a tie, in words, but only those that bring more hits: one can move something else
+  // too, and lose some.
+  function tieChanges(data, team, names, { hits, better: { level, first } }) {
+    const others = level.filter(who => who !== first), changes = [];
+    function helps(places, step) {
+      const moved = withStep(data, team, places, step);
+      return moved !== null && engine.judge(data, moved).hits > hits;
+    }
+    if (helps([first], 1)) changes.push(`1 more speed for ${names[first]}`);
+    if (helps(others, -1)) changes.push(`1 less${changes.length ? '' : ' speed'} for ${eachOf(others.map(i => names[i]))}`);
+    return changes;
+  }
+
+  // The line for a tie that costs hits. With further ties to settle, fewer may land than it names.
+  function tieText(data, team, names, judged) {
+    const { ticks, better: { tick, level, first, hits: best } } = judged, changes = tieChanges(data, team, names, judged);
+    let most = `up to ${best} hits land`;
+    if (best === 1) most = '1 hit can land';
+    if (best >= engine.HITS) most = `all ${engine.HITS} hits can land`;
+    return `${joined(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and the verdict counts the ` +
+      `${level.length > 2 ? 'worst' : 'worse'} order: ${names[ticks[tick].who]} first. With ${names[first]} first, ${most}.` +
+      (changes.length ? ` ${changes.join(' or ')} helps.` : '');
   }
 
   // The verdict, then a line for what isn't counted, each `left` out with its text, one for a tie that costs a failing team
@@ -1998,7 +2023,7 @@ const PAGE = (function () {
       const left = uncounted.map(({ who, source, text }) => ({ name: `${names[who]}'s ${source}`, text }));
       lines.push({ says: 'Not counted, may change the turns: ', left });
     }
-    if (better) lines.push({ says: tieText(names, better) });
+    if (better) lines.push({ says: tieText(data, team, names, judged) });
     const atEdge = ([least, most], { speed }) => (speed === least && least > engine.LEAST_SPEED) || speed === most;
     const edge = works ? names.filter((_, i) => atEdge(speeds[i], team.champions[i])) : [];
     if (edge.length) {

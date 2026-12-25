@@ -27,16 +27,16 @@ const T = {
     own('Clock', 289, picks(['A3']), { supersonic: true, journal: 4, gems: 1 }),
   ],
 };
-// That team, or another, with a champion changed, or its speed.
+// That team, or another, with a champion changed, or its speed, or the speeds of all.
 const having = (n, change, of = T) =>
   ({ ...of, champions: of.champions.map((c, i) => i === n ? { ...c, ...change } : c) });
 const at = (n, speed, of) => having(n, { speed }, of);
+const paced = (speeds, of) => speeds.reduce((moved, speed, i) => at(i, speed, moved), of);
 // T with a Gift for the first hitter, its skill used on the ally at a place.
 const gift = on => having(1, { name: 'Gift', skills: [[{ skill: 'A2', on }], []] });
 
 // Fast and Clock tie on tick 9. With Fast first 15 hits land, for two hitters have a second turn; with Clock first, 12.
-const TIE = [340, 356, 353, 350, 345, 340]
-  .reduce((of, speed, i) => at(i, speed, of), having(0, { journal: 0 }, { ...T, leader: null }));
+const TIE = paced([340, 356, 353, 350, 345, 340], having(0, { journal: 0 }, { ...T, leader: null }));
 // All three are at 147 on tick 3, the boss at 71.4. The reset gives each hitter who went before it a second use before the
 // boss's turn on tick 7: three uses in all, or four. With the reset first, there is nothing to reset yet: two.
 const TIE_OF_THREE = {
@@ -60,5 +60,6 @@ const plain = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/
 const text = html => plain(html.replace(/<[^>]*>/g, ''));
 
 module.exports = {
-  DATA, near, picks, own, team, T, having, at, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE, plain, text,
+  DATA, near, picks, own, team, T, having, at, paced, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
+  plain, text,
 };

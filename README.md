@@ -42,7 +42,8 @@ The page remembers your last team. Its address holds the team too, so a copy of 
 Supersonic, the Journal, Invigorated and some champions' passives add to them; Extra Turns; cooldowns, and what cuts or
 resets them; and second forms. The boss has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal, and nothing slows
 it. If it ties with a champion, it goes first. If champions tie, the team works only if it does whichever of them goes first.
-Where such a tie costs a failing team hits, a line under the verdict says who ties and what to change.
+Where such a tie costs a failing team hits, a line under the verdict says who ties, how many hits can land in a better order,
+and whether 1 more or 1 less speed helps.
 
 **It names what it can't count.** Some skills and passives turn on chance, or on what happens in the fight. Those that could
 change the turns stand under the verdict, after "Not counted, may change the turns". They can help the plan or spoil it.
