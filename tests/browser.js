@@ -165,7 +165,6 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
   const heard = {}, store = new Map(stored ? [['yabu', stored]] : []);
   const refuse = () => { throw new Error('blocked'); };
   const listen = (type, listener) => (heard[type] ??= []).push(listener);
-  const tasks = [];
 
   const document = {
     byKey: false, addEventListener: listen,
@@ -191,17 +190,12 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
 
   const window = {
     location: { hash }, navigator: { userAgent: agent }, innerWidth: 1400, innerHeight: 900, addEventListener: listen,
-    setTimeout: task => void tasks.push(task),
     history: { replaceState: (state, title, url) => blocked ? refuse() : void (window.location.hash = url) },
     get localStorage() {
       if (blocked) refuse();
       return { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
     },
   };
-
-  function rest() {
-    while (tasks.length) tasks.shift()();
-  }
 
   // ---- The user
 
@@ -212,57 +206,26 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     document.fire('keydown', document.activeElement, { key: name });
   }
   const controls = () => document.body.all(element => element.takesFocus);
-  function goBy(back) {
-    key('Tab');
-    const stops = controls();
-    document.focus(stops[stops.indexOf(document.activeElement) + (back ? -1 : 1)]);
-    selected = true;
-  }
-  // Letters go to whatever has the focus, and nowhere where that is no field.
-  function letters(text) {
-    for (const letter of text) {
-      key(letter);
-      const field = document.activeElement;
-      if (!TYPED_IN.includes(field.type)) continue;
-      field.edit(selected ? letter : field.value + letter);
-      selected = false;
-      document.fire('input', field);
-    }
-  }
 
-  // What is drawn while the mouse is down can move what it is on, and then no click comes. A menu opens as the mouse goes down,
-  // and the page may not be told that it goes up.
+  // What is drawn as the mouse goes down can move what it is on, and then no click comes.
   const words = () => document.body.childNodes.filter(({ id }) => id !== 'tip').map(node => node.textContent).join('');
-  let pressed = null;
-  function mouseDown(on) {
+  function click(on) {
+    const among = words();
     document.byKey = selected = false;
-    pressed = { on, among: words() };
+    document.fire('mouseover', on);
     document.fire('mousedown', on);
-    for (let next = on; ; next = next.parentNode) if (!next || next.takesFocus) return document.focus(next);
-  }
-  function mouseUp() {
-    const { on, among } = pressed;
+    let next = on;
+    while (next && !next.takesFocus) next = next.parentNode;
+    document.focus(next);
     document.fire('mouseup', on);
     if (!on.isConnected || among !== words()) return;
     if (on.type === 'checkbox') on.checked = !on.checked;
     document.fire('click', on);
     if (on.type === 'checkbox') document.fire('input', on);
   }
-  function press(on) {
-    document.fire('mouseover', on);
-    document.fire('pointerdown', on, { buttons: 1 });
-    mouseDown(on);
-    rest();
-  }
-  function release() {
-    if (pressed.on.nodeName === 'SELECT') return;
-    document.fire('pointerup', pressed.on, { buttons: 0 });
-    mouseUp();
-    rest();
-  }
 
   return {
-    document, window, words, press, release,
+    document, window,
     part: document.getElementById,
     says: id => document.getElementById(id).textContent,
     kept: () => store.has('yabu') ? JSON.parse(store.get('yabu')) : null,
@@ -273,23 +236,31 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
       return document.body.first(({ dataset }) => wanted.every(([key, value]) => dataset[key] === String(value)));
     },
 
-    click(on) { press(on); release(); },
-    // The finger is up before anything of the mouse comes, and that all at once.
+    click,
+    // The finger is up before anything of the mouse comes.
     tap(on) {
-      document.fire('pointerdown', on, { buttons: 1 });
       document.fire('touchstart', on);
-      document.fire('pointerup', on, { buttons: 0 });
       document.fire('touchend', on);
-      rest();
-      document.fire('mouseover', on);
-      mouseDown(on);
-      mouseUp();
-      rest();
+      click(on);
     },
-    tab(back = false) { goBy(back); rest(); },
-    type(text) { letters(text); rest(); },
-    tabAndType(text) { goBy(false); letters(text); rest(); },  // too fast for anything to come between
-    enter() { key('Enter'); document.activeElement.tell(); rest(); },
+    tab(back = false) {
+      key('Tab');
+      const stops = controls();
+      document.focus(stops[stops.indexOf(document.activeElement) + (back ? -1 : 1)]);
+      selected = true;
+    },
+    // Letters go to whatever has the focus, and nowhere where that is no field.
+    type(text) {
+      for (const letter of text) {
+        key(letter);
+        const field = document.activeElement;
+        if (!TYPED_IN.includes(field.type)) continue;
+        field.edit(selected ? letter : field.value + letter);
+        selected = false;
+        document.fire('input', field, { inputType: 'insertText' });
+      }
+    },
+    enter() { key('Enter'); document.activeElement.tell(); },
     // Puts whole values into the field in use, or picks from the menu in use.
     fill(...values) {
       for (const value of values) {
@@ -297,14 +268,21 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
         const offered = field.nodeName === 'SELECT' && field.childNodes.map(option => option.value);
         assert.ok(offered ? offered.includes(value) : TYPED_IN.includes(field.type), `${value} into ${field.nodeName}`);
         field.edit(value);
-        document.fire('input', field);
-        rest();
+        document.fire('input', field, offered ? {} : { inputType: 'insertText' });
       }
+    },
+    // Picks from the list of the field in use. Chrome doesn't say how the text came, and tells of the change at once. A
+    // browser that says so gives an `inputType`, and tells of the change as the field is left.
+    choose(value, inputType) {
+      const field = document.activeElement, list = document.getElementById(field.getAttribute('list'));
+      assert.ok(list.childNodes.some(option => option.value === value), `${value} isn't in the list`);
+      field.edit(value);
+      document.fire('input', field, { inputType });
+      if (!inputType) field.tell();
     },
     goTo(hash) {
       window.location.hash = hash;
       document.fire('hashchange', window);
-      rest();
     },
   };
 }

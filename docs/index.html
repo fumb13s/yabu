@@ -2180,8 +2180,9 @@ const PAGE = (function () {
       { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what] });
     const checkbox = (what, label) => input(what, `${who}: ${label}`, { type: 'checkbox', checked: own[what] });
     const parts = {
+      // Without the hint a phone's keyboard can have a key to the next field in place of Enter.
       name: input('name', `Champion ${i + 1}`,
-        { type: 'text', list: 'groups', autocomplete: 'off', spellcheck: 'false', value: own.name }),
+        { type: 'text', list: 'groups', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done', value: own.name }),
       speed: speed('speed', 'speed'),
       speed2: '',
       aura: withAura(data, team, i, 0, own.speed),
@@ -2358,8 +2359,6 @@ const PAGE = (function () {
     let lone = [];              // for each champion with one gem, which of the two it is
     let drawn = {};             // the HTML last put in each part
     let typing = null;          // the field in use, where what it holds is the user's and not the team's
-    let due = false;            // whether what is drawn is behind the team
-    let pressing = false;       // whether the mouse or a finger is down
 
     function put(id, html) {
       if (drawn[id] === html) return;
@@ -2369,7 +2368,6 @@ const PAGE = (function () {
     }
 
     function update() {
-      due = false;
       $('note').textContent = '';
       const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged);
       const parts = fightParts(data, team);
@@ -2386,20 +2384,6 @@ const PAGE = (function () {
       } catch { /* the address stays as it is */ }
     }
 
-    // A field left can change the team while the focus, or a press, is on its way to something else, which has to be there and
-    // to stay where it is until it has come. So the page is drawn after that: once the focus has moved, and once the mouse
-    // is up again and has made its click.
-    function updateSoon() {
-      due = true;
-      window.setTimeout(() => { if (due && !pressing) update(); });
-    }
-
-    // Whether a control pressed or changed is still there, once what is due is drawn.
-    function isThere(control) {
-      if (due) update();
-      return control.isConnected;
-    }
-
     function begin({ team: opened, note }) {
       team = entered = opened;
       lone = [];
@@ -2411,11 +2395,11 @@ const PAGE = (function () {
     }
 
     // Takes a team in place of the present one. Where it comes of typing, `entered` stays as it is.
-    function take(next, typed = false, draw = update) {
+    function take(next, typed = false) {
       if (next === team) return;
       team = next;
       if (!typed) entered = team;
-      draw();
+      update();
       try {
         window.localStorage.setItem(STORED_AS, JSON.stringify(team));
       } catch { /* the team isn't remembered */ }
@@ -2436,10 +2420,12 @@ const PAGE = (function () {
       else field.removeAttribute('data-tip');
     }
 
-    function wrongWith({ do: what, i }, value, next) {
-      if (what === 'name') return namedLike(data, value).length ? null : 'There is no champion with this in its name.';
-      return next ? null : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
-        `Until then, ${team.champions[i][what]} counts.`;
+    // Puts the champion of that name, if there is one, in the row of the name field in use.
+    function bring(field, name) {
+      const next = change(data, entered, field.dataset, name);
+      if (!next) return;
+      field.value = field.placeholder = name;
+      take(next, true);
     }
 
     document.addEventListener('focusin', ({ target }) => {
@@ -2450,33 +2436,26 @@ const PAGE = (function () {
       if (target !== document.activeElement || target.dataset.do !== 'name') return;
       if (target.value === team.champions[target.dataset.i].name) empty(target);
     });
-    // A menu opens as the mouse goes down, and waits for no click. Where the page isn't told that the mouse is up again, the
-    // next move without a button down says so, or the next key.
-    document.addEventListener('pointerdown', ({ target }) => { pressing = !target.closest('select'); });
-    for (const type of ['pointerup', 'pointercancel', 'pointermove', 'keydown']) {
-      document.addEventListener(type, ({ buttons }) => {
-        if (!pressing || buttons) return;
-        pressing = false;
-        if (due) updateSoon();
-      });
-    }
-    document.addEventListener('input', ({ target }) => {
+    document.addEventListener('input', ({ target, inputType }) => {
       const what = target.dataset.do, value = target.type === 'checkbox' ? target.checked : target.value;
       if (!what) return;
-      if (TYPED.includes(what)) typing = target;
-      if (!isThere(target)) return;
-      if (typing !== target) return take(change(data, team, target.dataset, value));
+      if (!TYPED.includes(what)) return take(change(data, team, target.dataset, value));
+      typing = target;
+      if (what === 'name') {
+        target.setAttribute('list', value ? 'everyone' : 'groups');
+        mark(target, namedLike(data, value).length ? null : 'There is no champion with this in its name.');
+        // A pick from the list isn't typing: Chrome says nothing of how its text came, and Firefox that it replaced the old.
+        if (!inputType || inputType === 'insertReplacementText') bring(target, value);
+        return;
+      }
       const next = change(data, entered, target.dataset, value);
-      if (what === 'name') target.setAttribute('list', value ? 'everyone' : 'groups');
-      mark(target, wrongWith(target.dataset, value, next));
+      mark(target, next ? null : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
+        `Until then, ${team.champions[target.dataset.i][what]} counts.`);
       if (next) take(next, true);
     });
-    // Enter in a name field, or leaving it: part of a name will do, where it is one champion's alone.
-    document.addEventListener('change', ({ target }) => {
-      const found = target.dataset.do === 'name' && named(data, target.value);
-      if (!found) return;
-      target.value = found.name;
-      take(change(data, entered, target.dataset, found.name), true, updateSoon);
+    // On Enter part of a name will do, where it is one champion's alone.
+    document.addEventListener('keydown', ({ target, key }) => {
+      if (key === 'Enter' && target.dataset.do === 'name') bring(target, named(data, target.value)?.name);
     });
     // A field left shows what counts, whatever was typed.
     document.addEventListener('focusout', ({ target }) => {
@@ -2489,11 +2468,7 @@ const PAGE = (function () {
     });
     document.addEventListener('click', ({ target }) => {
       const button = target.closest('button[data-do]');
-      if (!button) return;
-      // A press is meant as the button looked. Where the champion there by now has it lit, or not, as the press was to make
-      // it, there is nothing left to do.
-      const isLit = () => button.getAttribute('aria-pressed') ?? button.getAttribute('aria-checked'), was = isLit();
-      if (!isThere(button) || button.getAttribute('aria-disabled') === 'true' || isLit() !== was) return;
+      if (!button || button.getAttribute('aria-disabled') === 'true') return;
       const { do: what, i, n } = button.dataset;
       if (what !== 'gem') return take(change(data, team, button.dataset));
       const clicked = gemClick(team.champions[i], Number(n), lone[i]);

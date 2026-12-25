@@ -560,36 +560,61 @@ test('with the address and the storage blocked, all else works', () => {
   assert.ok(page.says('verdict').startsWith('Fails: 15 of 18'));
 });
 
-test('a champion picked by name: its row follows, but for the field itself', () => {
-  const page = opened(DATA, { hash: linkTo(T) });
-  const field = page.find('name', 0);
-  const now = () => [field.value, field.placeholder, field.getAttribute('list'), field.getAttribute('aria-invalid')];
+// A name field: what it holds, what shows through where that is nothing, its list, and whether it is marked.
+const stateOf = field =>
+  [field.value, field.placeholder, field.getAttribute('list'), field.getAttribute('aria-invalid') === 'true'];
+
+test('a champion typed by name comes on Enter, and not before', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('name', 0);
   page.click(field);
-  assert.deepEqual(now(), ['', 'Fast', 'groups', null]);  // so that the groups show
-  page.fill('Gl');
-  assert.deepEqual(now(), ['Gl', 'Fast', 'everyone', 'false']);
-  assert.deepEqual(page.kept(), null);
-  page.fill('Glad');
-  assert.deepEqual([inUse(page), ...now()], [field, 'Glad', 'Fast', 'everyone', 'false']);
+  assert.deepEqual(stateOf(field), ['', 'Fast', 'groups', false]);  // so that the groups show
+  page.type('Gl');
+  assert.deepEqual(stateOf(field), ['Gl', 'Fast', 'everyone', false]);
+  page.type('ad');
+  assert.deepEqual([page.says('before-0'), page.window.location.hash], ['A1A2A3thenA1A2A3', linkTo(T)]);  // still Fast's
+  page.enter();
+  assert.deepEqual([inUse(page), ...stateOf(field)], [field, 'Glad', 'Glad', 'everyone', false]);
   assert.deepEqual([page.kept().champions[0].name, page.kept().leader], ['Glad', null]);
-  assert.equal(page.says('before-0'), 'A1');
-  assert.equal(page.says('leader'), 'none');
+  assert.deepEqual([page.says('before-0'), page.says('leader')], ['A1', 'none']);
 
   page.click(field);  // for the list again
-  assert.deepEqual(now(), ['', 'Glad', 'groups', 'false']);
-  page.fill('Fast');  // the first one again before leaving the field: as if nothing had been typed
+  assert.deepEqual(stateOf(field), ['', 'Glad', 'groups', false]);
+  page.type('Fast');  // the first one again before leaving the field: as if nothing had been typed
+  page.enter();
   assert.deepEqual(page.kept(), T);
-  page.fill('Zz');
-  assert.deepEqual(now(), ['Zz', 'Glad', 'everyone', 'true']);
+  for (const [typed, marked] of [['', false], ['a', false], ['Zz', true]]) {  // nothing, a part of many names, and of none
+    page.fill(typed);
+    page.enter();
+    assert.deepEqual([page.kept(), ...stateOf(field)], [T, typed, 'Fast', typed ? 'everyone' : 'groups', marked]);
+  }
   page.tab();
-  assert.equal(field.value, 'Fast');
+  assert.deepEqual(stateOf(field), ['Fast', 'Fast', 'groups', false]);
 
   page.tab(true);
-  page.type('mag');
-  assert.equal(page.kept().champions[0].name, 'Fast');
+  page.type('mag');  // a part will do, where it is one champion's alone
   page.enter();
   assert.deepEqual([page.kept().champions[0].name, inUse(page).value], ['Mage', 'Mage']);
   assert.ok(page.says('ticks').includes('Mage A1'));
+  assert.equal(field.getAttribute('enterkeyhint'), 'done');  // so that a phone's keyboard has an Enter there
+});
+
+test('a champion picked from the list comes at once', () => {
+  for (const inputType of [undefined, 'insertReplacementText']) {  // Chrome's way, and Firefox's
+    const page = opened(DATA, { hash: linkTo(T) }), field = page.find('name', 0);
+    const isThere = name => {
+      assert.deepEqual([inUse(page), field.value, field.placeholder], [field, name, name]);
+      assert.equal(page.kept().champions[0].name, name);
+    };
+    page.click(field);
+    page.choose('Glad', inputType);
+    isThere('Glad');
+    page.click(field);
+    page.type('la');
+    page.choose('Late', inputType);
+    isThere('Late');
+    page.tab();
+    assert.deepEqual([field.value, page.kept().champions[0].name], ['Late', 'Late']);
+  }
 });
 
 test('a Journal and boxes set by hand go with their champion', () => {
@@ -639,8 +664,6 @@ test('a tap on one thing after another shows what each says', () => {
   assert.equal(shown(), null);
 });
 
-// ---- A champion's name typed in part, and the field left: the swap comes as the focus or a click goes elsewhere.
-
 // Row 2 has all the gear there is. Another champion's skill is used on it, the first can lead, the last isn't sure.
 const FULL = {
   boss: 'Brutal', leader: 0, presence: 0,
@@ -651,121 +674,43 @@ const FULL = {
     own('Luck', 335, picks(['A2'], [])),
   ],
 };
-function typedInPart(i, name, given = FULL, used = null) {
+function typedName(name, given = FULL) {
   const page = opened(DATA, { hash: linkTo(given) });
-  used?.(page);
-  page.click(page.find('name', i));
+  page.click(page.find('name', 2));
   page.type(name);
   return page;
 }
-const nameOf = (page, i) => page.kept().champions[i].name;
 
-test('a name typed in part, left for the speed typed just before: what is typed next arrives', () => {
-  const speedFirst = page => { page.click(page.find('speed', 2)); page.fill('300'); };
-  for (const way of ['tab', 'click', 'tap']) {
-    const page = typedInPart(2, 'twi', FULL, speedFirst);
-    page[way](way === 'tab' ? false : page.find('speed', 2));
-    assert.equal(inUse(page), page.find('speed', 2));
-    page.fill('320');
-    const { name, speed, speed2 } = page.kept().champions[2];
-    assert.deepEqual([name, speed, speed2], ['Twin', 320, 310]);
-    assert.ok(page.says('ticks').includes('Twin 320'));
-  }
-  // A key before anything else can come between
-  const page = typedInPart(2, 'twi', FULL, speedFirst);
-  page.tabAndType('315');
-  assert.deepEqual([page.kept().champions[2].speed, inUse(page).value], [315, '315']);
-  assert.ok(page.says('ticks').includes('Twin 315'));
-});
-
-test('a name typed in part, left for a menu that names the champion', () => {
-  const options = page => inUse(page).childNodes.map(option => option.textContent);
-  const whom = { set: 1, n: 0 };
-  for (const leave of [page => page.tab(true), page => page.click(page.find('on', 1, whom))]) {
-    const page = typedInPart(2, 'lea', FULL, page => {
-      page.click(page.find('on', 1, whom));
-      page.fill('3');
-    });
-    leave(page);
-    assert.equal(inUse(page), page.find('on', 1, whom));
-    assert.deepEqual([options(page), inUse(page).value], [['Fast', 'Lead', 'Luck'], '3']);
-    page.fill('2');
-    assert.deepEqual([nameOf(page, 2), page.kept().champions[1].skills[1]], ['Lead', [{ skill: 'A2', on: 2 }]]);
-  }
-  const page = typedInPart(2, 'lea');
-  page.click(page.find('leader'));
-  assert.equal(inUse(page), page.find('leader'));
-  assert.deepEqual([options(page), inUse(page).value], [['Fast 19%', 'Lead 20%', 'none'], '0']);
-  page.fill('2');
-  assert.equal(page.kept().leader, 2);
-
-  // The first who can lead does, but one more doesn't where "none" was chosen.
-  const nobody = { ...having(0, { name: 'Glad', skills: picks() }, FULL), leader: null };
-  for (const [given, offered, chosen] of [
-    [nobody, ['Lead 20%', 'none'], 2],
-    [{ ...FULL, leader: null }, ['Fast 19%', 'Lead 20%', 'none'], null],
-  ]) {
-    const page = typedInPart(2, 'lea', given);
-    page.click(page.find('leader'));
-    assert.deepEqual([options(page), inUse(page).value, page.kept().leader], [offered, `${chosen ?? ''}`, chosen]);
-  }
-});
-
-test("a name typed in part, left by a click on the row's own controls", () => {
-  const left = (name, what, more, given) => {
-    const page = typedInPart(2, name, given);
-    page.click(page.find(what, 2, more));
-    return [page, page.kept().champions[2]];
-  };
-  const picked = (name, more, given) => slotsOf(left(name, 'pick', more, given)[1]);
-  // Cut has an A1 and an A2, which is lit before the reset and after it.
-  const before = (slot, n = 0) => ({ set: 0, n, slot });
-  assert.deepEqual(picked('cut', before('A1')), [['A1'], ['A2']]);
-
-  // A press does what it was to do as the button looked: unlit, it lights up, though Cut's is lit already.
-  const lead = having(2, { name: 'Lead', skills: picks(['A4', 'A3'], ['A2']) }, FULL);
-  assert.deepEqual(picked('cut', before('A2'), lead), [['A2'], ['A2']]);
-  assert.deepEqual(picked('cut', { set: 1, slot: 'A2' }, lead), [['A2'], []]);
-  // One the new champion doesn't have is gone, and nothing takes the press in its place.
-  for (const more of [before('A3'), before('A4'), before('A2', 1)]) {
-    assert.deepEqual(picked('cut', more, lead), [['A2'], ['A2']]);
-  }
-  assert.deepEqual(picked('twi', before('A2'), lead), [[], []]);  // Twin's is a Morph
-  assert.equal(inUse(left('cut', 'pick', before('A4'), lead)[0]).nodeName, 'BODY');
-
-  const [page, { gems, journal }] = left('cut', 'gem', { n: 1 });
-  assert.deepEqual([gems, journal, inUse(page) === page.find('gem', 2, { n: 1 })], [1, 0, true]);
-  assert.equal(left('cut', 'crit')[1].crit, false);  // it was checked
-  const [other] = left('cut', 'journal');
-  assert.equal(inUse(other).value, '0');
-  other.fill('3');
-  assert.equal(other.kept().champions[2].journal, 3);
-});
-
-test('while the mouse is down nothing moves; after that, all is drawn', () => {
-  const ends = {
-    'on the same': page => page.release(),
-    elsewhere: page => page.document.fire('pointerup', page.document.body, { buttons: 0 }),
-    'untold, and the mouse moves': page => page.document.fire('pointermove', page.document.body, { buttons: 0 }),
-    'untold, and a key follows': page => page.tab(),
-  };
-  for (const [end, letGo] of Object.entries(ends)) {
-    const page = typedInPart(2, 'twi');
-    const before = page.words();
-    page.press(page.find('pick', 3, { set: 1, slot: 'A2' }));
-    page.document.fire('pointermove', page.document.body, { buttons: 1 });
-    assert.ok(page.words() === before, end);
-    assert.equal(nameOf(page, 2), 'Twin');
-    letGo(page);
-    page.tab(true);
-    assert.ok(page.says('ticks').includes('Twin 340'), end);
-  }
-  // The note on a bad link goes with the first change, and no sooner than that is drawn.
-  const page = opened(DATA, { hash: linkTo(T).slice(0, 60), stored: JSON.stringify(FULL) });
+test('a menu that names the champions follows a swap, and keeps what was picked in it', () => {
+  const holds = menu => [menu.childNodes.map(option => option.textContent), menu.value];
+  const page = opened(DATA, { hash: linkTo(FULL) }), whom = page.find('on', 1, { set: 1 });
+  page.click(whom);
+  page.fill('3');
   page.click(page.find('name', 2));
-  page.type('twi');
-  page.click(page.find('gem', 3, { n: 0 }));
-  assert.deepEqual([page.says('note'), nameOf(page, 2), page.kept().champions[3].gems], ['', 'Twin', 1]);
+  page.type('lea');
+  page.enter();
+  assert.deepEqual(holds(whom), [['Fast', 'Lead', 'Luck'], '3']);
+  assert.equal(whom, page.find('on', 1, { set: 1 }));  // the same one as before
+
+  const nobody = { ...having(0, { name: 'Glad', skills: picks() }, FULL), leader: null };
+  for (const [given, offered, leader] of [
+    [FULL, ['Fast 19%', 'Lead 20%', 'none'], '0'],
+    [{ ...FULL, leader: null }, ['Fast 19%', 'Lead 20%', 'none'], ''],
+    [nobody, ['Lead 20%', 'none'], '2'],
+  ]) {
+    const page = typedName('lea', given);
+    page.enter();
+    assert.deepEqual(holds(page.find('leader')), [offered, leader]);
+  }
+});
+
+test("a speed typed right after a name that wasn't taken arrives", () => {
+  const page = typedName('twi');
+  page.tab();
+  page.type('315');
+  const { name, speed } = page.kept().champions[2];
+  assert.deepEqual([name, speed, inUse(page).value], ['Hits', 315, '315']);
+  assert.ok(page.says('ticks').includes('Hits 315'));
 });
 
 // What a page shows: its words, and what each control holds.
@@ -775,49 +720,27 @@ const look = page => ['fight', 'team', 'verdict', 'ticks'].map(id => [
   page.says(id), page.part(id).all(({ takesFocus }) => takesFocus).map(control => [
     control.value, isLit(control), control.getAttribute('aria-disabled'), control.getAttribute('data-tip')]),
 ]);
-// Which control it is, on any page. A skill's button goes by what it reads.
-function keyOf(page, control) {
-  const { slot, tip, ...at } = control.dataset;
-  if (at.do) return JSON.stringify([at, control.nodeName === 'BUTTON' && control.textContent]);
-  return control.takesFocus ? `${page.controls().filter(({ dataset }) => !dataset.do).indexOf(control)}` : 'none';
-}
 
-// The places among all that takes the focus of those in a champion's row, and of the first of each kind elsewhere.
-function someOfEachKind(i) {
-  const page = opened(DATA, { hash: linkTo(FULL) }), seen = new Set();
+test('whatever a typed name is left for gets it, as if nothing had been typed', () => {
+  const page = opened(DATA, { hash: linkTo(FULL) }), all = page.controls(), seen = new Set();
   const isNew = kind => !seen.has(kind) && seen.add(kind);
-  return page.controls().flatMap((control, n) => {
-    const { do: what, i: row } = control.dataset, isOwn = row === String(i);
-    return (isOwn ? what !== 'name' : isNew(what ?? control.nodeName)) ? [n] : [];
-  });
-}
-
-test('whatever a name typed in part is left for gets it, as if the name had been there before', () => {
-  let seen = 0;
-  for (const [i, part, name, ...hows] of [
-    [2, 'twi', 'Twin', ['click'], ['tap']],
-    [1, 'lea', 'Lead', ['click', 'used']],  // on something that was in use before the name field
-  ]) {
-    const ways = someOfEachKind(i).flatMap(n => hows.map(([way, used]) => [way, n, used]));
-    for (const [way, to, used] of [['tab'], ['tab', true], ...ways]) {
-      const page = typedInPart(i, part, FULL, used && (page => page.click(page.controls()[to])));
-      const on = way !== 'tab' && page.controls()[to], key = on && keyOf(page, on), lit = on && isLit(on);
-      page[way](on || to);
-
-      const other = typedInPart(i, '', FULL, used && (page => page.click(page.controls()[to])));
-      other.fill(name);
-      const same = on && other.controls().find(control => keyOf(other, control) === key);
-      if (!on) other.tab(to);
-      else if (same && isLit(same) === lit) other.click(same);
-      else other.document.focus(same);
-      const what = `${name}, ${way} ${key || to} ${used ?? ''}`;
-      assert.equal(keyOf(page, inUse(page)), keyOf(other, inUse(other)), what);
-      assert.deepEqual(look(page), look(other), what);
-      assert.deepEqual(page.kept(), other.kept(), what);
-      seen++;
+  // What a click can go to: the places of all in the champion's row, and of the first of each kind elsewhere.
+  const places = all.flatMap(({ dataset: { do: what, i }, nodeName }, n) =>
+    (i === '2' ? what !== 'name' : isNew(what ?? nodeName)) ? [n] : []);
+  assert.ok(places.length > 20, `${places.length}`);
+  const field = all.indexOf(page.find('name', 2));
+  const byTab = [[field - 1, page => page.tab(true)], [field + 1, page => page.tab()]];
+  for (const [name, way] of [['twi', 'click'], ['Twin', 'tap']]) {
+    for (const [to, leave] of [...byTab, ...places.map(n => [n, page => page[way](page.controls()[n])])]) {
+      const [left, same] = [name, ''].map(typed => {
+        const page = typedName(typed);
+        leave(page);
+        return page;
+      });
+      assert.equal(left.controls().indexOf(inUse(left)), to, `${name}, ${way}`);
+      assert.deepEqual([look(left), left.kept()], [look(same), same.kept()], `${name}, ${way} ${to}`);
     }
   }
-  assert.ok(seen > 60, `${seen}`);
 });
 
 test('a link that cannot be read is said, until the team changes', () => {

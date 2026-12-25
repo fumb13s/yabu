@@ -10,10 +10,10 @@ An HP% hit is one that deals a part of the target's MAX HP. Gnut's Blessed Bash,
 Download `docs/index.html` and open it in a browser, or open the page where somebody serves it. It is one file, works
 offline, and sends nothing anywhere.
 
-1. Pick your champions: click a name and choose from the list, or type any other name. Then choose the difficulty, whose aura
-   leads the team, and the stars of Intimidating Presence if a champion has that blessing. Commanding Presence does the same,
-   so its stars go in the same menu. Where the leader has no speed aura, YABU picks the aura that gives the
-   team the most speed. Choose another, or "none", if that isn't your plan.
+1. Pick your champions: click a name and choose from the list, or type any other name and press Enter. Then choose the
+   difficulty, whose aura leads the team, and the stars of Intimidating Presence if a champion has that blessing. Commanding
+   Presence does the same, so its stars go in the same menu. Where the leader has no speed aura, YABU picks the aura that
+   gives the team the most speed. Choose another, or "none", if that isn't your plan.
 2. For each champion, type the speed as the game lists it. Some champions that change form have a second speed, marked
    "Morph", for their other form. YABU works it out from the first. Change it if the game lists another. Then say whether the
    champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has 100% crit, that is, whether all
