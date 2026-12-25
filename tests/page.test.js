@@ -611,7 +611,8 @@ test('a champion typed by name comes on Enter, and not before', () => {
   page.enter();
   assert.deepEqual([page.kept().champions[0].name, inUse(page).value], ['Mage', 'Mage']);
   assert.ok(page.says('ticks').includes('Mage A1'));
-  assert.equal(field.getAttribute('enterkeyhint'), 'done');  // so that a phone's keyboard has an Enter there
+  // So that a phone's keyboard has an Enter there, and doesn't put in words of its own.
+  assert.deepEqual(['enterkeyhint', 'autocorrect'].map(name => field.getAttribute(name)), ['done', 'off']);
 });
 
 test('a champion picked from the list comes at once', () => {

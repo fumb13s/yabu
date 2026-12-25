@@ -2194,9 +2194,12 @@ const PAGE = (function () {
       { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what] });
     const checkbox = (what, label) => input(what, `${who}: ${label}`, { type: 'checkbox', checked: own[what] });
     const parts = {
-      // Without the hint a phone's keyboard can have a key to the next field in place of Enter.
-      name: input('name', `Champion ${i + 1}`,
-        { type: 'text', list: 'groups', autocomplete: 'off', spellcheck: 'false', enterkeyhint: 'done', value: own.name }),
+      // Without the hint a phone's keyboard can have a key to the next field in place of Enter. What it corrects by itself
+      // could pass for a pick from the list.
+      name: input('name', `Champion ${i + 1}`, {
+        type: 'text', list: 'groups', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done',
+        value: own.name,
+      }),
       speed: speed('speed', 'speed'),
       speed2: '',
       aura: withAura(data, team, i, 0, own.speed),
