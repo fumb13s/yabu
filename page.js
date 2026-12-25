@@ -550,7 +550,7 @@ const PAGE = (function () {
       const { slot } = skill, on = lit?.skill === skill, nobody = engine.allies(skill, i, size)?.length === 0;
       const reads = buttonName(skill);
       return tag('button', {
-        type: 'button', class: on && 'on', id: `pick-${i}-${set}-${n}-${reads}`, ...control('pick', { i, set, n, slot }),
+        type: 'button', id: `pick-${i}-${set}-${n}-${reads}`, ...control('pick', { i, set, n, slot }),
         'aria-pressed': `${on}`, 'aria-disabled': nobody && 'true',
         'data-tip': skillTip(skill) + (nobody ? '\nThere is nobody else in the team to use it on.' : ''),
       }, esc(reads));
