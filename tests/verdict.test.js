@@ -230,9 +230,9 @@ test('why a team cannot be played', () => {
     [{ ...T, presence: 7 }, 'Intimidating Presence has to be a whole number from 0 to 6'],
 
     [having(1, { name: undefined }), 'Champion 2 has no name'],
-    [having(1, { name: 'Hitz' }), 'Champion 2: there is no champion called "Hitz"'],
-    [having(1, { name: '__proto__' }), 'Champion 2: there is no champion called "__proto__"'],
-    [having(1, { name: 'Hits\n\u001b[2J\u009b' }), 'Champion 2: there is no champion called "Hits??[2J?"'],
+    ...[['Hitz', 'Hitz'], ['__proto__', '__proto__'], ['Hits\n\u001b[2J\u009b', 'Hits??[2J?']].map(([name, says]) => [
+      having(1, { name }), `Champion 2: YABU doesn't have "${says}" at the moment. ` +
+        'It has every mythical and legendary, as of 12.00.0, and some epics and rares.']),
     [having(1, { speed: 0 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
     [having(1, { speed: 701 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
     [having(1, { speed: 330.5 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],

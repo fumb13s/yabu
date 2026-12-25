@@ -425,6 +425,9 @@ const YABU = (function () {
   const printable = text => text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '?');
   const quoted = text => `"${printable(text.slice(0, 40))}"`;
 
+  // Which champions the data has, to say where one is missing.
+  const whoIsIn = data => `It has every mythical and legendary, as of ${data.game}, and some epics and rares.`;
+
   // Why a team can't be played, in one line, or null. The team can be anything that JSON can hold.
   function problem(data, team) {
     if (!isObject(team)) return "This isn't a team";
@@ -445,7 +448,7 @@ const YABU = (function () {
       const place = `Champion ${i + 1}`;
       if (!isObject(own) || typeof own.name !== 'string') return `${place} has no name`;
       const record = champion(data, own.name);
-      if (!record) return `${place}: there is no champion called ${quoted(own.name)}`;
+      if (!record) return `${place}: YABU doesn't have ${quoted(own.name)} at the moment. ${whoIsIn(data)}`;
       const wrong = problemOfGear(data, own, record) ?? problemOfPicks(own.skills, record, i, last);
       if (wrong) return `${place} (${record.name}): ${wrong}`;
     }
@@ -487,7 +490,7 @@ const YABU = (function () {
   }
 
   return {
-    fight, judge, worksAt, fixedAt, problem, champion, among, member, speed,
+    fight, judge, worksAt, fixedAt, problem, whoIsIn, champion, among, member, speed,
     plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };

@@ -995,7 +995,8 @@ const PAGE = (function () {
       typing = target;
       if (what === 'name') {
         target.setAttribute('list', value ? 'everyone' : 'groups');
-        mark(target, namedLike(data, value).length ? '' : 'There is no champion with this in its name.');
+        mark(target, namedLike(data, value).length ? ''
+          : `YABU doesn't have this champion at the moment. ${engine.whoIsIn(data)}`);
         // A pick from the list isn't typing: Chrome says nothing of how its text came, and Firefox that it replaced the old.
         if (!inputType || inputType === 'insertReplacementText') bring(target, value);
         return;

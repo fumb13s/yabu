@@ -833,7 +833,7 @@ test('a team in a link, there and back', () => {
 test('a link that cannot be read gives no team', () => {
   const link = PAGE.encode(T);
   for (const bad of ['', '1', '1%%%', '1é', link.slice(0, -9), link.slice(0, 40), link.slice(1), '2' + link.slice(1),
-    PAGE.encode(having(1, { name: 'Nobody' })), PAGE.encode(at(1, 701)), PAGE.encode(null),
+    PAGE.encode(having(1, { name: 'Nobody' })), PAGE.encode(at(1, 701)), PAGE.encode(gift()), PAGE.encode(null),
     '1' + Buffer.from('"\xff"', 'latin1').toString('base64url')]) assert.equal(PAGE.decode(DATA, bad), null, bad);
 });
 
@@ -995,6 +995,10 @@ test('a champion typed by name comes on Enter, and not before', () => {
   assert.deepEqual(['enterkeyhint', 'autocorrect'].map(name => field.getAttribute(name)), ['done', 'off']);
 });
 
+// What is said of a name that nobody has.
+const NOBODY = "YABU doesn't have this champion at the moment. " +
+  'It has every mythical and legendary, as of 12.00.0, and some epics and rares.';
+
 test('Enter on a part of more than one name says so, until something else is typed', () => {
   const page = opened(DATA, { hash: linkTo(T) }), field = page.find('name', 0);
   const after = (typed, ...keys) => {
@@ -1003,7 +1007,7 @@ test('Enter on a part of more than one name says so, until something else is typ
     assert.equal(field.getAttribute('aria-invalid'), String(page.says('wrong') !== ''));
     return page.says('wrong');
   };
-  const [many, none] = ['More than one champion has this in its name.', 'There is no champion with this in its name.'];
+  const [many, none] = ['More than one champion has this in its name.', NOBODY];
   page.click(field);
   assert.deepEqual([after('hit'), after('hit', 'enter'), after('hitt')], ['', many, '']);  // Hits and Hitter
   assert.deepEqual([after('hit', 'enter'), after('hitz'), after('hitz', 'enter')], [many, none, none]);
@@ -1134,7 +1138,7 @@ test('why a field is marked is shown beside it, and told, for as long as it is m
 
   page.click(page.find('name', 1));
   page.type('qq');
-  assert.deepEqual(boxesOf(page), [null, 'There is no champion with this in its name.', '200px', '336px']);
+  assert.deepEqual(boxesOf(page), [null, NOBODY, '200px', '336px']);
   page.tab();
   assert.equal(page.says('wrong'), '');
 });

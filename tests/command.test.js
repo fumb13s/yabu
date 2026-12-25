@@ -7,6 +7,7 @@ const path = require('node:path');
 const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const { report } = require('../yabu.js');
+const GAME = require('../data.json');
 const TEAM = require('./team.json');
 const { DATA, picks, team, T, having, at, gift, TIE, dataWith, text } = require('./helpers.js');
 
@@ -147,7 +148,8 @@ test('what cannot be played: one line on why, and nothing else', () => {
     [[written('null.json', 'null')], "null.json: This isn't a team"],
     [[written('slow.json', JSON.stringify(slow))],
       'slow.json: Champion 2 (Gnut): the speed has to be a whole number from 1 to 700'],
-    [[written('nobody.json', JSON.stringify(nobody))], 'nobody.json: Champion 2: there is no champion called "?[2J?"'],
+    [[written('nobody.json', JSON.stringify(nobody))],
+      `nobody.json: Champion 2: YABU doesn't have "?[2J?" at the moment. ${YABU.whoIsIn(GAME)}\n`],
   ]) {
     const { status, stdout, stderr } = run(...files);
     assert.deepEqual([status, stdout], [2, ''], says);
