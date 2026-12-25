@@ -116,7 +116,7 @@ test('no control character gets to the terminal', () => {
     luck.forms[0].passives[0].unsure = name;
   } });
   const { lines } = report(data, team([name, 500, 'A2']));
-  assert.ok(headsOf(lines)[1].startsWith('Luck?[2J???? 500') &&lines.some(line => line.startsWith('Not counted')));
+  assert.ok(headsOf(lines)[1].startsWith('Luck?[2J???? 500') && lines.some(line => line.startsWith('Not counted')));
   for (const line of lines) assert.doesNotMatch(line, /\p{C}/u);
 });
 
