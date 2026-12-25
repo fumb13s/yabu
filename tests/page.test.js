@@ -661,7 +661,7 @@ test('a click on a skill or a gem, which keeps the focus', () => {
 test('a tap on one thing after another shows what each says', () => {
   const page = opened(DATA, { hash: linkTo(T) }), box = page.part('tip');
   const shown = () => box.style.display === 'block' ? box.textContent : null;
-  const tap = on => (page.tap(on), shown());
+  const tap = (on, place) => (page.tap(on, place), shown());
   const [, speed, , , , journal] = page.part('team').all(({ nodeName }) => nodeName === 'TH');
   assert.match(tap(speed), /^Total SPD/);
   assert.match(tap(journal), /^The relic/);
@@ -669,9 +669,13 @@ test('a tap on one thing after another shows what each says', () => {
   assert.equal(tap(page.find('gem', 1, { n: 1 })), 'Invigorated: not worn');
   assert.equal(tap(page.find('speed', 1)), null);
 
-  tap(speed);
-  page.document.fire('touchmove', speed);  // the page dragged from under it
-  assert.equal(shown(), null);
+  for (const on of [speed, page.find('pick', 1, { set: 0, slot: 'A1' }), page.find('gem', 0, { n: 1 })]) {
+    const said = tap(on, { x: 100, y: 300 });
+    page.drag(on);  // the page from under it
+    assert.ok(said && shown() === null);
+    assert.equal(tap(on, { x: 100, y: 200 }), on.getAttribute('data-tip'));
+    assert.deepEqual([box.style.left, box.style.top], ['114px', '214px']);  // beside the finger
+  }
   tap(journal);
   page.tab();
   assert.match(shown(), /^The Invigorated/);

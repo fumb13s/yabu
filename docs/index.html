@@ -2343,8 +2343,15 @@ const PAGE = (function () {
       box.style.left = `${Math.max(8, x)}px`;
       box.style.top = `${Math.max(8, y)}px`;
     }
-    document.addEventListener('mouseover', ({ target }) => show(target.closest('[data-tip]')));
-    document.addEventListener('mousemove', ({ clientX: x, clientY: y }) => place(x + 14, x - 14, y - 14, y + 14));
+    const placeBy = ({ clientX: x, clientY: y }) => place(x + 14, x - 14, y - 14, y + 14);
+    // A tap on what was tapped last, as after a drag that hid the box, brings no `mouseover`.
+    for (const type of ['mouseover', 'mousedown']) {
+      document.addEventListener(type, event => {
+        show(event.target.closest('[data-tip]'));
+        placeBy(event);
+      });
+    }
+    document.addEventListener('mousemove', placeBy);
     document.addEventListener('mouseout', ({ relatedTarget }) => { if (!relatedTarget) hide(); });
     document.addEventListener('focusin', ({ target }) => {
       const holder = target.matches(':focus-visible') && target.closest('[data-tip]');

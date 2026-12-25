@@ -211,13 +211,24 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
   }
   const controls = () => document.body.all(element => element.takesFocus && element.getAttribute('tabindex') !== '-1');
 
+  let over = null;              // what the mouse is on, or what was tapped last, which is the same to a browser
+  function moveTo(on, { x = 0, y = 0 } = {}) {
+    const at = { clientX: x, clientY: y };
+    if (on !== over) {
+      if (over) document.fire('mouseout', over, { ...at, relatedTarget: on });
+      over = on;
+      document.fire('mouseover', on, at);
+    }
+    document.fire('mousemove', on, at);
+    return at;
+  }
+
   // What is drawn as the mouse goes down can move what it is on, and then no click comes.
   const words = () => document.body.childNodes.filter(({ id }) => id !== 'tip').map(node => node.textContent).join('');
-  function click(on) {
-    const among = words();
+  function click(on, place) {
+    const at = moveTo(on, place), among = words();
     document.byKey = selected = false;
-    document.fire('mouseover', on);
-    document.fire('mousedown', on);
+    document.fire('mousedown', on, at);
     let next = on;
     while (next && !next.takesFocus) next = next.parentNode;
     document.focus(next);
@@ -241,12 +252,13 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     },
 
     click,
-    // The finger is up before anything of the mouse comes.
-    tap(on) {
+    // The finger is up before anything of the mouse comes. After a drag nothing of it does.
+    tap(on, place) {
       document.fire('touchstart', on);
       document.fire('touchend', on);
-      click(on);
+      click(on, place);
     },
+    drag(on) { for (const type of ['touchstart', 'touchmove', 'touchend']) document.fire(type, on); },
     tab(back = false) {
       key('Tab');
       const stops = controls();
