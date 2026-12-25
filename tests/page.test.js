@@ -239,8 +239,10 @@ test('what is not counted, with its text to read', () => {
   assert.ok(!verdict(DATA, T).includes('Not counted'));
   const html = verdict(DATA, team(['Luck', 500, 'A2'], ['Luck', 400]));
   assert.ok(text(html).includes(
-    "Not counted, may change the turns: Luck 1's Aura [P], Luck 2's Aura [P], Luck 1's Gamble"));
+    "Not counted, may change the turns: Luck 1's Aura [P], Luck 2's Aura [P], Luck 1's A2"));
   assert.deepEqual(tips(html), ['Perhaps.', 'Perhaps.', 'Maybe.']);
+  assert.ok(text(verdict(DATA, team(['Twin', 500, 'A2', 'A2']))).endsWith(  // without 100% crit
+    "Not counted, may change the turns: Twin's A2 in the other form"));
 });
 
 // The line on a tie, where there is one.

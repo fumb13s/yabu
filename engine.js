@@ -153,9 +153,10 @@ const YABU = (function () {
 
     const passives = c => c.record.forms[c.form].passives;
 
-    function note(who, source, text) {
-      const noted = uncounted.some(u => u.who === who && u.source === source && u.text === text);
-      if (!noted) uncounted.push({ who, source, text });
+    // Notes, once, something of a champion's that isn't counted: a passive by its name, a skill by its form and slot.
+    function note(named, { text, luck }) {
+      const noted = uncounted.some(u => u.text === text && Object.keys(named).every(key => u[key] === named[key]));
+      if (!noted) uncounted.push({ ...named, text, ...(luck && { luck }) });
     }
 
     // The boosts of what `to` receives from `giver`, added up. Two of one champion boost the team once.
@@ -205,7 +206,9 @@ const YABU = (function () {
       const skill = planned && !barred && !waits ? planned : skillAt('A1');
       const on = allies(skill, c.who, side.length) && pick.on;
       cooldowns[skill.slot] = skill.cooldown;
-      if (skill.unsure || !skill.does.every(e => comes(e, c.own))) note(c.who, skill.name, skill.text);
+      if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
+        note({ who: c.who, form, slot: skill.slot }, skill);
+      }
 
       const isFirst = !c.known.includes(skill), target = side[on]?.record.name;
       if (isFirst) c.known.push(skill);
@@ -271,7 +274,7 @@ const YABU = (function () {
       watch.room = Math.min(watch.room, gap / side[who].perSpeed);
     }
 
-    for (const { who, unsure } of champions) for (const p of unsure) note(who, p.unsure, p.text);
+    for (const { who, unsure } of champions) for (const p of unsure) note({ who, source: p.unsure }, p);
 
     for (;;) {
       for (const c of side) {

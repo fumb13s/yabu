@@ -362,7 +362,8 @@ const PAGE = (function () {
         (missed.length ? ` (${missed.join(', ')})` : ': the skills picked have no more') }];
 
     if (uncounted.length) {
-      const left = uncounted.map(({ who, source, text }) => ({ name: `${names[who]}'s ${source}`, text }));
+      const left = uncounted.map(({ who, source, form, slot, text }) =>
+        ({ name: `${names[who]}'s ${source ?? slot + (form ? ' in the other form' : '')}`, text }));
       lines.push({ says: 'Not counted, may change the turns: ', left });
     }
     if (better) lines.push({ says: tieText(data, team, names, judged) });

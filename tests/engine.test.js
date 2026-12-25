@@ -233,6 +233,23 @@ test('what is not sure is named once, however often it is used', () => {
   assert.equal(YABU.fight(DATA, team(['Luck', 500, 'A2', 'A2'])).uncounted.length, 2);
 });
 
+test('what is down to luck, and what is left out on purpose', () => {
+  const uncounted = (...others) => YABU.fight(DATA, team(['Dice', 500, 'A2'], ...others)).uncounted;
+  const odds = { who: 0, source: 'Odds [P]', text: 'Now and then.', luck: 0.25 };
+  const roll = { who: 0, form: 0, slot: 'A1', text: 'Maybe an Extra Turn.', luck: 0.2 };
+  assert.deepEqual(uncounted(), [odds, roll]);
+  assert.deepEqual(uncounted(['Kin', 100]), [odds, { who: 0, source: 'Grudge [P]', text: 'With a Dwarf.' }, roll]);
+});
+
+test('without 100% crit, what comes for critical hits is named only where it would come', () => {
+  const data = dataWith({ Nick: ({ forms: [{ skills: [nick] }] }) => {
+    nick.does[1].needs = { allies: 1, names: ['Kin'] };
+  } });
+  const uncounted = other => YABU.fight(data, team(['Nick', 500], [other, 100])).uncounted;
+  assert.deepEqual(uncounted('Hitter'), []);
+  assert.deepEqual(uncounted('Kin'), [{ who: 0, form: 0, slot: 'A1', text: 'Nicks.' }]);
+});
+
 test('a fight that goes on too long ends as if at the boss', () => {
   const many = YABU.fight(DATA, team(...Array(6).fill(['Lead', 700])));
   assert.deepEqual([all(many).length, many.ticks.length, many.ticks.at(-1).who], [200, 203, 6]);

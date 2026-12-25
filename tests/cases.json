@@ -188,7 +188,7 @@
    "turns": [[0, 3, 105], [0, 6, 102.9]],
    "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", null]],
    "hits": 3,
-   "uncounted": [{"who": 0, "source": "Bite", "text": "Bites."}]},
+   "uncounted": [{"who": 0, "form": 1, "slot": "A2", "text": "Bites."}]},
 
   {"name": "at a turn's end",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
@@ -269,7 +269,8 @@
      {"name": "Luck", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
       "skills": [[{"skill": "A2"}], []]}]},
    "turns": [[0, 3, 105], [0, 6, 105]],
-   "uncounted": [{"who": 0, "source": "Aura [P]", "text": "Perhaps."}, {"who": 0, "source": "Gamble", "text": "Maybe."}]},
+   "uncounted": [{"who": 0, "source": "Aura [P]", "text": "Perhaps."},
+                 {"who": 0, "form": 0, "slot": "A2", "text": "Maybe."}]},
 
   {"name": "what isn't sure, with no skill picked",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
