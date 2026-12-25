@@ -2286,23 +2286,31 @@ const PAGE = (function () {
       tag('img', { src: data.images[`haste${held.percent}`], alt: 'Increase SPD' }), tag('b', {}, held.turns));
   }
 
+  // What the head of champion i's column of ticks explains, where the head says `label`.
+  function meterTip(data, team, i, label) {
+    const { name, speed, speed2 } = team.champions[i];
+    const other = speed2 === undefined ? ''
+      : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
+    return `${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.${other} ` +
+      `Below: the Turn Meter at each tick, framed when ${label} acts.`;
+  }
+
+  // The heads from `ticksTable`, each with what it explains. The columns here are in the same order.
   function ticksHead(data, team, heads) {
-    const [tick, ...rest] = heads.map(([name, speed]) =>
-      speed ? `${tag('b', {}, esc(name))} ${tag('span', { class: 'speeds' }, speed)}` : name);
-    const champions = team.champions.map(({ name, speed, speed2 }, i) => {
-      const other = speed2 === undefined ? ''
-        : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
-      return headCell(undefined, `${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.` +
-        `${other} Below: the Turn Meter at each tick, framed when ${heads[i + 1][0]} acts.`, rest[i]);
-    });
-    return [
-      headCell(undefined, "Each tick, every Turn Meter grows by 7% of its holder's speed. The highest at 100 or more " +
-        'takes a turn. A tie with the boss goes to the boss.', tick),
-      ...champions,
-      headCell('boss', `The Abyss Devourer. All ${engine.HITS} HP% hits have to land before its first turn.`, rest.at(-2)),
-      headCell('l', 'Who acts on that tick, with which skill, and what it does: Turn Meter fills, Increase SPD, and ' +
-        'HP% hits with their count so far.', rest.at(-1)),
+    const columns = [
+      { says: () => "Each tick, every Turn Meter grows by 7% of its holder's speed. The highest at 100 or more takes a " +
+        'turn. A tie with the boss goes to the boss.' },
+      ...team.champions.map((_, i) => ({ says: label => meterTip(data, team, i, label) })),
+      { kind: 'boss', says: () =>
+        `The Abyss Devourer. All ${engine.HITS} HP% hits have to land before its first turn.` },
+      { kind: 'l', says: () => 'Who acts on that tick, with which skill, and what it does: Turn Meter fills, Increase ' +
+        'SPD, and HP% hits with their count so far.' },
     ];
+    return heads.map(([label, speed], n) => {
+      const { kind, says } = columns[n];
+      const html = speed ? `${tag('b', {}, esc(label))} ${tag('span', { class: 'speeds' }, speed)}` : label;
+      return headCell(kind, says(label), html);
+    });
   }
 
   function ticksHtml(data, team, judged) {
