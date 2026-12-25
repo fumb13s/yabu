@@ -277,12 +277,14 @@ const PAGE = (function () {
   const speedsOf = (data, team, { works }) =>
     team.champions.map((_, i) => works ? engine.worksAt(data, team, i) : engine.fixedAt(data, team, i));
 
-  const WORKS_AT = 'works at';  // what heads the speeds that work
+  const WORKS_AT = 'works at';
 
+  const rangeText = ([least, most]) => most === null ? `${least}+` : least === most ? `${least}` : `${least}–${most}`;
+
+  // A champion's speeds from `speedsOf`, where no head says what they are.
   function speedsText(works, speeds) {
-    if (!works) return speeds === null ? '' : `fixed at ${speeds}`;
-    const [least, most] = speeds;
-    return most === null ? `${least}+` : least === most ? `${least}` : `${least}–${most}`;
+    if (works) return `${WORKS_AT} ${rangeText(speeds)}`;
+    return speeds === null ? '' : `fixed at ${speeds}`;
   }
 
   // The verdict, then a line for what isn't counted, each `left` out with its text, and one for who stands at the edge.
@@ -563,8 +565,9 @@ const PAGE = (function () {
     return tag('thead', {}, tag('tr', {}, head)) + tag('tbody', {}, rows);
   }
 
+  // What stands in the column headed "works at".
   function worksHtml(works, speeds) {
-    const text = speedsText(works, speeds);
+    const text = works ? rangeText(speeds) : speedsText(works, speeds);
     return text && tag('span', { class: works ? 'dim' : 'fix' }, text);
   }
 
@@ -861,7 +864,7 @@ const PAGE = (function () {
 
   return {
     labels, named, fresh, pick, change, gemClick, tidy, encode, decode, open, DEFAULT,
-    speedsOf, WORKS_AT, speedsText, verdictLines, hasteText, ticksTable,
+    speedsOf, speedsText, verdictLines, hasteText, ticksTable,
     skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };
 })();

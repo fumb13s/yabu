@@ -215,6 +215,11 @@ test('the speeds that work, or the one that mends', () => {
   assert.deepEqual([[314, 456], [314, null], [314, 314]].map(range => text(PAGE.worksHtml(true, range))),
     ['314–456', '314+', '314']);
   assert.deepEqual([314, null].map(speed => text(PAGE.worksHtml(false, speed))), ['fixed at 314', '']);
+
+  // The column's head says "works at". Without a head, the words say it themselves.
+  assert.ok(PAGE.teamHtml(DATA, T).includes('>works at</span></th>'));
+  assert.deepEqual([PAGE.speedsText(true, [314, 456]), PAGE.speedsText(false, 314), PAGE.speedsText(false, null)],
+    ['works at 314–456', 'fixed at 314', '']);
 });
 
 test('the ticks', () => {

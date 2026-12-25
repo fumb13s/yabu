@@ -49,7 +49,7 @@ function report(data, given) {
     .map(({ says, left = [] }) => says + left.map(({ name }) => name).join(', '));
   const works = PAGE.labels(data, team).flatMap((name, i) => {
     const text = PAGE.speedsText(judged.works, speeds[i]);
-    return text ? [`${name}: ${judged.works ? `${PAGE.WORKS_AT} ` : ''}${text}`] : [];
+    return text ? [`${name}: ${text}`] : [];
   });
   const parts = [table(data, team, judged), verdict, works].filter(part => part.length);
   return { works: judged.works, lines: parts.flatMap((part, n) => n ? ['', ...part] : part).map(YABU.printable) };
