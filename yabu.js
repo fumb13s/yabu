@@ -42,16 +42,18 @@ function table(data, team, judged) {
   return held ? [...lines, `${short(held)}: ${PAGE.hasteText(held)}`] : lines;
 }
 
-// Whether a team works, and the lines to print: its ticks, its verdict, and the speeds that work or the one that mends it.
+// Whether a team works, and the lines to print: whose aura leads, its ticks, its verdict, and the speeds that work or the one
+// that mends it.
 function report(data, given) {
   const team = PAGE.tidy(data, given), judged = YABU.judge(data, team), speeds = PAGE.speedsOf(data, team, judged);
+  const names = PAGE.labels(data, team), aura = `Aura: ${PAGE.leaderText(data, team, names, team.leader)}`;
   const verdict = PAGE.verdictLines(data, team, judged, speeds)
     .map(({ says, left = [] }) => says + left.map(({ name }) => name).join(', '));
-  const works = PAGE.labels(data, team).flatMap((name, i) => {
+  const works = names.flatMap((name, i) => {
     const text = PAGE.speedsText(judged.works, speeds[i]);
     return text ? [`${name}: ${text}`] : [];
   });
-  const parts = [table(data, team, judged), verdict, works].filter(part => part.length);
+  const parts = [[aura], table(data, team, judged), verdict, works].filter(part => part.length);
   return { works: judged.works, lines: parts.flatMap((part, n) => n ? ['', ...part] : part).map(YABU.printable) };
 }
 

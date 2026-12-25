@@ -8,7 +8,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const { report } = require('../yabu.js');
 const TEAM = require('./team.json');
-const { DATA, team, T, having, at, gift, TIE, dataWith, text } = require('./helpers.js');
+const { DATA, picks, team, T, having, at, gift, TIE, dataWith, text } = require('./helpers.js');
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yabu-'));
 test.after(() => fs.rmSync(folder, { recursive: true }));
@@ -35,7 +35,8 @@ const headsOf = ([names, speeds]) => cellsOf(names).map((name, n) => `${name} ${
 test('a team that works', () => {
   const { status, stdout, stderr } = run(path.join(__dirname, 'team.json'));
   assert.deepEqual([status, stderr], [0, '']);
-  const lines = stdout.split('\n');
+  const [aura, blank, ...lines] = stdout.split('\n');
+  assert.deepEqual([aura, blank], ['Aura: Nekmo Thaar 19%', '']);
   assert.deepEqual(headsOf(lines), ['Tick', 'Nekmo Thaar 333 (359.7)', 'Gnut 1 330 (355.4)', 'Gnut 2 327 (352.4)',
     'Gnut 3 324 (349.4)', 'Arbiter 304 (332.2)', 'Prince Kymar 289 (315.4)', 'Boss 340', 'Action']);
   assert.equal(lines.filter(line => /^ *\d+ \|/.test(line)).length, 14);
@@ -69,6 +70,8 @@ test('a byte order mark at the start of a file changes nothing', () => {
 test('the table, lined up, and the verdict of a team that nothing mends', () => {
   const two = { ...team(['Lead', 700, 'A3'], ['Hits', 500, 'A3']), boss: 'Brutal' };
   assert.deepEqual(report(DATA, two), { works: false, lines: [
+    'Aura: none',
+    '',
     'Tick |          Lead |          Hits |  Boss | Action',
     '     |   700 (700.0) |   500 (500.0) |   340 |',
     '   1 |          49.0 |          35.0 |  23.8 |',
@@ -86,8 +89,10 @@ test('the table, lined up, and the verdict of a team that nothing mends', () => 
 test("the words are the page's", () => {
   const luck = team(['Luck', 500, 'A2'], ['Luck', 400]);
   for (const given of [T, at(1, 314), at(3, 300), TIE, luck, gift(3)]) {
-    const judged = YABU.judge(DATA, given), { works, lines } = report(DATA, given);
+    const judged = YABU.judge(DATA, given), { works, lines: [aura, , ...lines] } = report(DATA, given);
     assert.equal(works, judged.works);
+    const [, leader] = PAGE.fightHtml(DATA, given).match(/<select data-do="leader">.*? selected>([^<]*)</);
+    assert.equal(aura, `Aura: ${leader}`);
 
     const verdict = PAGE.verdictHtml(DATA, given, judged).split('</div>').map(text).filter(Boolean);
     const start = lines.indexOf(verdict[0]);
@@ -109,7 +114,9 @@ test('a second speed counts where it does on the page: only where the base speed
   assert.deepEqual(lines(same, 100), lines(same, 300));
 });
 
-test('a leader without an aura gives way to one who has it, as on the page', () => {
+test('a leader without an aura gives way to one who has it, as on the page, and the first line says who leads', () => {
+  const says = leader => report(DATA, { ...having(5, { name: 'Lead', skills: picks() }), leader }).lines[0];
+  assert.deepEqual([0, 5, 1, null].map(says), ['Aura: Fast 19%', 'Aura: Lead 20%', 'Aura: Lead 20%', 'Aura: none']);
   assert.deepEqual(report(DATA, { ...T, leader: 1 }), report(DATA, T));
   assert.notDeepEqual(report(DATA, { ...T, leader: null }), report(DATA, T));
 });
@@ -120,7 +127,7 @@ test('no control character gets to the terminal', () => {
     Object.assign(luck, { name, short: name });
     luck.forms[0].passives[0].unsure = name;
   } });
-  const { lines } = report(data, team([name, 500, 'A2']));
+  const { lines: [, , ...lines] } = report(data, team([name, 500, 'A2']));
   assert.ok(headsOf(lines)[1].startsWith('Luck?[2J???? 500') && lines.some(line => line.startsWith('Not counted')));
   for (const line of lines) assert.doesNotMatch(line, /\p{C}/u);
 });

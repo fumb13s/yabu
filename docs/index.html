@@ -1773,13 +1773,13 @@ const PAGE = (function () {
   }
 
   const hasAura = (data, own) => Boolean(engine.champion(data, own.name).aura);
+  const ableToLead = (data, team) => [...team.champions.keys()].filter(i => hasAura(data, team.champions[i]));
 
   // The champion whose aura gives the team the most speed in all, the first of those that give as much. Null for nobody.
   function bestLeader(data, team) {
     const gain = leader => team.champions
       .reduce((sum, _, i) => sum + engine.speed(data, { ...team, leader }, i, 0, 0), 0);
-    const able = [...team.champions.keys()].filter(i => hasAura(data, team.champions[i]));
-    return able.sort((a, b) => gain(b) - gain(a))[0] ?? null;
+    return ableToLead(data, team).sort((a, b) => gain(b) - gain(a))[0] ?? null;
   }
 
   // A leader without an aura gives way to the best there is.
@@ -1958,7 +1958,19 @@ const PAGE = (function () {
     ].join('\n');
   }
 
-  // ---- The verdict and the ticks in words, for the page and for the terminal
+  // ---- Who leads, the verdict and the ticks in words, for the page and for the terminal
+
+  // The affinity or the faction an aura is for alone, if it is.
+  const auraFor = ({ affinity, faction }) => affinity ?? faction?.replace(/([a-z])([A-Z])/g, '$1 $2');
+
+  function auraName(aura) {
+    const kind = auraFor(aura);
+    return (aura.flat ? `+${aura.flat}` : percent(aura.part)) + (kind ? ` (${kind})` : '');
+  }
+
+  // Who leads, and with which aura, as "Nekmo Thaar 19%", or "none" where that is null.
+  const leaderText = (data, team, names, leader) => leader === null ? 'none'
+    : `${names[leader]} ${auraName(engine.champion(data, team.champions[leader].name).aura)}`;
 
   // For each champion, the speeds that work, or in a failing team the nearest that mends it.
   const speedsOf = (data, team, { works }) =>
@@ -2099,14 +2111,6 @@ const PAGE = (function () {
 
   const headCell = (kind, says, html) => tag('th', { class: kind, tabindex: 0, 'data-tip': says }, tag('span', {}, html));
 
-  // The affinity or the faction an aura is for alone, if it is.
-  const auraFor = ({ affinity, faction }) => affinity ?? faction?.replace(/([a-z])([A-Z])/g, '$1 $2');
-
-  function auraName(aura) {
-    const kind = auraFor(aura);
-    return (aura.flat ? `+${aura.flat}` : percent(aura.part)) + (kind ? ` (${kind})` : '');
-  }
-
   // What the leader's aura gives, made stronger by Intimidating Presence.
   function auraSum(data, team) {
     if (team.leader === null) return '';
@@ -2119,16 +2123,14 @@ const PAGE = (function () {
   // What a change can redraw comes in parts, each by the id of the element that holds it. These are the fight's.
   function fightParts(data, team) {
     const names = labels(data, team);
-    const leaders = team.champions.flatMap((own, i) => {
-      const { aura } = engine.champion(data, own.name);
-      return aura ? [option(i, `${names[i]} ${auraName(aura)}`, team.leader)] : [];
-    });
+    const leaders = [...ableToLead(data, team), null]
+      .map(i => option(i ?? '', leaderText(data, team, names, i), team.leader ?? ''));
     const bosses = Object.keys(data.bosses).map(boss => option(boss, boss, team.boss));
     const stars = data.presence.map((_, n) => option(n, n ? `${n}★` : 'none', team.presence));
     return {
       boss: tag('select', control('boss'), bosses),
       'boss-speed': `${data.bosses[team.boss]} speed`,
-      leader: tag('select', control('leader'), leaders, option('', 'none', team.leader ?? '')),
+      leader: tag('select', control('leader'), leaders),
       presence: tag('select', control('presence'), stars),
       'aura-sum': esc(auraSum(data, team)),
     };
@@ -2644,7 +2646,7 @@ const PAGE = (function () {
 
   return {
     labels, named, fresh, pick, change, gemClick, tidy, encode, decode, open, DEFAULT,
-    speedsOf, speedsText, verdictLines, hasteText, ticksTable,
+    leaderText, speedsOf, speedsText, verdictLines, hasteText, ticksTable,
     skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };
 })();
