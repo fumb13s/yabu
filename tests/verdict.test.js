@@ -39,7 +39,9 @@ test('the nearest speed that mends a failing team', () => {
 });
 
 test('the speeds are those that a verdict at every one of them gives', () => {
-  for (const given of [T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330))]) {
+  // The last hitter bites in its other form, where it is 10 slower: it works from 312 to 415, and from 451 up.
+  const twin = having(3, { name: 'Twin', crit: true, skills: picks(['A2', 'A2'], ['A2']) });
+  for (const given of [T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330)), twin]) {
     for (const i of everyone(given)) {
       const { speed } = given.champions[i];
       const works = [false];
