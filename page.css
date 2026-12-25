@@ -68,7 +68,7 @@ th b { font-weight: 600; }
   width: 1.7rem; margin-left: -1.7rem; padding: .25rem 0; border: 0;
   background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
 }
-#box:focus { outline: none; }  /* it has the focus only between the note's x and its first control */
+main:focus { outline: none; }  /* it is where the focus goes from the note's x, and no control */
 .note { color: var(--text-secondary); }
 tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
 
@@ -81,7 +81,8 @@ th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
   font: 12px/1.4 system-ui, sans-serif; white-space: pre-line; pointer-events: none;
 }
 
-.unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* for a screen reader alone */
+/* For a screen reader alone. */
+.unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin-bottom: .8rem; }
 input, select {

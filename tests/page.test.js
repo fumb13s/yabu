@@ -809,7 +809,7 @@ test('a link that cannot be read is said, until the user closes the note', () =>
     page.document.focus(null);
     close(page);
     assert.deepEqual([page.says('note'), page.controls()[0]], ['', page.find('boss')]);  // the button is gone too
-    assert.equal(inUse(page), page.part('box'));
+    assert.equal(inUse(page), page.part('main'));
     page.tab();
     assert.equal(inUse(page), page.find('boss'));
   }

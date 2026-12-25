@@ -679,8 +679,8 @@ const PAGE = (function () {
     while (at) drop();
   }
 
-  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus, and else for why the
-  // field in use is marked. It returns what brings the box up to date with what is drawn, and what brings it to a field.
+  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus, and else for why
+  // the field in use is marked. It returns what brings the box up to date with what is drawn, and what shows it for a field.
   function tooltips(document, window) {
     const box = document.getElementById('tip');
     let shown = null;           // what the box is for
@@ -862,7 +862,7 @@ const PAGE = (function () {
     });
     document.addEventListener('click', ({ target }) => {
       if (target.id !== 'close') return;
-      $('box').focus({ preventScroll: true });  // or the focus would be lost with the button
+      $('main').focus({ preventScroll: true });  // or the focus would be lost with the button
       say(null);
     });
     document.addEventListener('click', ({ target }) => {

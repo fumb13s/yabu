@@ -76,7 +76,7 @@ th b { font-weight: 600; }
   width: 1.7rem; margin-left: -1.7rem; padding: .25rem 0; border: 0;
   background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
 }
-#box:focus { outline: none; }  /* it has the focus only between the note's x and its first control */
+main:focus { outline: none; }  /* it is where the focus goes from the note's x, and no control */
 .note { color: var(--text-secondary); }
 tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
 
@@ -89,7 +89,8 @@ th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
   font: 12px/1.4 system-ui, sans-serif; white-space: pre-line; pointer-events: none;
 }
 
-.unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }  /* for a screen reader alone */
+/* For a screen reader alone. */
+.unseen { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin-bottom: .8rem; }
 input, select {
@@ -173,7 +174,7 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
   <span id="note" role="status"></span><button type="button" id="close" aria-label="Close" hidden>×</button>
 </p>
 
-<main id="box" tabindex="-1">
+<main id="main" tabindex="-1">
   <div id="fight" class="bar"></div>
   <div class="scroll"><table id="team"></table></div>
   <div id="verdict" aria-live="polite"></div>
@@ -2327,8 +2328,8 @@ const PAGE = (function () {
     while (at) drop();
   }
 
-  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus, and else for why the
-  // field in use is marked. It returns what brings the box up to date with what is drawn, and what brings it to a field.
+  // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus, and else for why
+  // the field in use is marked. It returns what brings the box up to date with what is drawn, and what shows it for a field.
   function tooltips(document, window) {
     const box = document.getElementById('tip');
     let shown = null;           // what the box is for
@@ -2510,7 +2511,7 @@ const PAGE = (function () {
     });
     document.addEventListener('click', ({ target }) => {
       if (target.id !== 'close') return;
-      $('box').focus({ preventScroll: true });  // or the focus would be lost with the button
+      $('main').focus({ preventScroll: true });  // or the focus would be lost with the button
       say(null);
     });
     document.addEventListener('click', ({ target }) => {

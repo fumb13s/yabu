@@ -223,7 +223,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     return at;
   }
 
-  // What is drawn as the mouse goes down can move what it is on, and then no click comes. Two of the page's parts take no room.
+  // What is drawn as the mouse goes down can move what it is on, and then no click comes. Two parts of the page take no room.
   const words = () => document.body.childNodes.filter(({ id }) => !['tip', 'wrong'].includes(id))
     .map(node => node.textContent).join('');
   function click(on, place) {
