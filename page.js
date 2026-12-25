@@ -812,10 +812,11 @@ const PAGE = (function () {
         if (!inputType || inputType === 'insertReplacementText') bring(target, value);
         return;
       }
+      // While what is typed can't count, the speed the field was entered with does, and not the last digit that was deleted.
       const next = change(data, entered, target.dataset, value);
+      take(next ?? entered, true);
       mark(target, next ? null : `This has to be a whole number from ${engine.LEAST_SPEED} to ${engine.MOST_SPEED}. ` +
-        `Until then, ${team.champions[target.dataset.i][what]} counts.`);
-      if (next) take(next, true);
+        `Until then, ${entered.champions[target.dataset.i][what]} counts.`);
     });
     // On Enter part of a name will do, where it is one champion's alone.
     document.addEventListener('keydown', ({ target, key }) => {

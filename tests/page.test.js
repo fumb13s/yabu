@@ -524,32 +524,47 @@ test('a speed typed digit by digit: what is typed stays, all else follows', () =
   assert.deepEqual(page.kept(), at(3, 300));
 });
 
-test('a speed emptied or out of range is marked, and the last good one counts', () => {
+test('while a speed cannot count it is marked, and the one from before counts', () => {
   const page = opened(DATA, { hash: linkTo(T) });
   const field = page.find('speed', 1);
   const mark = () => ['aria-invalid', 'data-tip'].map(name => field.getAttribute(name));
-  page.click(field);
-  page.fill('331');
   const now = () => ['verdict', 'ticks', 'works-1'].map(page.says);
   const before = now();
-  for (const value of ['', '0', '3310', '3.5']) {
+  page.click(field);
+  for (const value of ['', '0', '701', '3.5']) {
+    page.fill('3');  // which counts
+    assert.deepEqual([page.kept(), ...mark()], [at(1, 3), 'false', null]);
     page.fill(value);
-    assert.equal(field.value, value);
-    assert.deepEqual(mark(), ['true', 'This has to be a whole number from 1 to 700. Until then, 331 counts.']);
+    assert.deepEqual([field.value, ...mark()],
+      [value, 'true', 'This has to be a whole number from 1 to 700. Until then, 330 counts.']);
+    assert.deepEqual([page.kept(), now()], [T, before]);
   }
-  assert.deepEqual(now(), before);
-  assert.deepEqual(page.kept(), at(1, 331));
   page.tab();  // the field shows the speed that counts again
-  assert.deepEqual([field.value, ...mark()], ['331', 'false', null]);
+  assert.deepEqual([field.value, ...mark()], ['330', 'false', null]);
+  page.tab(true);
+  page.fill('331');
+  page.tab();
+  page.tab(true);
+  page.fill('');  // the one from before is always that with which the field was entered last
+  assert.deepEqual(page.kept(), at(1, 331));
 });
 
-test("a second form's speed keeps its distance while the first is typed", () => {
-  const twin = having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() });
-  const page = opened(DATA, { hash: linkTo(twin) });
+test("a second form's speed keeps its distance while the first is typed, and is typed alone", () => {
+  const page = opened(DATA, { hash: linkTo(having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() })) });
+  const speeds = () => ['speed', 'speed2'].map(what => page.kept().champions[1][what]);
   page.click(page.find('speed', 1));
-  page.fill('3', '34', '', '345');
-  assert.equal(page.find('speed2', 1).value, '315');
-  assert.equal(page.kept().champions[1].speed2, 315);
+  page.fill('3', '34', '');
+  assert.deepEqual(speeds(), [330, 300]);
+  page.fill('345');
+  assert.deepEqual([...speeds(), page.find('speed2', 1).value], [345, 315, '315']);
+
+  const field = page.find('speed2', 1);
+  page.click(field);
+  page.fill('4', '');
+  assert.deepEqual(speeds(), [345, 315]);
+  assert.match(field.getAttribute('data-tip'), /Until then, 315 counts\.$/);
+  page.fill('410');
+  assert.deepEqual(speeds(), [345, 410]);
 });
 
 test('with the address and the storage blocked, all else works', () => {
