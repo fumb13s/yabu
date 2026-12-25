@@ -339,7 +339,7 @@ const PAGE = (function () {
     const why = [
       skill.never && "Can't be used before the boss's first turn",
       skill.needs && `Only there ${needsText(name, skill.needs)}`,
-      skill.luck && `Down to luck, by ${percent(skill.luck)} with all skill books, and not counted`,
+      skill.luck && `Down to luck, a chance of ${percent(skill.luck)} with all skill books, so not counted`,
       skill.unsure && "Does something that isn't counted",
       skill.partly && 'Some of it is left out on purpose',
     ].filter(Boolean);
@@ -759,7 +759,8 @@ const PAGE = (function () {
       : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
     const partly = engine.formsSeen(engine.member(data, team, i), skills.flat())
       .flatMap(({ passives }) => passives.filter(p => p.partly))
-      .map(p => `Left out on purpose, ${p.partly}${p.luck ? ` (a chance of ${percent(p.luck)})` : ''}: ${p.text}`);
+      .map(({ partly, luck, text }) =>
+        `Some of ${partly} is left out on purpose${luck ? `, by a chance of ${percent(luck)}` : ''}: ${text}`);
     return [`${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.${other} ` +
       `Below: the Turn Meter at each tick, framed when ${label} acts.`, ...partly].join('\n');
   }
@@ -773,8 +774,9 @@ const PAGE = (function () {
       { kind: 'boss', says: () =>
         `The Abyss Devourer. All ${engine.HITS} HP% hits have to land before its first turn.` },
       { kind: 'l', says: () =>
-        'Who acts on that tick, with which skill, on whom where it is for one ally, and what it does: Turn Meter ' +
-        'fills, Increase SPD, cooldowns cut or reset, and HP% hits with their count so far.' },
+        'Who acts on that tick, with which skill, on whom where it is for one ally, with whose A1 where others attack ' +
+        'too, and what it does: Turn Meter fills, Increase SPD, cooldowns cut or reset, Extra Turns for an ally, and ' +
+        'HP% hits with their count so far.' },
     ];
     return heads.map(([label, speed], n) => {
       const { kind, says } = columns[n];

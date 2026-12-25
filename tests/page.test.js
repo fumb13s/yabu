@@ -643,32 +643,33 @@ test("why something of a skill isn't counted, by its tooltip, with the game's te
   assert.deepEqual(last(DATA, 'Chief', 'A4'), ['Also: an Extra Turn', `${pact}: With a Dwarf.`]);
   assert.deepEqual(last(DATA, 'Chief', 'A4', 'Kin'), ['Also: an Extra Turn', `${pact}: With a Dwarf.`]);
   assert.deepEqual(last(DATA, 'Dice', 'A1'),
-    ['Down to luck, by 20% with all skill books, and not counted: Maybe an Extra Turn.']);
+    ['Down to luck, a chance of 20% with all skill books, so not counted: Maybe an Extra Turn.']);
   assert.deepEqual(last(DATA, 'Dice', 'A2'), ['Some of it is left out on purpose: Fills a random ally too.']);
   assert.deepEqual(last(DATA, 'Nick', 'A1'), []);  // its text is there for its critical hits
 
   const marked = change => dataWith({ Chief: ({ forms: [{ skills }] }) => { change(skills[3]); } });
   assert.deepEqual(last(marked(skill => { delete skill.text; }), 'Chief', 'A4').at(-1), pact);
   assert.deepEqual(last(marked(skill => { skill.luck = 0.5; }), 'Chief', 'A4').slice(1),  // the text once
-    [pact, 'Down to luck, by 50% with all skill books, and not counted: With a Dwarf.']);
+    [pact, 'Down to luck, a chance of 50% with all skill books, so not counted: With a Dwarf.']);
 });
 
 test('what a passive does that is left out on purpose, over its champion\'s column of ticks', () => {
-  const said = (data, ...champions) => linesOf(tips(rowsOf(ticks(data, team(...champions)))[0])[1], 'Left out on purpose, ');
-  assert.deepEqual(said(DATA, ['Dice', 300]), ['Habit [P]: Fills a random ally.']);
+  const said = (data, ...champions) => linesOf(tips(rowsOf(ticks(data, team(...champions)))[0])[1], 'Some of ');
+  assert.deepEqual(said(DATA, ['Dice', 300]), ['Habit [P] is left out on purpose: Fills a random ally.']);
   assert.deepEqual(said(DATA, ['Hits', 300], ['Dice', 300]), []);
 
   const lucky = dataWith({ Dice: ({ forms: [{ passives }] }) => {
     Object.assign(passives[1], { luck: 0.25, needs: { allies: 1, names: ['Kin'] } });
   } });
-  assert.deepEqual(said(lucky, ['Dice', 300], ['Kin', 300]), ['Habit [P] (a chance of 25%): Fills a random ally.']);
+  assert.deepEqual(said(lucky, ['Dice', 300], ['Kin', 300]),
+    ['Habit [P] is left out on purpose, by a chance of 25%: Fills a random ally.']);
   assert.deepEqual(said(lucky, ['Dice', 300]), []);
 
   const twin = dataWith({ Twin: ({ forms }) => forms.forEach(({ passives }, n) => {
     passives.push({ partly: `Howl ${n + 1} [P]`, text: 'Might.' });
   }) });
-  assert.deepEqual([said(twin, ['Twin', 300]), said(twin, ['Twin', 300, 'A2'])],
-    [['Howl 1 [P]: Might.'], ['Howl 1 [P]: Might.', 'Howl 2 [P]: Might.']]);
+  const howls = [1, 2].map(n => `Howl ${n} [P] is left out on purpose: Might.`);
+  assert.deepEqual([said(twin, ['Twin', 300]), said(twin, ['Twin', 300, 'A2'])], [howls.slice(0, 1), howls]);
 });
 
 test('every column says what it is', () => {
@@ -682,8 +683,9 @@ test('every column says what it is', () => {
   assert.match(before, /With nothing lit here, the skill lit after the reset is used first\./);
   assert.match(after, /or its first, with nothing lit before the reset\./);
   assert.equal(tips(rowsOf(ticks(DATA, T))[0]).at(-1),
-    'Who acts on that tick, with which skill, on whom where it is for one ally, and what it does: Turn Meter fills, ' +
-    'Increase SPD, cooldowns cut or reset, and HP% hits with their count so far.');
+    "Who acts on that tick, with which skill, on whom where it is for one ally, with whose A1 where others attack too, and " +
+    'what it does: Turn Meter fills, Increase SPD, cooldowns cut or reset, Extra Turns for an ally, and HP% hits with their ' +
+    'count so far.');
   assert.ok(tips(PAGE.fightHtml(DATA, T)).some(tip => tip.includes('Commanding Presence does the same')));
   assert.equal(tips(PAGE.fightHtml(DATA, T))[0],
     "The boss's speed is fixed by the difficulty. Decrease SPD doesn't work on it.");
