@@ -417,9 +417,8 @@ test("a list's label says what the champion is there for, and in Firefox, which 
   for (const [agent, before] of [[chrome, () => ''], [firefox, name => `${name}: `]]) {
     const { childNodes: options } = opened(GAME, { agent }).part('groups');
     const labels = Object.fromEntries(options.map(option => [option.value, option.getAttribute('label')]));
-    for (const [name, group] of [['Arbiter', 'fills Turn Meters'], ['Gnut', 'HP% hits'], ['Prince Kymar', 'cuts cooldowns']]) {
-      assert.equal(labels[name], before(name) + group);
-    }
+    assert.deepEqual(['Arbiter', 'Gnut', 'Prince Kymar'].map(name => labels[name].slice(before(name).length)),
+      ['fills Turn Meters', 'HP% hits', 'cuts cooldowns']);
     assert.ok(options.every(option => labels[option.value].startsWith(before(option.value))));
   }
 });

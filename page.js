@@ -628,8 +628,8 @@ const PAGE = (function () {
     return tag('thead', {}, tag('tr', {}, ticksHead(data, team, heads))) + tag('tbody', {}, drawn);
   }
 
-  // The names to pick from: the three groups, for an empty field, and everyone, for one with something typed. A browser shows
-  // an option's label beside its name, or, where `onlyLabels`, in place of it, and there a group's label holds the name too.
+  // The names to pick from: the three groups, for an empty field, and everyone, for one with something typed. A browser
+  // shows an option's label beside the name, or in place of it: then, with `onlyLabels`, a group's labels hold the names too.
   function listsHtml(data, onlyLabels = false) {
     const listed = (value, label) => tag('option', { value, label });
     const groups = GROUPS.map(({ key, label }) => data.champions.filter(c => c.groups.includes(key))
