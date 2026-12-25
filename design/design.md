@@ -15,8 +15,9 @@ works it out tick by tick, again on every change.
 - Pick six champions, type their speeds, set the gear that touches turn meters, pick their skills, and see at once whether
   18 hits land.
 - For each champion, the speeds that work with the others as they are, or the nearest one that mends a failing team.
-- Any champion a player can own, second forms included.
-- Whatever could change the turns and isn't counted is named on the page, never left out in silence.
+- Every mythical and legendary champion, second forms included, and those epics and rares that are of use here.
+- Whatever could change the turns and isn't counted is said on the page, never left out in silence: as a warning, or in a tooltip
+  where it is left out on purpose.
 
 ## Non-goals
 
@@ -31,17 +32,21 @@ works it out tick by tick, again on every change.
 **The ticks.** Before each turn, every turn meter grows by speed × 0.07, at least once, then until the highest is at 100. The game
 holds 0.07 as 300647710 / 2³², a hair less, so what makes exactly 100 on paper takes one more tick. The highest takes the turn. A
 turn meter has no cap, and empties as its holder's turn starts, so what a champion gains in its own turn is kept. An Extra Turn
-comes at once, with no tick before it, and empties the turn meter too.
+comes at once, with no tick before it, and empties the turn meter too. A few skills give one to an ally. Those that wait come in
+the order they were given.
 
 **A tie** with the boss goes to the boss. Where champions tie, the team works only if it does whichever of them goes first.
 
-**The boss** has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal. Nothing slows it or takes its turn meter.
+**The boss** has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal. Decrease SPD doesn't work on it, and nothing
+takes its turn meter. Ruel the Huntmaster and Theodosia the Disgraced can take a few points of its speed. That isn't counted, so
+the boss here is never slower than in the game.
 
 **Speed.** The leader's aura adds its percent of each champion's *base* speed to the speed listed. Intimidating Presence, on
 anyone in the team, makes the aura stronger: by 2.5% from 1 star, 7.5% from 3, 15% from 5, 35% at 6. Commanding Presence does
 the same. Increase SPD adds 15 or 30% of the whole speed, aura included. It runs down at the end of each of its holder's turns,
 but for the turn it was placed in. Of two, the stronger stays, however long either lasts; of two as strong, the one that lasts
-longer.
+longer. A skill can make the one held last some turns longer. A skill can also spread its user's to every ally, as strong and with
+the turns it has left, by the same rule.
 
 **Fills.** What a champion receives is the skill's fill times 1 plus every boost, which add up: 30% where the giver wears
 Supersonic; the giver's Journal, for anyone but the giver itself; and 10% for each Invigorated the receiver holds, two at
@@ -51,20 +56,44 @@ most, or one beside a Journal. A few champions' passives boost fills too. A pass
 cooldown waits for the first turn it is ready, with the A1 in its place; with none left, it uses its A1. Cooldowns run down
 as their holder's turns start, Extra Turns among them.
 
+**Skills that can't be used.** Some have nothing to be used on before the boss's first turn, as those that revive, and some are
+there only with a certain champion in the team. One picked all the same isn't waited for: the A1 takes its place, and the next
+turn goes on to the next pick.
+
+**Attacking together.** Some skills have others join with their A1: everyone, everyone else, or certain champions. A joined A1
+does what it does in its owner's own turn, with its owner's gear and 100% crit, and its HP% hits are among the 18. But it is no
+turn: no cooldown, turn meter or Increase SPD of its owner moves for it, and nothing that comes at a turn's end does. Where it
+would have others join in turn, they don't. A skill that names who joins never means its own user, but does mean a second
+champion of that name.
+
+**Who else is in the team.** Some of what skills and passives do comes only with certain others in the team, so many of a faction
+or of some names, or only without them. The champion itself isn't one of them, and two of one champion are two. Some of it depends
+on which ally a skill is used on, and a fill can grow with the number of champions in the team.
+
+**The first time.** What a skill does only where it places a debuff anew comes the first time its user uses it, for the boss keeps
+a debuff until its turn. With anyone else in the team who can place the same debuff, it isn't counted at all. A debuff that isn't
+down to luck is taken to land.
+
 **Second forms.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the other form. Buffs
 stay, and the speed becomes the other form's. Whichever form a champion comes to, its skills are ready, whatever cooldown they
 were left on, and only its Metamorph is on its full cooldown. Everything else applies to the form a champion is in at that moment.
 
-**Critical hits.** With 100% crit checked, every hit is critical, so what a skill does "for each critical hit" on a single
-enemy is counted. Unchecked, or for an attack on all enemies, it is named as not counted.
+**Critical hits.** With 100% crit checked, every hit is critical, so what a skill does "for each critical hit" is counted, for the
+boss alone where the attack is on all enemies. Unchecked, it is named as not counted.
 
 **An HP% hit** is one hit of a skill whose damage has a plain part of the target's MAX HP, with nothing it depends on.
 
 **A team works** when 18 HP% hits land before the boss's first turn, in any order.
 
-**Not counted.** A passive that could change the turns in a way that can't be worked out is always named, a second form's only
-where a Metamorph is picked. What a skill does that can't be, as a chance under 100%, is named where the skill is used before the
-boss's first turn.
+**Not counted,** of three kinds:
+
+- *What can't be worked out,* and could change the turns. A passive's is always named, a second form's only where a Metamorph is
+  picked, and one that needs others in the team only with them. A skill's is named where the skill is used before the boss's first
+  turn, also as a joined A1.
+- *What is down to luck,* a chance under 100% with every skill book. It is named likewise, but apart from the rest and more
+  plainly.
+- *What is left out on purpose:* what a skill or a passive does for an ally nobody can name beforehand, as a random one, or by a
+  buff other than Increase SPD, or by a debuff on the boss. That is said in a tooltip alone, with the chance where there is one.
 
 ## The page
 
@@ -77,7 +106,7 @@ where the user chose it.
 
 | Column | What it holds |
 |---|---|
-| Champion | a field with a list to pick from, and any other champion by typing, with names suggested. The champion changes on Enter or on a click in the list; a field left otherwise shows the old one again |
+| Champion | a field with a list to pick from, and any other champion of the data by typing, with names suggested. The champion changes on Enter or on a click in the list; a field left otherwise shows the old one again. For a name that isn't there: "YABU doesn't have this champion at the moment. It has every mythical and legendary, as of 12.00.0, and some epics and rares.", with the version from the data |
 | Speed | as the game lists it, a whole number from 1 to 700; a second one for the other form, where its base speed differs, filled in by the difference. It moves with the first, also where other speeds are tried for "works at" |
 | with aura | the two added up |
 | works at | "314–456", the speeds that work with the others as they are, "314+" where even 700 does; in a failing team "fixed at 314", the nearest that mends it alone, or nothing |
@@ -85,26 +114,33 @@ where the user chose it.
 | Journal | none, or level 1 to 6 |
 | Invigorated | two gems, which light up or grey out on a click; the second blocked beside a Journal |
 | 100% crit | a checkbox, on by default for champions with HP% hits |
-| Before the reset, After the reset | a button a skill, "Morph" for Metamorph. A click on the lit one clears it. One that gives an Extra Turn opens the next set, "then"; one used on an ally, a menu of whom |
+| Before the reset, After the reset | a button a skill, "Morph" for Metamorph. A click on the lit one clears it. One that gives its user an Extra Turn opens the next set, "then"; one used on an ally, a menu of whom. A lit skill with something down to luck has an amber dot. A skill that can't be used is grey, its tooltip says why, and it can't be picked; one that was picked before a teammate was swapped out stays lit, until it is clicked |
 
 The list has three groups: champions sure to fill the whole team's turn meters, those with HP% hits, and those who cut or reset
 allies' cooldowns.
 
-**The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the hitter's turn meter less
-the boss's on that tick; or "Fails: 15 of 18 HP% hits before the boss moves (Gnut 3 lands 3 of 6)". Under it, what isn't
-counted; in a team that fails, the champions whose tie costs it hits; and in a team that works, the champions whose speed is the
-first or last that does. The game lists speeds without their fraction, so there the plan can go either way.
+**The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the turn meter of whoever has
+the turn less the boss's on that tick; or "Fails: 15 of 18 HP% hits before the boss moves (Gnut 3 lands 3 of 6)", in the brackets
+the hits of the skills picked, without those of joined A1s. Under it, what is down to luck, in amber, as "Down to luck, not
+counted: Ithos's A1 (20%)"; what else isn't counted; in a team that fails, the champions whose tie costs it hits; and in a team
+that works, the champions whose speed is the first or last that does. The game lists speeds without their fraction, so there the
+plan can go either way.
 
 **The ticks,** a row a tick up to the boss's first turn. A column a champion, headed "**Gnut 1** 330 (355.4)", two of one
 champion numbered; then the boss; then the action, as "Gnut 1 A3: 3 hits (3 of 18)", with the ally where a skill is used on one,
-as "Fyna A2 on Gnut 1: reset". A cell gives the turn meter to one decimal, and the Increase SPD icon with its turns left where the
-champion holds it: at the cell's left edge, the number at its right, level with the icon's middle, with as much space under the
-turn count as over the icon. Rows alternate in shade, whoever acts is framed and bold, and the boss's row is red. A planned skill
-still on cooldown is named in the action, in red.
+as "Fyna A2 on Gnut 1: reset", with those who join, as "Cardiel A3, with everyone's A1: 3 hits (3 of 18)", and with an ally's
+Extra Turn after it, as "Shu-Zhen A2 on Gnut 1: Extra Turn. Gnut 1 A3: 3 hits (6 of 18)". A cell gives the turn meter to one
+decimal, and the Increase SPD icon with its turns left where the champion holds it: at the cell's left edge, the number at its
+right, level with the icon's middle, with as much space under the turn count as over the icon. Rows alternate in shade, whoever
+acts is framed and bold, an ally with an Extra Turn too, and the boss's row is red. A planned skill still on cooldown, or one that
+can't be used, is named in the action, in red.
 
 **Tooltips.** Each column's header explains it, Speed's the hidden fraction too. A skill's gives its name, its Turn Meter fill,
 its MAX HP damage per hit with the number of hits, each "none" where it has none, then what else moves the turns. The numbers are
-the skill's own, without gear.
+the skill's own, without gear, and as they are in this team. What needs others in the team says whom, whether they are there or
+not. What isn't counted beside a teammate says so, and names the teammate. Where something isn't counted, the game's own text
+follows, with why: it can't be worked out, it is down to luck, or it is left out on purpose. What a passive does that is left out
+on purpose is said where a champion's name heads its column of ticks.
 
 **The team in the link.** The page's address changes with the team, which is written after its "#", a part browsers don't send.
 The page opens with the team in the link, else the last one typed in this browser, else its default. Where the link can't be read,
@@ -118,7 +154,8 @@ were checked against a real fight, and that it isn't affiliated with the game's 
 
 ## The data file
 
-`data.json` holds everything the page knows of the game.
+`data.json` holds everything the page knows of the game. It has every mythical and legendary champion, every epic sure to fill
+the whole team's turn meters, and a few more epics and rares.
 
 ```
 { "game": "12.00.0",
@@ -147,21 +184,39 @@ A skill:
   "aim": "enemy",                           or "ally", "other ally", "none"
   "does": [ … ],                            in the order they happen
   "unsure": true,                           only where it does something that can't be worked out
-  "text": "Attacks 1 enemy 3 times. …" }    only where it is unsure, or does something for each critical hit
+  "partly": true,                           only where something it does is left out on purpose; never beside "unsure"
+  "luck": 0.5,                              only where something has a chance under 100%: the lowest there is, with all books
+  "never": true,                            only where it can't be used before the boss's first turn
+  "needs": {"allies": 1, "names": ["Zavia"]},   only where it is there with these in the team alone
+  "text": "Attacks 1 enemy 3 times. …" }    only beside one of the marks above, or where it does something for each critical hit
 ```
 
-What it does, `to` being "all", "others" (all but its user), "self" or "target":
+`{"allies": 2, "faction": "Barbarians"}` or `{"allies": 1, "names": [ … ]}` stands for so many others in the team, or more,
+beside the champion itself, of that faction or with one of those names. The page shows a faction as the game does: "Shadowkin" for
+`Samurai`.
+
+What a skill does, `to` being "all", "others" (all but its user), "self", "target", or "rest" (all but the target):
 
 | | |
 |---|---|
-| `{"do": "fill", "part": 0.3, "to": "all"}` | a fill of turn meters |
+| `{"do": "fill", "part": 0.3, "to": "all"}` | a fill of turn meters; with `"each": 0.05`, so much more for every champion in the team, the user among them |
 | `{"do": "haste", "percent": 30, "turns": 2, "to": "all"}` | Increase SPD, of 15 or 30 |
-| `{"do": "cut", "turns": 3, "to": "others"}` | cooldowns cut by that many turns, all the way where `turns` is null |
-| `{"do": "extra"}` | an Extra Turn; with `"once": true`, only where none is waiting |
+| `{"do": "prolong", "turns": 1, "to": "all"}` | the Increase SPD each of them holds lasts so many turns longer |
+| `{"do": "spread"}` | the user's Increase SPD, if it holds one, for every ally |
+| `{"do": "cut", "turns": 3, "to": "others"}` | cooldowns cut by that many turns, all the way where `turns` is null; with `"skill": "A3"`, that one alone |
+| `{"do": "extra"}` | an Extra Turn; with `"once": true`, only where none is waiting; with `"to": "target"`, for the ally the skill is used on |
 | `{"do": "morph"}` | the other form, and an Extra Turn |
 | `{"do": "hits", "count": 3, "part": 0.1}` | HP% hits, and the part of MAX HP of each |
+| `{"do": "join", "to": "all"}` | those join with their A1; `to` can also be a list of names |
 
-A fill or a haste with `"crits": 3` comes once for each of three critical hits.
+A fill or a haste with `"crits": 3` comes once for each of three critical hits. Any of these can have conditions, and comes only
+where all of them hold:
+
+| | |
+|---|---|
+| `"needs": { … }`, `"unless": { … }` | only with those others in the team, only without them |
+| `"on": "Conan the Barbarian"`, `"notOn": "Conan the Barbarian"` | only where the skill is used on that champion, only where it is used on another |
+| `"first": true` | only the first time its user uses the skill, in that form. An `unless` beside it names all who can place the same debuff |
 
 A passive is one of:
 
@@ -170,7 +225,11 @@ A passive is one of:
 | `{"at": "turn end", "part": 0.15, "to": "all"}` | a fill at the end of each of its holder's turns |
 | `{"boosts": "received", "part": 0.5}` | a boost of the fills its holder receives |
 | `{"boosts": "team", "part": 0.2, "faction": "Samurai"}` | a boost of the fills everyone in the team receives, whoever gives them, or everyone of one faction; two of the same champion give it once |
-| `{"unsure": "Rune of Haste [P]", "text": "Fills …"}` | one that can't be worked out |
+| `{"unsure": "Bushido [P]", "text": "Increases …"}` | one that can't be worked out |
+| `{"partly": "Rune of Haste [P]", "text": "Fills …"}` | one of which something is left out on purpose |
+
+The last two can have `"luck": 0.25`, the chance it comes by, and they and a boost can have `"needs"`: it is there with those in
+the team alone. What a passive does only as its champion uses a skill stands in that skill's `does`.
 
 ## A team
 
