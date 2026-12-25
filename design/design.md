@@ -22,7 +22,7 @@ works it out tick by tick, again on every change.
 - Damage: critical damage, the boss's cap on a hit, Giant Slayer, Soul Reap.
 - HP% damage that depends on something in the fight, as on Poisons or burns.
 - Gear other than Supersonic, the Journal of Necrotos and Invigorated. Masteries, Battle Skills, blessings but Intimidating
-  Presence.
+  Presence and Commanding Presence.
 - Anything after the boss's first turn.
 
 ## What counts
@@ -37,13 +37,14 @@ comes at once, with no tick before it, and empties the turn meter too.
 **The boss** has 120 speed on Easy, 200 on Normal, 280 on Hard and 340 on Brutal. Nothing slows it or takes its turn meter.
 
 **Speed.** The leader's aura adds its percent of each champion's *base* speed to the speed listed. Intimidating Presence, on
-anyone in the team, makes the aura stronger: by 2.5% from 1 star, 7.5% from 3, 15% from 5, 35% at 6. Increase SPD adds 15 or 30%
-of the whole speed, aura included. It runs down at the end of each of its holder's turns, but for the turn it was placed in. A
-stronger one, or one that lasts longer, isn't replaced by a lesser one.
+anyone in the team, makes the aura stronger: by 2.5% from 1 star, 7.5% from 3, 15% from 5, 35% at 6. Commanding Presence does
+the same. Increase SPD adds 15 or 30% of the whole speed, aura included. It runs down at the end of each of its holder's turns,
+but for the turn it was placed in. Of two, the stronger stays, however long either lasts; of two as strong, the one that lasts
+longer.
 
 **Fills.** What a champion receives is the skill's fill times 1 plus every boost, which add up: 30% where the giver wears
 Supersonic; the giver's Journal, for anyone but the giver itself; and 10% for each Invigorated the receiver holds, two at
-most, or one beside a Journal. A few champions' passives boost fills too.
+most, or one beside a Journal. A few champions' passives boost fills too. A passive's own fill is boosted like a skill's.
 
 **Skills.** Each champion is fully ascended, with all its skill books. It uses the skills picked for it, in order. One still on
 cooldown waits for the first turn it is ready, with the A1 in its place; with none left, it uses its A1. Cooldowns run down
@@ -60,20 +61,23 @@ enemy is counted. Unchecked, or for an attack on all enemies, it is named as not
 
 **A team works** when 18 HP% hits land before the boss's first turn, in any order.
 
-**Not counted.** A passive that could change the turns in a way that can't be worked out is always named. What a skill does
-that can't be, as a chance under 100%, is named where the skill is used before the boss's first turn.
+**Not counted.** A passive that could change the turns in a way that can't be worked out is always named, a second form's only
+where a Metamorph is picked. What a skill does that can't be, as a chance under 100%, is named where the skill is used before the
+boss's first turn.
 
 ## The page
 
 **The fight:** the difficulty and its speed; whose aura leads, among the team's champions that have one, or none; the stars of
-Intimidating Presence, or none; and the aura they come to.
+Intimidating Presence, or none, 6 in the default team; and the aura they come to. The aura that gives the team the most speed is
+chosen by itself where the leader has none, or where the first champion with one joins the team. "None" stays where the user
+chose it.
 
 **The team,** a row a champion:
 
 | Column | What it holds |
 |---|---|
-| Champion | a field with a list to pick from, and any other champion by typing, with names suggested |
-| Speed | as the game lists it, a whole number from 1 to 700; a second one for the other form, where its base speed differs, filled in by the difference |
+| Champion | a field with a list to pick from, and any other champion by typing, with names suggested. The champion changes on Enter or on a click in the list; a field left otherwise shows the old one again |
+| Speed | as the game lists it, a whole number from 1 to 700; a second one for the other form, where its base speed differs, filled in by the difference. It moves with the first, also where other speeds are tried for "works at" |
 | with aura | the two added up |
 | works at | "314–456", the speeds that work with the others as they are, "314+" where even 700 does; in a failing team "fixed at 314", the nearest that mends it alone, or nothing |
 | Supersonic | a checkbox |
@@ -87,25 +91,29 @@ allies' cooldowns.
 
 **The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the hitter's turn meter less
 the boss's on that tick; or "Fails: 15 of 18 HP% hits before the boss moves (Gnut 3 lands 3 of 6)". Under it, what isn't
-counted; and in a team that works, the champions whose speed is the first or last that does. The game lists speeds without their
-fraction, so there the plan can go either way.
+counted; in a team that fails, the champions whose tie costs it hits; and in a team that works, the champions whose speed is the
+first or last that does. The game lists speeds without their fraction, so there the plan can go either way.
 
 **The ticks,** a row a tick up to the boss's first turn. A column a champion, headed "**Gnut 1** 330 (355.4)", two of one
-champion numbered; then the boss; then the action, as "Gnut 1 A3: 3 hits (3 of 18)". A cell gives the turn meter to one decimal,
-and the Increase SPD icon with its turns left where the champion holds it: at the cell's left edge, the number at its right,
-level with the icon's middle, with as much space under the turn count as over the icon. Rows alternate in shade, whoever acts is
-framed and bold, and the boss's row is red. A planned skill still on cooldown is named in the action, in red.
+champion numbered; then the boss; then the action, as "Gnut 1 A3: 3 hits (3 of 18)", with the ally where a skill is used on one,
+as "Fyna A2 on Gnut 1: reset". A cell gives the turn meter to one decimal, and the Increase SPD icon with its turns left where the
+champion holds it: at the cell's left edge, the number at its right, level with the icon's middle, with as much space under the
+turn count as over the icon. Rows alternate in shade, whoever acts is framed and bold, and the boss's row is red. A planned skill
+still on cooldown is named in the action, in red.
 
 **Tooltips.** Each column's header explains it, Speed's the hidden fraction too. A skill's gives its name, its Turn Meter fill,
 its MAX HP damage per hit with the number of hits, each "none" where it has none, then what else moves the turns. The numbers are
 the skill's own, without gear.
 
 **The team in the link.** The page's address changes with the team, which is written after its "#", a part browsers don't send.
-The page opens with the team in the link, else the last one typed in this browser, else its default.
+The page opens with the team in the link, else the last one typed in this browser, else its default. Where the link can't be read,
+a note says so until the user closes it.
 
-It follows the system's light or dark theme, and on a narrow screen its tables scroll sideways. Its foot gives the game version
-its data is from, says whether its results were checked against a real fight, and that it isn't affiliated with the game's
-makers.
+**The width.** Both tables fill the box they stand in, which has one width for every team, with room for the widest usual row on
+one line. In a narrower window the box is as wide as that allows, and the tables scroll sideways in it.
+
+The page follows the system's light or dark theme. Its foot gives the game version its data is from, says whether its results
+were checked against a real fight, and that it isn't affiliated with the game's makers.
 
 ## The data file
 
