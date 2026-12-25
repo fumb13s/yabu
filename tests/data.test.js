@@ -47,21 +47,21 @@ test('every skill can be picked, and is used in a fight that goes on to the end'
 });
 
 const isPart = value => Number.isFinite(value) && value > 0;
-const isWhole = (value, least) => Number.isInteger(value) && value >= least;
+const isWholeFrom = (least, value) => YABU.isWhole(value, least, Infinity);
 const isText = value => typeof value === 'string' && value.trim() !== '';
 
 // What an Increase SPD and a cut of cooldowns have to say. The engine wouldn't notice if they didn't.
 const SAYS = {
-  haste: e => [15, 30].includes(e.percent) && isWhole(e.turns, 1),
-  cut: e => e.turns === null || isWhole(e.turns, 1),
+  haste: e => [15, 30].includes(e.percent) && isWholeFrom(1, e.turns),
+  cut: e => e.turns === null || isWholeFrom(1, e.turns),
 };
 
 test('every form has a speed, every skill a cooldown, every Increase SPD and cut its turns', () => {
   eachChampion(({ forms }) => {
     for (const { speed, skills } of forms) {
-      assert.ok(isWhole(speed, 1), `the base speed ${speed}`);
+      assert.ok(isWholeFrom(1, speed), `the base speed ${speed}`);
       for (const { slot, cooldown, does } of skills) {
-        assert.ok(isWhole(cooldown, 0), `${slot} has the cooldown ${cooldown}`);
+        assert.ok(isWholeFrom(0, cooldown), `${slot} has the cooldown ${cooldown}`);
         const wrong = does.find(e => SAYS[e.do]?.(e) === false);
         assert.ok(!wrong, `${slot} doesn't say how much or how long, ${JSON.stringify(wrong)}`);
       }
