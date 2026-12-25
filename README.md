@@ -11,7 +11,8 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
 
 1. Pick your champions: click a name and choose from the list, or type any other name and press Enter. YABU has every
    mythical and legendary champion, every epic sure to fill the whole team's Turn Meters, and a few more epics and rares.
-   Type a name it doesn't have, and it says so.
+   Part of a name will do where only one champion has it, so look at the name you get: "Kael" brings Supreme Kael, as Kael
+   isn't there. Where no champion has what you type in its name, the page says that YABU doesn't have this champion.
 2. Choose the difficulty, whose aura leads the team, and the stars of Intimidating Presence, or of Commanding Presence, which
    does the same, if a champion has that blessing. When the leader is swapped out, or the first champion with a speed aura
    joins, YABU picks the aura that gives the team the most speed. Choose another, or "none", if that isn't your plan.
