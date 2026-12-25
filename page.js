@@ -929,7 +929,10 @@ const PAGE = (function () {
     });
     // On Enter part of a name will do, where it is one champion's alone.
     document.addEventListener('keydown', ({ target, key }) => {
-      if (key === 'Enter' && target.dataset.do === 'name') bring(target, named(data, target.value)?.name);
+      if (key !== 'Enter' || target.dataset.do !== 'name') return;
+      const typed = target.value, found = named(data, typed);
+      if (found) bring(target, found.name);
+      else if (loosely(typed) && namedLike(data, typed).length) mark(target, 'More than one champion has this in its name.');
     });
     // A field left shows what counts, whatever was typed.
     document.addEventListener('focusout', ({ target }) => {

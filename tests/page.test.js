@@ -658,7 +658,7 @@ test('a champion typed by name comes on Enter, and not before', () => {
   page.type('Fast');  // the first one again before leaving the field: as if nothing had been typed
   page.enter();
   assert.deepEqual(page.kept(), T);
-  for (const [typed, marked] of [['', false], ['a', false], ['Zz', true]]) {  // nothing, a part of many names, and of none
+  for (const [typed, marked] of [['', false], ['a', true], ['Zz', true]]) {  // nothing, a part of many names, and of none
     page.fill(typed);
     page.enter();
     assert.deepEqual([page.kept(), ...stateOf(field)], [T, typed, 'Fast', typed ? 'everyone' : 'groups', marked]);
@@ -673,6 +673,24 @@ test('a champion typed by name comes on Enter, and not before', () => {
   assert.ok(page.says('ticks').includes('Mage A1'));
   // So that a phone's keyboard has an Enter there, and doesn't put in words of its own.
   assert.deepEqual(['enterkeyhint', 'autocorrect'].map(name => field.getAttribute(name)), ['done', 'off']);
+});
+
+test('Enter on a part of more than one name says so, until something else is typed', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), field = page.find('name', 0);
+  const after = (typed, ...keys) => {
+    page.fill(typed);
+    for (const key of keys) page[key]();
+    assert.equal(field.getAttribute('aria-invalid'), String(page.says('wrong') !== ''));
+    return page.says('wrong');
+  };
+  const [many, none] = ['More than one champion has this in its name.', 'There is no champion with this in its name.'];
+  page.click(field);
+  assert.deepEqual([after('hit'), after('hit', 'enter'), after('hitt')], ['', many, '']);  // Hits and Hitter
+  assert.deepEqual([after('hit', 'enter'), after('hitz'), after('hitz', 'enter')], [many, none, none]);
+  assert.deepEqual([after('', 'enter'), after(' ', 'enter')], ['', '']);
+  assert.equal(page.kept(), null);
+  assert.deepEqual([after('hits', 'enter'), page.kept().champions[0].name], ['', 'Hits']);  // one name in full
+  assert.deepEqual([after('hit', 'enter', 'tab'), field.value], ['', 'Hits']);
 });
 
 test('a champion picked from the list comes at once', () => {
