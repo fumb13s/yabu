@@ -38,7 +38,7 @@ function fits(what, thing, must, may = {}) {
   for (const word in must) assert.ok(word in thing, `${what} has no "${word}"`);
   for (const [word, value] of Object.entries(thing)) {
     assert.ok(word in checks, `${what} can't have "${word}"`);
-    assert.ok(checks[word](value), `${what} can't have "${word}": ${JSON.stringify(value)}`);
+    assert.ok(checks[word](value), `${what} can't have "${word}": ${JSON.stringify(value).slice(0, 100)}`);
   }
   return true;
 }
@@ -48,10 +48,9 @@ const isTrue = value => value === true;
 const isText = value => typeof value === 'string' && value.trim() !== '';
 const isWhole = (least, most = Infinity) => value => YABU.isWhole(value, least, most);
 const isCount = isWhole(1);
-// A part of 1, not a percent. Some fills are over 100%.
-const isPart = (value, most = 1) => Number.isFinite(value) && value > 0 && value <= most;
-const isFill = value => isPart(value, 4);
-const isChance = value => isPart(value) && value < 1;
+// A part, as 0.3 for 30%. One of 1 or more is a percent given by mistake, but for a few fills, of up to 150% so far.
+const isUnder = most => value => Number.isFinite(value) && value > 0 && value < most;
+const isPart = isUnder(1), isFill = isUnder(2);
 
 // A name, an affinity or a faction that a champion here has.
 const isSomebodys = kind => value => {
@@ -74,8 +73,30 @@ function areOthers(value) {
 const isAura = aura => aura === null ||
   fits('the aura', aura, 'flat' in aura ? { flat: isCount } : { part: isPart }, FOR_SOME);
 
+// The boss's speed by difficulty, in the order the page lists them, each faster than the one before.
+const areBosses = bosses => Object.keys(bosses).join() === 'Easy,Normal,Hard,Brutal' &&
+  Object.values(bosses).every((speed, i, speeds) => isWhole(i ? speeds[i - 1] + 1 : 100)(speed));
+
+// What the gear and the blessing add, at most 35% so far.
+const isBonus = isUnder(0.5);
+// The same by stars or by level, from none to 6.
+const areBonuses = values => Array.isArray(values) && values.length === 7 && values[0] === 0 &&
+  values.slice(1).every((value, i) => isBonus(value) && value >= values[i]);
+
+const isPicture = value => isText(value) && value.startsWith('data:image/');
+const FILE = {
+  game: isText, bosses: areBosses, presence: areBonuses, journal: areBonuses, supersonic: isBonus, invigorated: isBonus,
+  images: value => fits('the set of images', value, { haste15: isPicture, haste30: isPicture, invigorated: isPicture }),
+  champions: Array.isArray,
+};
+
+// A faction that is new needs a look at how the page shows it, too.
+const AFFINITIES = ['Force', 'Magic', 'Spirit', 'Void'];
+const FACTIONS = ['BannerLords', 'Barbarians', 'DarkElves', 'Demonspawn', 'Dwarves', 'HighElves', 'KnightsRevenant',
+  'LizardMen', 'OgrynTribes', 'Olympians', 'Orcs', 'SacredOrder', 'Samurai', 'Skinwalkers', 'SylvanWatchers', 'UndeadHordes'];
+
 const CHAMPION = {
-  name: isText, short: isText, affinity: isText, faction: isText, aura: isAura,
+  name: isText, short: isText, affinity: oneOf(...AFFINITIES), faction: oneOf(...FACTIONS), aura: isAura,
   groups: value => Array.isArray(value) && value.every(oneOf('fills', 'hits', 'cooldowns')),
   forms: value => Array.isArray(value) && [1, 2].includes(value.length),
 };
@@ -83,7 +104,7 @@ const FORM = { speed: isCount, skills: Array.isArray, passives: Array.isArray };
 const SKILL = {
   slot: isText, name: isText, cooldown: isWhole(0), aim: oneOf('enemy', 'ally', 'other ally', 'none'), does: Array.isArray,
 };
-const MARKS = { unsure: isTrue, partly: isTrue, never: isTrue, luck: isChance };  // each asks for a text
+const MARKS = { unsure: isTrue, partly: isTrue, never: isTrue, luck: isPart };  // each asks for a text
 
 // What a skill does, each with the words it has to have, and those it can have. The hits a plan holds are counted without
 // a look at whom a skill is used on, or how often it was, and its forms as if every Metamorph came.
@@ -107,10 +128,14 @@ const PASSIVES = {
   'turn end': [{ at: isText, part: isPart, to: oneOf('all', 'others', 'self') }],
   received: [boost('received')],
   team: [boost('team'), FOR_SOME],
-  unsure: [{ unsure: isText, text: isText }, { luck: isChance }],
-  partly: [{ partly: isText, text: isText }, { luck: isChance }],
+  unsure: [{ unsure: isText, text: isText }, { luck: isPart }],
+  partly: [{ partly: isText, text: isText }, { luck: isPart }],
 };
 const kindOf = passive => passive.at ?? passive.boosts ?? ['unsure', 'partly'].find(kind => kind in passive);
+
+test('the top of the file has all its words, and no others', () => {
+  fits('the file', GAME, FILE);
+});
 
 test('every champion and every form has all its words, and no others', () => {
   every(champions(), champion => fits('the champion', champion, CHAMPION));
