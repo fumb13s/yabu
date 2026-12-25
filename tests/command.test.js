@@ -42,9 +42,8 @@ test('a team that works', () => {
     'Gnut 3 324 (349.4)', 'Arbiter 304 (332.2)', 'Prince Kymar 289 (315.4)', 'Boss 340', 'Action']);
   assert.equal(lines.filter(line => /^ *\d+ \|/.test(line)).length, 14);
   assert.deepEqual([cellsOf(lines[15]).at(0), cellsOf(lines[15]).at(-1)], ['14', "the boss's first turn"]);
-  assert.deepEqual(lines.slice(-10), [
+  assert.deepEqual(lines.slice(-9), [
     'Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it',
-    "Not counted, may change the turns: Nekmo Thaar's Rune of Haste [P]",
     '',
     'Nekmo Thaar: works at 331–544',
     'Gnut 1: works at 314–456',

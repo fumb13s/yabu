@@ -9,7 +9,8 @@ An HP% hit is one that deals a part of the target's MAX HP. Gnut's Blessed Bash,
 
 Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anywhere.
 
-1. Pick your champions: click a name and choose from the list, or type any other name and press Enter. Then choose the
+1. Pick your champions: click a name and choose from the list, or type any other name and press Enter. YABU has every
+   mythical and legendary champion, and some epics and rares. It says so under a name it doesn't have. Then choose the
    difficulty, whose aura leads the team, and the stars of Intimidating Presence if a champion has that blessing. Commanding
    Presence does the same, so its stars go in the same menu. YABU picks the aura that gives the team the most speed when the
    leader is swapped out or has no speed aura, and when the first champion with one joins the team. Choose another, or
@@ -29,6 +30,7 @@ there is one. The table at the bottom shows every tick. Point at a column's head
 it, and the page explains it.
 
 The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team for anyone.
+Where that team can't be shown, as when a champion in it is no longer in YABU, a note says why.
 
 ## What it counts, and what it leaves out
 
@@ -118,8 +120,9 @@ Pages serves. Run it after changing any of them, and commit the result with the 
 
 ## The data
 
-`data.json` holds the game's data for the version it names, which the page gives at its foot. After an update of the game,
-champions that are new or have changed will be missing or wrong until that file is updated.
+`data.json` holds the game's data for the version it names, which the page gives at its foot: every mythical and legendary
+champion, every epic sure to fill the whole team's Turn Meters, and a few more epics and rares. After an update of the
+game, champions that are new or have changed will be missing or wrong until that file is updated.
 
 ## Licence
 
