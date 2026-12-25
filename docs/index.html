@@ -1558,7 +1558,8 @@ const YABU = (function () {
     }
     const last = champions.length - 1, stars = data.presence.length - 1;
     if (leader !== null && !isWhole(leader, 0, last)) {
-      return `The leader has to be a champion's place in the team, 0 to ${last}, or null for none`;
+      const places = last ? `0 to ${last}` : '0';
+      return `The leader has to be a champion's place in the team, counted from 0, so ${places}, or null for none`;
     }
     if (!isWhole(presence, 0, stars)) return `Intimidating Presence has to be ${wholeFrom(0, stars)}`;
     for (const [i, own] of champions.entries()) {
