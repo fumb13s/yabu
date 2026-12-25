@@ -808,7 +808,11 @@ test('names and texts come out escaped, wherever they stand', () => {
     Luck: luck => {
       Object.assign(luck, { name, short: name, aura: { part: 0.2, faction: line }, faction: line, groups: ['hits'] });
       Object.assign(luck.forms[0].passives[0], { unsure: line, text: line });
-      Object.assign(luck.forms[0].skills[1], { name: line, text: line, does: [{ do: 'hits', count: 3, part: 0.1 }] });
+      luck.forms[0].passives.push({ partly: line, text: line }, { unsure: `${line} [P]`, text: line, luck: 0.5 });
+      Object.assign(luck.forms[0].skills[1], { name: line, text: line, needs: { allies: 1, names: [name] }, does: [
+        { do: 'hits', count: 3, part: 0.1 }, { do: 'join', to: [name] },
+        { do: 'cut', turns: 1, to: 'self', skill: line }, { do: 'extra', needs: { allies: 1, faction: line } },
+        { do: 'extra', unless: { allies: 1, names: [name] } }] });
     },
   });
   const given = { ...team([name, 300, 'A2'], [name, 301]), leader: 0, boss: 'Brutal' };
