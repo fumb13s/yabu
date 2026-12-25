@@ -862,7 +862,7 @@ const PAGE = (function () {
     });
     document.addEventListener('click', ({ target }) => {
       if (target.id !== 'close') return;
-      $('main').focus({ preventScroll: true });  // or the focus would be lost with the button
+      $('title').focus({ preventScroll: true });  // or the focus would be lost with the button
       say(null);
     });
     document.addEventListener('click', ({ target }) => {

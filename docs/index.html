@@ -76,7 +76,7 @@ th b { font-weight: 600; }
   width: 1.7rem; margin-left: -1.7rem; padding: .25rem 0; border: 0;
   background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
 }
-main:focus { outline: none; }  /* it is where the focus goes from the note's x, and no control */
+h1:focus { outline: none; }  /* it is where the focus goes from the note's x, and no control */
 .note { color: var(--text-secondary); }
 tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
 
@@ -165,7 +165,7 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 </style>
 </head>
 <body>
-<h1>Yet Another Beholder Utility</h1>
+<h1 id="title" tabindex="-1">Yet Another Beholder Utility</h1>
 <p>
   Does your RAID: Shadow Legends team land 18 HP% hits, those that deal a part of the target's MAX HP, before the Abyss
   Devourer's first turn?
@@ -174,7 +174,7 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
   <span id="note" role="status"></span><button type="button" id="close" aria-label="Close" hidden>×</button>
 </p>
 
-<main id="main" tabindex="-1">
+<main>
   <div id="fight" class="bar"></div>
   <div class="scroll"><table id="team"></table></div>
   <div id="verdict" aria-live="polite"></div>
@@ -2511,7 +2511,7 @@ const PAGE = (function () {
     });
     document.addEventListener('click', ({ target }) => {
       if (target.id !== 'close') return;
-      $('main').focus({ preventScroll: true });  // or the focus would be lost with the button
+      $('title').focus({ preventScroll: true });  // or the focus would be lost with the button
       say(null);
     });
     document.addEventListener('click', ({ target }) => {

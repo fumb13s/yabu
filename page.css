@@ -68,7 +68,7 @@ th b { font-weight: 600; }
   width: 1.7rem; margin-left: -1.7rem; padding: .25rem 0; border: 0;
   background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
 }
-main:focus { outline: none; }  /* it is where the focus goes from the note's x, and no control */
+h1:focus { outline: none; }  /* it is where the focus goes from the note's x, and no control */
 .note { color: var(--text-secondary); }
 tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
 
