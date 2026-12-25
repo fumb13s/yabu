@@ -329,13 +329,20 @@ test('every column says what it is', () => {
 });
 
 test('every control says what it is', () => {
-  const twin = having(2, { name: 'Twin', speed2: 300, skills: [[], []] });
-  const whole = having(1, { name: 'Gift', skills: [[{ skill: 'A2', on: 0 }], []] }, twin);
-  const html = PAGE.teamHtml(DATA, whole);
+  const twin = having(5, { name: 'Twin', speed2: 300, skills: picks(['A2', 'A1']) });
+  const whole = having(4, { name: 'Gift', skills: [[{ skill: 'A2', on: 0 }], []] }, twin);
+  const html = PAGE.teamHtml(DATA, whole), names = PAGE.labels(DATA, whole);
   const controls = html.match(/<(input|select|button)\b[^>]*>/g);
   assert.ok(controls.length > 50);
   for (const control of controls) assert.match(control, /(aria-label|data-tip)="[^"]+"/);
   for (const control of PAGE.fightHtml(DATA, whole).match(/<label\b[^>]*>/g)) assert.match(control, /data-tip="[^"]+"/);
+
+  // A row's go by the name that the verdict and the ticks have for its champion, but for the field that holds the name.
+  rowsOf(html).slice(1).forEach((row, i) => {
+    const [field, ...others] = [...row.matchAll(/aria-label="([^"]*)"/g)].map(([, label]) => label);
+    assert.equal(field, `Champion ${i + 1}`);
+    assert.ok(others.length >= 8 && others.every(label => label.startsWith(`${names[i]}: `)), `${others}`);
+  });
 });
 
 test("the team's table", () => {

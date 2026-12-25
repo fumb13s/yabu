@@ -474,16 +474,14 @@ const PAGE = (function () {
       'turn it is ready. Nothing lit: A1.' },
   ];
 
-  // What a row's controls are called, as its name field is.
-  const placeName = i => `Champion ${i + 1}`;
-
-  function gemsHtml(data, own, i, lone) {
+  function gemsHtml(data, team, i, lone) {
+    const own = team.champions[i], who = labels(data, team)[i];
     return litGems(own, lone).map((lit, n) => {
       const blocked = isBlocked(own, n);
       return tag('button', {
         type: 'button', class: 'gem', id: `gem-${i}-${n}`, ...control('gem', { i, n }),
         role: 'checkbox', 'aria-checked': `${lit}`, 'aria-disabled': blocked && 'true',
-        'aria-label': `${placeName(i)}: Invigorated ${n + 1}`,
+        'aria-label': `${who}: Invigorated ${n + 1}`,
         'data-tip': blocked ? 'The Journal of Necrotos has room for one Invigorated.'
           : `Invigorated: ${lit ? 'worn' : 'not worn'}`,
       }, tag('img', { src: data.images.invigorated, alt: '' }));
@@ -502,6 +500,7 @@ const PAGE = (function () {
   // which `renew` knows it again: a skill's button goes by what it reads.
   function picksHtml(data, team, i, set) {
     const record = engine.champion(data, team.champions[i].name), size = team.champions.length;
+    const names = labels(data, team), who = names[i];
     const sets = plannedSets(record, team.champions[i]), planned = sets[set], start = set ? formAfter(sets[0]) : 0;
 
     function buttonHtml(skill, n, lit) {
@@ -514,10 +513,10 @@ const PAGE = (function () {
       }, esc(reads));
     }
     function whomHtml({ skill, pick: { on } }, n) {
-      const reached = engine.allies(skill, i, size), names = labels(data, team);
+      const reached = engine.allies(skill, i, size);
       return reached ? ' ' + tag('select', {
         ...control('on', { i, set, n }), id: `on-${i}-${set}-${n}`,
-        'aria-label': `${placeName(i)}: whom ${buttonName(skill)} is used on`,
+        'aria-label': `${who}: whom ${buttonName(skill)} is used on`,
         'data-tip': 'Whom the skill is used on.',
       }, reached.map(place => option(place, names[place], on))) : '';
     }
@@ -531,28 +530,28 @@ const PAGE = (function () {
       const buttons = record.forms[form].skills.map(skill => buttonHtml(skill, n, lit));
       return between + tag('span', {
         class: 'seg', id: `picks-${i}-${set}-${n}`, role: 'group',
-        'aria-label': `${placeName(i)}: ${when.filter(Boolean).join(', ')}`,
+        'aria-label': `${who}: ${when.filter(Boolean).join(', ')}`,
       }, buttons) + (lit ? whomHtml(lit, n) : '');
     }).join('');
   }
 
   // What stands in a champion's row, but for the speeds that work.
   function rowParts(data, team, i, lone) {
-    const own = team.champions[i], record = engine.champion(data, own.name), place = placeName(i);
+    const own = team.champions[i], record = engine.champion(data, own.name), who = labels(data, team)[i];
     const input = (what, label, rest) => tag('input', { ...control(what, { i }), 'aria-label': label, ...rest });
-    const speed = (what, label) => input(what, `${place}: ${label}`,
+    const speed = (what, label) => input(what, `${who}: ${label}`,
       { type: 'number', min: engine.LEAST_SPEED, max: engine.MOST_SPEED, step: 1, value: own[what] });
-    const checkbox = (what, label) => input(what, `${place}: ${label}`, { type: 'checkbox', checked: own[what] });
+    const checkbox = (what, label) => input(what, `${who}: ${label}`, { type: 'checkbox', checked: own[what] });
     const parts = {
-      name: input('name', place,
+      name: input('name', `Champion ${i + 1}`,
         { type: 'text', list: 'groups', autocomplete: 'off', spellcheck: 'false', value: own.name }),
       speed: speed('speed', 'speed'),
       speed2: '',
       aura: withAura(data, team, i, 0, own.speed),
       supersonic: checkbox('supersonic', 'Supersonic'),
-      journal: tag('select', { ...control('journal', { i }), 'aria-label': `${place}: Journal of Necrotos` },
+      journal: tag('select', { ...control('journal', { i }), 'aria-label': `${who}: Journal of Necrotos` },
         data.journal.map((_, level) => option(level, level ? `level ${level}` : 'none', own.journal))),
-      gems: gemsHtml(data, own, i, lone),
+      gems: gemsHtml(data, team, i, lone),
       crit: checkbox('crit', '100% crit'),
       before: picksHtml(data, team, i, 0),
       after: picksHtml(data, team, i, 1),
