@@ -758,13 +758,22 @@ test('whatever a typed name is left for gets it, as if nothing had been typed', 
   }
 });
 
-test('a link that cannot be read is said, until the team changes', () => {
-  const page = opened(GAME, { hash: linkTo(T), stored: JSON.stringify(PAGE.DEFAULT) });
-  assert.match(page.part('note').textContent, /couldn't be read/);
-  page.click(page.find('boss'));
-  page.fill('Hard');
-  assert.equal(page.part('note').textContent, '');
-  assert.equal(page.kept().boss, 'Hard');
+test('a link that cannot be read is said, until the user closes the note', () => {
+  for (const close of [page => page.click(page.part('close')), page => (page.tab(), page.enter())]) {
+    const page = opened(GAME, { hash: linkTo(T), stored: JSON.stringify(PAGE.DEFAULT) });
+    page.click(page.find('boss'));
+    page.fill('Hard');
+    assert.equal(page.kept().boss, 'Hard');
+    assert.match(page.says('note'), /couldn't be read/);  // whatever the team is by now
+    assert.deepEqual([page.controls()[0], page.part('close').getAttribute('aria-label')], [page.part('close'), 'Close']);
+
+    page.document.focus(null);
+    close(page);
+    assert.deepEqual([page.says('note'), page.controls()[0]], ['', page.find('boss')]);  // the button is gone too
+    assert.equal(inUse(page), page.part('box'));
+    page.tab();
+    assert.equal(inUse(page), page.find('boss'));
+  }
 });
 
 test('a link pasted into the open page opens its team', () => {
@@ -773,6 +782,9 @@ test('a link pasted into the open page opens its team', () => {
   assert.ok(page.says('verdict').startsWith('Fails: 15 of 18'));
   assert.equal(page.find('speed', 3).value, '300');
   page.goTo('#1x');
-  assert.match(page.part('note').textContent, /couldn't be read/);
+  assert.match(page.says('note'), /couldn't be read/);
   assert.equal(page.find('speed', 3).value, '300');  // the team that was there stays
+  page.goTo(linkTo(T));
+  assert.deepEqual([page.says('note'), page.controls()[0]], ['', page.find('boss')]);
+  assert.equal(page.find('speed', 3).value, '324');
 });

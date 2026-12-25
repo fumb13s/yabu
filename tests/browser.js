@@ -58,6 +58,8 @@ class Element extends Node {
   get type() { return this.getAttribute('type') ?? ''; }
   set placeholder(text) { this.setAttribute('placeholder', text); }
   get placeholder() { return this.getAttribute('placeholder') ?? ''; }
+  set hidden(on) { if (on) this.setAttribute('hidden', ''); else this.removeAttribute('hidden'); }
+  get hidden() { return this.hasAttribute('hidden'); }
   get dataset() {
     const own = this.attributes.filter(({ name }) => name.startsWith('data-'));
     return Object.fromEntries(own.map(({ name, value }) => [name.slice(5), value]));
@@ -156,7 +158,9 @@ class Element extends Node {
     this.document.fire('change', this);
   }
 
-  get takesFocus() { return ['BUTTON', 'INPUT', 'SELECT'].includes(this.nodeName) || this.hasAttribute('tabindex'); }
+  get takesFocus() {
+    return !this.hidden && (['BUTTON', 'INPUT', 'SELECT'].includes(this.nodeName) || this.hasAttribute('tabindex'));
+  }
   focus() { this.document.focus(this); }
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0 }; }
 }
@@ -205,7 +209,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     document.byKey = true;
     document.fire('keydown', document.activeElement, { key: name });
   }
-  const controls = () => document.body.all(element => element.takesFocus);
+  const controls = () => document.body.all(element => element.takesFocus && element.getAttribute('tabindex') !== '-1');
 
   // What is drawn as the mouse goes down can move what it is on, and then no click comes.
   const words = () => document.body.childNodes.filter(({ id }) => id !== 'tip').map(node => node.textContent).join('');
@@ -229,7 +233,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
     part: document.getElementById,
     says: id => document.getElementById(id).textContent,
     kept: () => store.has('yabu') ? JSON.parse(store.get('yabu')) : null,
-    // All that takes the focus, or the control for something, by its `data-` attributes.
+    // All that Tab stops at, or the control for something, by its `data-` attributes.
     controls,
     find(what, i, more) {
       const wanted = Object.entries({ do: what, i, ...more }).filter(([, value]) => value !== undefined);
@@ -260,7 +264,12 @@ function browser({ hash = '', stored = null, blocked = false, agent = '' } = {})
         document.fire('input', field, { inputType: 'insertText' });
       }
     },
-    enter() { key('Enter'); document.activeElement.tell(); },
+    enter() {
+      key('Enter');
+      const on = document.activeElement;
+      if (on.nodeName === 'BUTTON') document.fire('click', on);
+      else on.tell();
+    },
     // Puts whole values into the field in use, or picks from the menu in use.
     fill(...values) {
       for (const value of values) {

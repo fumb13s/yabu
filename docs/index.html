@@ -70,6 +70,13 @@ th b { font-weight: 600; }
 .c { text-align: center; }
 .dim { color: var(--text-secondary); }
 .fix { color: var(--warning); font-weight: 600; }
+/* The x stands in room that belongs to the note's last word, so that it never gets a line of its own. */
+#note:not(:empty) { padding-right: 2rem; }
+#close {
+  width: 1.7rem; margin-left: -1.7rem; padding: .25rem 0; border: 0;
+  background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer;
+}
+#box:focus { outline: none; }  /* it has the focus only between the note's x and its first control */
 .note { color: var(--text-secondary); }
 tbody tr:nth-child(even) td { background: rgba(128, 128, 128, .13); }
 
@@ -160,9 +167,11 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
   Does your RAID: Shadow Legends team land 18 HP% hits, those that deal a part of the target's MAX HP, before the Abyss
   Devourer's first turn?
 </p>
-<p id="note" class="fix" role="status"></p>
+<p class="fix">
+  <span id="note" role="status"></span><button type="button" id="close" aria-label="Close" hidden>×</button>
+</p>
 
-<main>
+<main id="box" tabindex="-1">
   <div id="fight" class="bar"></div>
   <div class="scroll"><table id="team"></table></div>
   <div id="verdict" aria-live="polite"></div>
@@ -2368,7 +2377,6 @@ const PAGE = (function () {
     }
 
     function update() {
-      $('note').textContent = '';
       const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged);
       const parts = fightParts(data, team);
       team.champions.forEach((_, i) => {
@@ -2384,6 +2392,12 @@ const PAGE = (function () {
       } catch { /* the address stays as it is */ }
     }
 
+    // What is said over the team, with its x, or null for nothing.
+    function say(note) {
+      $('note').textContent = note ?? '';
+      $('close').hidden = !note;
+    }
+
     function begin({ team: opened, note }) {
       team = entered = opened;
       lone = [];
@@ -2391,7 +2405,7 @@ const PAGE = (function () {
       $('fight').innerHTML = fightHtml(data, team);
       $('team').innerHTML = teamHtml(data, team);
       update();
-      $('note').textContent = note ?? '';
+      say(note);
     }
 
     // Takes a team in place of the present one. Where it comes of typing, `entered` stays as it is.
@@ -2466,6 +2480,11 @@ const PAGE = (function () {
       target.value = team.champions[i]?.[what] ?? '';
       mark(target, null);
       if (what === 'name') target.setAttribute('list', 'groups');
+    });
+    document.addEventListener('click', ({ target }) => {
+      if (target.id !== 'close') return;
+      $('box').focus({ preventScroll: true });  // or the focus would be lost with the button
+      say(null);
     });
     document.addEventListener('click', ({ target }) => {
       const button = target.closest('button[data-do]');

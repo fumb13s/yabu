@@ -732,7 +732,6 @@ const PAGE = (function () {
     }
 
     function update() {
-      $('note').textContent = '';
       const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged);
       const parts = fightParts(data, team);
       team.champions.forEach((_, i) => {
@@ -748,6 +747,12 @@ const PAGE = (function () {
       } catch { /* the address stays as it is */ }
     }
 
+    // What is said over the team, with its x, or null for nothing.
+    function say(note) {
+      $('note').textContent = note ?? '';
+      $('close').hidden = !note;
+    }
+
     function begin({ team: opened, note }) {
       team = entered = opened;
       lone = [];
@@ -755,7 +760,7 @@ const PAGE = (function () {
       $('fight').innerHTML = fightHtml(data, team);
       $('team').innerHTML = teamHtml(data, team);
       update();
-      $('note').textContent = note ?? '';
+      say(note);
     }
 
     // Takes a team in place of the present one. Where it comes of typing, `entered` stays as it is.
@@ -830,6 +835,11 @@ const PAGE = (function () {
       target.value = team.champions[i]?.[what] ?? '';
       mark(target, null);
       if (what === 'name') target.setAttribute('list', 'groups');
+    });
+    document.addEventListener('click', ({ target }) => {
+      if (target.id !== 'close') return;
+      $('box').focus({ preventScroll: true });  // or the focus would be lost with the button
+      say(null);
     });
     document.addEventListener('click', ({ target }) => {
       const button = target.closest('button[data-do]');
