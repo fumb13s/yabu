@@ -1363,7 +1363,7 @@ const YABU = (function () {
         unsure: forms.flatMap(form => form.passives.filter(p => p.unsure)),
       };
     });
-    return { data, champions, bossSpeed: data.bosses[team.boss] };
+    return { data, team, champions, bossSpeed: data.bosses[team.boss] };
   }
 
   // Plays a fight up to the boss's first turn, or until `enough` hits have landed.
@@ -1371,7 +1371,7 @@ const YABU = (function () {
   //   first   picks who goes first of those who tie
   //   watch   {who, step, room}: `room` is narrowed to how many points the listed speed of `who` has to go, up for a `step`
   //           of 1 or down for -1, before a tick can give another turn
-  function play({ data, champions, bossSpeed }, { speeds, first, watch, enough = Infinity }) {
+  function play({ data, team, champions, bossSpeed }, { speeds, first, watch, enough = Infinity }) {
     const boss = champions.length;
     const tm = Array(boss + 1).fill(0);
     const side = champions.map(({ who, own, record, listed, picks, gains, cooldowns }) => {
@@ -1391,22 +1391,24 @@ const YABU = (function () {
     const ticks = [], uncounted = [], by = side.map(() => 0);
     let hits = 0, ahead = null, tied = false;
     let tick = null;            // the present one
-    let turn = null;            // the present one, `did` being the effects that came in it
+    let turn = null;            // the present one: `joined`, the places of those who joined, `did`, the effects that came
     let taken = 0;              // turns so far, the present one included
     const waiting = [];         // those with an Extra Turn still to come, in the order they were given
 
     const formOf = c => c.record.forms[c.form];
     const passives = c => formOf(c).passives;
+    const skillAt = (c, slot) => skillOf(formOf(c), slot);
 
-    // Whether something that `c` does reaches `other`, by its `to`. `target` is the one it uses its skill on, if any.
-    const reaches = {
-      all: () => true,
-      others: (other, c) => other !== c,
-      self: (other, c) => other === c,
-      target: (other, c, target) => other === target,
-      rest: (other, c, target) => other !== target,
+    // Those whom something that `c` does reaches, in the team's order. `target` is the one it uses its skill on, if any.
+    const reached = {
+      all: () => side,
+      others: c => side.filter(other => other !== c),
+      self: c => [c],
+      target: (c, target) => [target],
+      rest: (c, target) => side.filter(other => other !== target),
     };
-    const reach = (to, c, target) => side.filter(other => reaches[to](other, c, target));
+    const reach = (to, c, target) => Array.isArray(to) ? among(data, team, c.who, { names: to }).map(place => side[place])
+      : reached[to](c, target);
 
     // Notes, once, something of a champion's that isn't counted: a passive by its name, a skill by its form and slot.
     function note(named, { text, luck }) {
@@ -1446,7 +1448,7 @@ const YABU = (function () {
       c.cooldowns = cooldownsIn(formOf(c), true);
     }
 
-    // What each effect does to those it reaches, `to`, where `c` uses the skill.
+    // What each effect does to those it reaches, `to`, where `c` uses the skill, or `joins` with it.
     const effects = {
       fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
       haste: ({ percent, turns }, to) => to.forEach(other => hasten(other, percent, turns)),
@@ -1460,17 +1462,22 @@ const YABU = (function () {
       }),
       extra: (e, to) => waiting.push(...to),
       morph: (e, to, c) => { morph(c); waiting.push(c); },
-      hits: ({ count }, to, c) => {
+      hits: ({ count }, to, c, joins) => {
         if (hits < HITS && hits + count >= HITS) ahead = tick.tm[tick.who] - tick.tm[boss];
         hits += count;
         turn.hits += count;
         turn.sum += count;
-        by[c.who] += count;
+        if (!joins) by[c.who] += count;
+      },
+      join: (e, to) => {
+        turn.joined.push(...to.map(({ who }) => who));
+        for (const other of to) use(other, skillAt(other, 'A1'), { joins: true });
       },
     };
 
-    // Plays what a skill does, used by `c` on `target`, if on any.
-    function use(c, skill, target) {
+    // Plays what a skill does, used by `c` on `target`, if on any, in its turn, or as the A1 with which it `joins` in
+    // another's. That one has nobody join in turn.
+    function use(c, skill, { target, joins = false }) {
       if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
         note({ who: c.who, form: c.form, slot: skill.slot }, skill);
       }
@@ -1479,33 +1486,34 @@ const YABU = (function () {
       // To share an Increase SPD or make it longer, somebody has to hold it.
       const comesNow = (e, to) => comes(e, c.own) && (!e.first || isFirst) &&
         (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting.includes(c)) &&
-        (e.do !== 'spread' || c.haste) && (e.do !== 'prolong' || to.some(other => other.haste));
+        (e.do !== 'spread' || c.haste) && (e.do !== 'prolong' || to.some(other => other.haste)) &&
+        (e.do !== 'join' || !joins);
       for (const e of skill.does) {
         const to = reach(e.to ?? 'self', c, target);
         if (!comesNow(e, to)) continue;
         turn.did.push(e);
-        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c);
+        for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c, joins);
       }
     }
 
     function takeTurn(c) {
-      const { form, cooldowns } = c, skillAt = slot => skillOf(formOf(c), slot);
+      const { form, cooldowns } = c;
       taken++;
       tm[c.who] = 0;
       c.perSpeed = 0;
       for (const slot in cooldowns) cooldowns[slot] = Math.max(0, cooldowns[slot] - 1);
 
       // The A1 takes the place of a pick that can't be used, which is over with that, and of one on cooldown, which waits.
-      const pick = c.picks[c.used], planned = pick && skillAt(pick.skill);
+      const pick = c.picks[c.used], planned = pick && skillAt(c, pick.skill);
       const barred = planned && !planned.usable ? planned.slot : null;
       const waits = planned && !barred && cooldowns[planned.slot] > 0 ? planned.slot : null;
       if (planned && !waits) c.used++;
-      const skill = planned && !barred && !waits ? planned : skillAt('A1');
+      const skill = planned && !barred && !waits ? planned : skillAt(c, 'A1');
       const on = allies(skill, c.who, side.length) && pick.on;
       cooldowns[skill.slot] = skill.cooldown;
-      turn = { who: c.who, form, slot: skill.slot, on, waits, barred, did: [], hits: 0, sum: hits };
+      turn = { who: c.who, form, slot: skill.slot, on, waits, barred, joined: [], did: [], hits: 0, sum: hits };
       tick.turns.push(turn);
-      use(c, skill, side[on]);
+      use(c, skill, { target: side[on] });
 
       for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to, c), p.part);
       if (c.haste && c.haste.placed !== taken && --c.haste.turns === 0) c.haste = null;
@@ -1529,11 +1537,11 @@ const YABU = (function () {
     // rest. Going down, it can only lose its own, once it is below 100 or level with the highest of the rest. Either way
     // the higher of the two is where the turn can change. In a tie the turn can be either's, so level counts from LEVEL
     // below the highest on the way up, and from LEVEL above it on the way down.
-    function narrow(turn) {
-      const { who, step } = watch;
-      if ((turn === who) !== (step < 0)) return;
+    function narrow() {
+      const { who, step } = watch, isOwn = tick.who === who;
+      if (isOwn !== (step < 0)) return;
       const rest = Math.max(...tm.filter((_, i) => i !== who));
-      const gap = turn === who ? tm[who] - Math.max(FULL, rest + LEVEL) : Math.max(FULL, rest - LEVEL) - tm[who];
+      const gap = isOwn ? tm[who] - Math.max(FULL, rest + LEVEL) : Math.max(FULL, rest - LEVEL) - tm[who];
       watch.room = Math.min(watch.room, gap / side[who].perSpeed);
     }
 
@@ -1550,7 +1558,7 @@ const YABU = (function () {
       tick = { tm: [...tm], haste, who: null, turns: [] };
       ticks.push(tick);
       tick.who = next();
-      if (watch) narrow(tick.who);
+      if (watch) narrow();
       if (tick.who === null) continue;
       if (tick.who === boss) break;
       takeTurn(side[tick.who]);

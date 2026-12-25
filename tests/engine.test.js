@@ -298,6 +298,69 @@ test('what came in a turn', () => {
 
   const data = dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[1].does = [{ do: 'extra' }, { do: 'extra', once: true }]; } });
   assert.deepEqual(did(ushering(['Hitter', 100]), data)[0], [{ do: 'extra' }]);
+
+  // Those of the A1s that join are there too.
+  const together = crit => did(having(1, { crit }, team(['Band', 500, 'A2'], ['Nick', 100])))[0];
+  const [nick, itself] = does('Nick', 'A1');
+  assert.deepEqual([together(true), together(false)], [true, false].map(crit =>
+    [...does('Band', 'A2'), nick, ...(crit ? [itself] : [])]));
+});
+
+test('who joins', () => {
+  const joined = (...others) => ['A2', 'A3', 'A4'].map(slot =>
+    all(YABU.fight(DATA, team(['Band', 500, slot], ...others.map(name => [name, 100]))))[0].joined);
+  assert.deepEqual(joined('Nick', 'Band', 'Hitter'), [[0, 1, 2, 3], [1, 2, 3], [1, 2]]);
+  assert.deepEqual(joined(), [[0], [], []]);
+});
+
+// Band's first turn, on tick 3, and the only one: the boss has 119 on tick 5.
+const joining = (own, ally = 'Nick') =>
+  having(1, own, { ...team(['Band', 500, 'A2'], [ally, 100]), boss: 'Brutal' });
+
+test("a joined A1 is that of the form its owner is in", () => {
+  const data = dataWith({ Twin: ({ forms: [, { skills: [hit] }] }) => { hit.does = [{ do: 'hits', count: 2, part: 0.1 }]; } });
+  const hits = (...slots) => YABU.fight(data, { ...team(['Twin', 500, ...slots], ['Band', 490, 'A2']), boss: 'Brutal' }).ticks[3]
+    .turns.map(t => [t.who, t.hits]);
+  assert.deepEqual([hits(), hits('A2')], [[[1, 0]], [[1, 2]]]);
+});
+
+test('a joined A1 is no turn', () => {
+  // Nick holds Increase SPD, has a skill on cooldown and more picked, and is filled at the end of each turn of its own.
+  const data = dataWith({ Nick: ({ forms: [{ skills, passives }] }) => {
+    skills.push({ slot: 'A2', name: 'Dash', cooldown: 3, aim: 'none', does: [{ do: 'haste', percent: 30, turns: 2, to: 'self' }] });
+    passives.push({ at: 'turn end', part: 0.15, to: 'self' });
+  } });
+  const played = slot => YABU.fight(data, team(['Nick', 500, 'A2', 'A2', 'A1', 'A2'], ['Band', 490, slot])).ticks
+    .map(({ who, tm, haste, turns }) => [who, tm, haste, turns.filter(t => t.who === 0)]);
+  const [alone, together] = ['A1', 'A2'].map(played);
+  // Without crits its A1 only hits, so all that differs is the sum of the hits.
+  const but = ticks => ticks.map(([who, tm, haste, turns]) => [who, tm, haste, turns.map(({ sum, ...turn }) => turn)]);
+  assert.deepEqual(but(together), but(alone));
+  assert.deepEqual(together.flatMap(([, , , turns]) => turns).slice(0, 4).map(t => [t.slot, t.waits]),
+    [['A2', null], ['A1', 'A2'], ['A1', 'A2'], ['A2', null]]);
+});
+
+test('no join within a join', () => {
+  const data = dataWith({ Nick: ({ forms: [{ skills: [nick] }] }) => { nick.does.push({ do: 'join', to: 'others' }); } });
+  const [bands, nicks] = all(YABU.fight(data, team(['Band', 500, 'A2'], ['Nick', 300])));
+  assert.deepEqual([bands.who, bands.joined, bands.hits, bands.did.map(e => e.do)], [0, [0, 1], 1, ['join', 'hits']]);
+  assert.deepEqual([nicks.who, nicks.joined, nicks.hits, nicks.did.map(e => e.do)], [1, [0], 1, ['hits', 'join']]);
+});
+
+test("hits of a joined A1 are among the 18, but not among its owner's", () => {
+  const { hits, by, ticks } = YABU.fight(DATA, joining());
+  assert.deepEqual([hits, by], [1, [0, 0]]);
+  assert.deepEqual(all({ ticks }).map(t => [t.who, t.hits, t.sum]), [[0, 1, 1]]);
+  const at = dataWith({ Nick: ({ forms: [{ skills: [nick] }] }) => { nick.does[0].count = 18; } });
+  near(YABU.fight(at, joining()).ahead, 105 - 71.4);
+});
+
+test('a joined A1 is named as if its owner had used it', () => {
+  const uncounted = (own, ally) => YABU.fight(DATA, joining(own, ally)).uncounted;
+  const odds = { who: 1, source: 'Odds [P]', text: 'Now and then.', luck: 0.25 };
+  assert.deepEqual(uncounted({}, 'Dice'), [odds, { who: 1, form: 0, slot: 'A1', text: 'Maybe an Extra Turn.', luck: 0.2 }]);
+  assert.deepEqual(uncounted({ crit: false }), [{ who: 1, form: 0, slot: 'A1', text: 'Nicks.' }]);
+  assert.deepEqual(uncounted({ crit: true }), []);
 });
 
 test('Increase SPD made longer or shared came only where somebody held it', () => {
