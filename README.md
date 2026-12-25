@@ -121,4 +121,7 @@ Pages serves. Run it after changing any of them, and commit the result with the 
 `data.json` holds the game's data for the version it names, which the page gives at its foot. After an update of the game,
 champions that are new or have changed will be missing or wrong until that file is updated.
 
-YABU isn't affiliated with the makers of RAID: Shadow Legends.
+## Licence
+
+The code is under the [MIT licence](LICENSE). YABU isn't affiliated with the makers of RAID: Shadow Legends. The icons and the
+skill texts in `data.json` are theirs, and the licence doesn't cover them.
