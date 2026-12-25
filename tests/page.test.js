@@ -17,7 +17,6 @@ const slotsOf = champion => champion.skills.map(set => set.map(pick => pick.skil
 
 const verdict = (data, given) => PAGE.verdictHtml(data, given, YABU.judge(data, given));
 const ticks = (data, given) => PAGE.ticksHtml(data, given, YABU.judge(data, given));
-const skill = (data, name, slot, form = 0) => YABU.champion(data, name).forms[form].skills.find(s => s.slot === slot);
 
 test('short names, numbered where two would read the same', () => {
   assert.deepEqual(PAGE.labels(DATA, T), ['Fast', 'Hits 1', 'Hits 2', 'Hits 3', 'Second', 'Clock']);
@@ -430,10 +429,16 @@ test('what a turn did, in words', () => {
   assert.ok(said(gift(3)).includes('Gift A2 on Hits 2: fill'));
 });
 
+// The tooltip of a skill of the first champion in a team, beside others.
+function skillTip(data, name, slot, { form = 0, beside = [] } = {}) {
+  const given = team([name, 300], ...beside.map(other => [other, 300]));
+  return PAGE.skillTip(data, given, 0, YABU.skillOf(YABU.member(data, given, 0).forms[form], slot));
+}
+
 test("a skill's tooltip", () => {
-  assert.equal(PAGE.skillTip(skill(DATA, 'Hits', 'A3')),
+  assert.equal(skillTip(DATA, 'Hits', 'A3'),
     "Smash\nTurn Meter fill: none\nMAX HP damage: 10% of the target's MAX HP per hit, 3 hits");
-  assert.equal(PAGE.skillTip(skill(DATA, 'Fast', 'A3')),
+  assert.equal(skillTip(DATA, 'Fast', 'A3'),
     'Rush\nTurn Meter fill: 30% to everyone\nMAX HP damage: none\n' +
     'Also: 30% Increase SPD to everyone for 2 turns, an Extra Turn');
   const none = 'Turn Meter fill: none\nMAX HP damage: none', fills = 'Turn Meter fill: 20% to everyone else';
@@ -441,18 +446,126 @@ test("a skill's tooltip", () => {
     [DATA, 'Hits', 'A1', 0, `Hit\n${none}`],
     [DATA, 'Clock', 'A3', 0, `Wind Back\n${fills}\nMAX HP damage: none\nAlso: resets everyone else's cooldowns`],
     [DATA, 'Cut', 'A2', 0, `Shorten\n${none}\nAlso: cuts everyone else's cooldowns by 2 turns`],
-    [DATA, 'Gift', 'A2', 0, 'Present\nTurn Meter fill: 50% to another ally\nMAX HP damage: none'],
+    [DATA, 'Gift', 'A2', 0, 'Present\nTurn Meter fill: 50% to another ally\nMAX HP damage: none\n' +
+      'There is nobody else in the team to use it on.'],
     [DATA, 'Late', 'A2', 0, `Nudge\n${none}\nAlso: 15% Increase SPD to everyone for 1 turn`],
     [DATA, 'Twin', 'A2', 0, `Change\n${none}\nAlso: the other form, with an Extra Turn`],
     [DATA, 'Twin', 'A2', 1, 'Bite\nTurn Meter fill: 15% to itself for each of 3 critical hits\n' +
       "MAX HP damage: 5% of the target's MAX HP per hit, 3 hits"],
     [DATA, 'Luck', 'A2', 0, `Gamble\n${none}\nDoes something that isn't counted: Maybe.`],
-  ]) assert.equal(PAGE.skillTip(skill(data, name, slot, form)), tip);
-  assert.ok(PAGE.skillTip(skill(GAME, 'Sydax King-killer', 'A2')).includes(
+  ]) assert.equal(skillTip(data, name, slot, { form }), tip);
+  assert.ok(skillTip(DATA, 'Gift', 'A2', { beside: ['Hits'] }).endsWith('\nMAX HP damage: none'));
+  assert.ok(skillTip(GAME, 'Sydax King-killer', 'A2').includes(
     "MAX HP damage: 3.5% of the target's MAX HP per hit, 2 hits"));  // the two are listed apart
-  assert.ok(PAGE.skillTip(skill(GAME, 'Astralith', 'A1')).includes('15% to everyone on a critical hit'));
-  assert.ok(PAGE.skillTip(skill(GAME, 'Deephook Nagis', 'A2')).includes('15% to another ally, 15% to itself'));
-  assert.ok(PAGE.skillTip(skill(GAME, 'Xiloco the Encrusted', 'A2')).includes("cuts an ally's cooldowns by 2 turns"));
+  assert.ok(skillTip(GAME, 'Astralith', 'A1').includes('15% to everyone on a critical hit'));
+  assert.ok(skillTip(GAME, 'Deephook Nagis', 'A2').includes('15% to another ally, 15% to itself'));
+  assert.ok(skillTip(GAME, 'Xiloco the Encrusted', 'A2').includes("cuts an ally's cooldowns by 2 turns"));
+});
+
+// A tooltip's lines that begin with some words, without them.
+const linesOf = (tip, start) => tip.split('\n').filter(line => line.startsWith(start)).map(line => line.slice(start.length));
+// The made-up data with other effects for Chief's A2, each a change of its fill of 30% for everyone.
+const mustering = (...changes) => dataWith({ Chief: ({ forms: [{ skills }] }) => {
+  const [{ needs, ...fill }] = skills[1].does;
+  skills[1].does = changes.map(change => ({ ...fill, ...change }));
+} });
+
+test('whom a skill reaches, by its tooltip', () => {
+  const fill = (...skill) => linesOf(skillTip(DATA, ...skill), 'Turn Meter fill: ')[0];
+  assert.equal(fill('Host', 'A2'), '15% to everyone but that ally');
+  assert.equal(fill('Usher', 'A3'), '30% to another ally, but not Hitter, 75% to Hitter');
+  // The first number is that of this team.
+  assert.equal(fill('Host', 'A3'), '17.5% to itself (12.5%, and 5% for each champion in the team)');
+  assert.equal(fill('Host', 'A3', { beside: ['Hits', 'Hits'] }), '27.5% to itself (12.5%, and 5% for each champion in the team)');
+
+  const also = (data, ...skill) => linesOf(skillTip(data, ...skill), 'Also: ')[0];
+  for (const [name, slot, says] of [
+    ['Long', 'A2', '1 more turn of Increase SPD for everyone'],
+    ['Long', 'A4', 'its Increase SPD for everyone else, with the turns left'],
+    ['Nimble', 'A2', "cuts its A3's cooldown by 1 turn"],
+    ['Usher', 'A2', 'an Extra Turn for another ally'],
+    ['Band', 'A2', 'everyone attacks with their A1'],
+    ['Band', 'A3', 'everyone else attacks with their A1'],
+    ['Band', 'A4', 'Nick and another Band attack with their A1'],
+  ]) assert.equal(also(DATA, name, slot), says);
+  const banding = to => dataWith({ Band: ({ forms: [{ skills }] }) => { skills[1].does[0].to = to; } });
+  assert.deepEqual(['self', ['Nick'], ['Hits', 'Nick', 'Shy']].map(to => also(banding(to), 'Band', 'A2')),
+    ['attacks with its A1', 'Nick attacks with their A1', 'Hits, Nick and Shy attack with their A1']);
+});
+
+test('what a skill does only with others in the team, by its tooltip, whether they are there or not', () => {
+  const says = (data, ...beside) => {
+    const tip = skillTip(data, 'Chief', 'A2', { beside });
+    return [...linesOf(tip, 'Turn Meter fill: '), ...linesOf(tip, 'Not in this team: ')];
+  };
+  const hitters = '30% to everyone, with 2 others of Hitter in the team';
+  assert.deepEqual([says(DATA, 'Hitter', 'Hitter'), says(DATA, 'Hitter')], [[hitters], ['none', hitters]]);
+  for (const [needs, whom] of [
+    [{ allies: 1, faction: 'Dwarves' }, 'another of the Dwarves'],
+    [{ allies: 2, faction: 'OgrynTribes' }, '2 others of the Ogryn Tribes'],
+    [{ allies: 1, faction: 'Samurai' }, 'another of the Shadowkin'],
+    [{ allies: 1, names: ['Kin'] }, 'Kin'],
+    [{ allies: 1, names: ['Hitter', 'Chief', 'Kin'] }, 'Hitter, Kin or another Chief'],
+  ]) assert.deepEqual(says(mustering({ needs })), ['none', `30% to everyone, with ${whom} in the team`]);
+
+  // Each on a line of its own, and what stays where it is.
+  const [kin, nick] = ['Kin', 'Nick'].map(name => ({ needs: { allies: 1, names: [name] } }));
+  assert.deepEqual(says(mustering(kin, { part: 0.1 }, nick, { do: 'cut', turns: 1, ...nick }), 'Kin'), [
+    '30% to everyone, with Kin in the team, 10% to everyone',
+    '30% to everyone, with Nick in the team', "cuts everyone's cooldowns by 1 turn, with Nick in the team"]);
+});
+
+test('what a skill does only without some others, by its tooltip: those in the team are named', () => {
+  const says = (name, slot, ...beside) => skillTip(DATA, name, slot, { beside }).split('\n').slice(1);
+  const none = ['Turn Meter fill: none', 'MAX HP damage: none'];
+  assert.deepEqual(says('Shy', 'A2'), ['Turn Meter fill: 20% to itself', 'MAX HP damage: none']);
+  assert.deepEqual(says('Shy', 'A2', 'Hits', 'Hitter'), [...none, 'Not in this team: 20% to itself, because of Hitter']);
+  assert.deepEqual(says('Shy', 'A3'), ['Turn Meter fill: 20% to itself, the first time', 'MAX HP damage: none']);
+  assert.deepEqual(says('Shy', 'A3', 'Nick'), [...none, 'Not in this team: 20% to itself, because of Nick']);
+  assert.deepEqual(says('Shy', 'A3', 'Nick', 'Hits', 'Shy', 'Nick'),
+    [...none, 'Not in this team: 20% to itself, because of Nick 1, Shy 2 and Nick 2']);
+
+  // One that needs some and is spoiled by others tells which of the two it is, or both.
+  const both = mustering({ needs: { allies: 1, names: ['Kin'] }, unless: { allies: 2, names: ['Nick'] } });
+  const left = (...beside) => linesOf(skillTip(both, 'Chief', 'A2', { beside }), 'Not in this team: ');
+  assert.deepEqual(left('Kin', 'Nick'), []);
+  assert.deepEqual(left('Nick'), ['30% to everyone, with Kin in the team']);
+  assert.deepEqual(left('Kin', 'Nick', 'Nick'), ['30% to everyone, with Kin in the team, because of Nick 1 and Nick 2']);
+});
+
+test("why something of a skill isn't counted, by its tooltip, with the game's text", () => {
+  const last = (data, name, slot, ...beside) => skillTip(data, name, slot, { beside }).split('\n').slice(3);
+  assert.deepEqual(last(DATA, 'Chief', 'A3'), ["Can't be used before the boss's first turn: Revives an ally."]);
+  const pact = 'Only there with another of the Dwarves in the team';
+  assert.deepEqual(last(DATA, 'Chief', 'A4'), ['Also: an Extra Turn', `${pact}: With a Dwarf.`]);
+  assert.deepEqual(last(DATA, 'Chief', 'A4', 'Kin'), ['Also: an Extra Turn', `${pact}: With a Dwarf.`]);
+  assert.deepEqual(last(DATA, 'Dice', 'A1'),
+    ['Down to luck, by 20% with all skill books, and not counted: Maybe an Extra Turn.']);
+  assert.deepEqual(last(DATA, 'Dice', 'A2'), ['Some of it is left out on purpose: Fills a random ally too.']);
+  assert.deepEqual(last(DATA, 'Nick', 'A1'), []);  // its text is there for its critical hits
+
+  const marked = change => dataWith({ Chief: ({ forms: [{ skills }] }) => { change(skills[3]); } });
+  assert.deepEqual(last(marked(skill => { delete skill.text; }), 'Chief', 'A4').at(-1), pact);
+  assert.deepEqual(last(marked(skill => { skill.luck = 0.5; }), 'Chief', 'A4').slice(1),  // the text once
+    [pact, 'Down to luck, by 50% with all skill books, and not counted: With a Dwarf.']);
+});
+
+test('what a passive does that is left out on purpose, over its champion\'s column of ticks', () => {
+  const said = (data, ...champions) => linesOf(tips(rowsOf(ticks(data, team(...champions)))[0])[1], 'Left out on purpose, ');
+  assert.deepEqual(said(DATA, ['Dice', 300]), ['Habit [P]: Fills a random ally.']);
+  assert.deepEqual(said(DATA, ['Hits', 300], ['Dice', 300]), []);
+
+  const lucky = dataWith({ Dice: ({ forms: [{ passives }] }) => {
+    Object.assign(passives[1], { luck: 0.25, needs: { allies: 1, names: ['Kin'] } });
+  } });
+  assert.deepEqual(said(lucky, ['Dice', 300], ['Kin', 300]), ['Habit [P] (a chance of 25%): Fills a random ally.']);
+  assert.deepEqual(said(lucky, ['Dice', 300]), []);
+
+  const twin = dataWith({ Twin: ({ forms }) => forms.forEach(({ passives }, n) => {
+    passives.push({ partly: `Howl ${n + 1} [P]`, text: 'Might.' });
+  }) });
+  assert.deepEqual([said(twin, ['Twin', 300]), said(twin, ['Twin', 300, 'A2'])],
+    [['Howl 1 [P]: Might.'], ['Howl 1 [P]: Might.', 'Howl 2 [P]: Might.']]);
 });
 
 test('every column says what it is', () => {
@@ -469,6 +582,10 @@ test('every column says what it is', () => {
     'Who acts on that tick, with which skill, on whom where it is for one ally, and what it does: Turn Meter fills, ' +
     'Increase SPD, cooldowns cut or reset, and HP% hits with their count so far.');
   assert.ok(tips(PAGE.fightHtml(DATA, T)).some(tip => tip.includes('Commanding Presence does the same')));
+  assert.equal(tips(PAGE.fightHtml(DATA, T))[0],
+    "The boss's speed is fixed by the difficulty. Decrease SPD doesn't work on it.");
+  assert.equal(tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).at(-3), 'Every hit of this champion is critical, so what its skills ' +
+    'do for each critical hit is counted. Unchecked, it is only named below as not counted.');
 });
 
 test('every control says what it is', () => {
@@ -573,6 +690,9 @@ test('whose aura can lead, and what it comes to', () => {
   const flat = dataWith({ Mage: mage => Object.assign(mage, { faction, aura: { flat: 30, faction } }) });
   assert.equal(fight(mage, flat)[0], 'Mage +30 (Ogryn Tribes)|Lead 20%|none|');
   assert.ok(fight(mage, flat)[1].includes('= 34.5 speed for each Ogryn Tribes champion'));
+  const kin = dataWith({ Mage: mage => Object.assign(mage, { faction: 'Samurai', aura: { part: 0.2, faction: 'Samurai' } }) });
+  assert.equal(fight(mage, kin)[0], 'Mage 20% (Shadowkin)|Lead 20%|none|');
+  assert.ok(fight(mage, kin)[1].includes("of each Shadowkin champion's base speed"));
 });
 
 test('the champions to pick from', () => {

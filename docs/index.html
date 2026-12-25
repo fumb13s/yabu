@@ -1345,6 +1345,10 @@ const YABU = (function () {
     return planned;
   }
 
+  // The forms that count for a champion with these picks: the other one only where a Metamorph is among them.
+  const formsSeen = (record, picks) =>
+    plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : record.forms.slice(0, 1);
+
   // The places of those level with the highest turn meter, each at 100 itself, not only level with one who is.
   function levelIn(tm, top = Math.max(...tm)) {
     const level = [];
@@ -1361,12 +1365,11 @@ const YABU = (function () {
       const listed = [own.speed];
       if (other) listed.push(own.speed2 ?? otherSpeed(record, own.speed));
       const picks = own.skills.flat();
-      const forms = plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : [base];
       return {
         who, own, record, listed, picks,
         gains: gains(data, team, aura, record),
         cooldowns: cooldownsIn(base, false),
-        unsure: forms.flatMap(form => form.passives.filter(p => p.unsure)),
+        unsure: formsSeen(record, picks).flatMap(form => form.passives.filter(p => p.unsure)),
       };
     });
     return { data, team, champions, bossSpeed: data.bosses[team.boss] };
@@ -1733,7 +1736,7 @@ const YABU = (function () {
 
   return {
     fight, judge, worksAt, fixedAt, problem, champion, among, member, speed,
-    plan, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
+    plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };
 })();
@@ -1759,8 +1762,12 @@ const PAGE = (function () {
   const hundredths = part => +(100 * part).toFixed(2);
   const percent = part => `${hundredths(part)}%`;
   const counted = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;
-  // Two or more things, with a word before the last.
-  const joined = (things, word) => `${things.slice(0, -1).join(', ')} ${word} ${things.at(-1)}`;
+  // Some things, with a word before the last where there are more than one.
+  const series = (things, word) =>
+    things.length > 1 ? `${things.slice(0, -1).join(', ')} ${word} ${things.at(-1)}` : things[0];
+
+  // A faction as the game shows it.
+  const factionName = faction => faction === 'Samurai' ? 'Shadowkin' : faction.replace(/([a-z])([A-Z])/g, '$1 $2');
 
   // The champions' short names, numbered where two would read the same.
   function labels(data, team) {
@@ -2003,43 +2010,88 @@ const PAGE = (function () {
 
   const buttonName = skill => engine.isMorph(skill) ? 'Morph' : skill.slot;
 
-  // A line each: its name, its Turn Meter fill, its MAX HP damage, then what else moves the turns.
-  function skillTip(skill) {
-    const whom = to => ({
-      all: 'everyone', others: 'everyone else', self: 'itself',
-      target: skill.aim === 'ally' ? 'an ally' : 'another ally',
-    })[to];
-    function perCrit({ crits }) {
-      if (!crits) return '';
-      return crits === 1 ? ' on a critical hit' : ` for each of ${crits} critical hits`;
-    }
-    const said = {
-      fill: e => `${percent(e.part)} to ${whom(e.to)}${perCrit(e)}`,
-      haste: e => `${e.percent}% Increase SPD to ${whom(e.to)} for ${counted(e.turns, 'turn')}${perCrit(e)}`,
-      cut: e => e.turns === null ? `resets ${whom(e.to)}'s cooldowns`
-        : `cuts ${whom(e.to)}'s cooldowns by ${counted(e.turns, 'turn')}`,
-      extra: () => 'an Extra Turn',
-      morph: () => 'the other form, with an Extra Turn',
-    };
-    const words = (...kinds) => skill.does.filter(e => kinds.includes(e.do)).map(e => said[e.do](e)).join(', ');
+  // Some names as champion `own` has them beside it: its own stands for a second one of that name.
+  const beside = (own, names) => names.includes(own) ? [...names.filter(name => name !== own), `another ${own}`] : names;
 
-    const hits = new Map();     // how many, by the part of MAX HP they deal
-    for (const e of skill.does) if (e.do === 'hits') hits.set(e.part, (hits.get(e.part) ?? 0) + e.count);
-    const damage = [...hits].map(([part, n]) => `${percent(part)} of the target's MAX HP per hit, ${counted(n, 'hit')}`);
-    const also = words('haste', 'cut', 'extra', 'morph');
+  // Whom `own` needs in the team, as "with 2 others of the Barbarians in the team".
+  function needsText(own, { allies, faction, names }) {
+    const them = names ? series(beside(own, names), 'or') : `the ${factionName(faction)}`;
+    const some = names ? '' : 'another of ';
+    return `with ${allies > 1 ? `${allies} others of ` : some}${them} in the team`;
+  }
+
+  // What an effect does, of a skill that `own` uses with that aim in a team of `size`.
+  function effectText(own, size, aim, e) {
+    const { to, part, each = 0, crits, turns } = e;
+    const who = {
+      all: 'everyone', others: 'everyone else', self: 'itself', rest: 'everyone but that ally',
+      target: aim === 'ally' ? 'an ally' : 'another ally',
+    }[to];
+    const whom = e.on ?? (e.notOn ? `${who}, but not ${e.notOn}` : who);
+    const perCrit = crits > 1 ? ` for each of ${crits} critical hits` : crits ? ' on a critical hit' : '';
+    const cooldown = `${to === 'self' ? 'its' : `${whom}'s`} ${e.skill ? `${e.skill}'s cooldown` : 'cooldowns'}`;
+    const joining = Array.isArray(to) ? beside(own, to) : [who];
+    return {
+      fill: () => `${percent(part + each * size)} to ${whom}${perCrit}` +
+        (each ? ` (${percent(part)}, and ${percent(each)} for each champion in the team)` : ''),
+      hits: () => `${percent(part)} of the target's MAX HP per hit, ${counted(e.count, 'hit')}`,
+      haste: () => `${e.percent}% Increase SPD to ${whom} for ${counted(turns, 'turn')}${perCrit}`,
+      prolong: () => `${counted(turns, 'more turn')} of Increase SPD for ${whom}`,
+      spread: () => 'its Increase SPD for everyone else, with the turns left',
+      cut: () => turns === null ? `resets ${cooldown}` : `cuts ${cooldown} by ${counted(turns, 'turn')}`,
+      extra: () => to === 'target' ? `an Extra Turn for ${whom}` : 'an Extra Turn',
+      morph: () => 'the other form, with an Extra Turn',
+      join: () => to === 'self' ? 'attacks with its A1'
+        : `${series(joining, 'and')} ${joining.length > 1 ? 'attack' : 'attacks'} with their A1`,
+    }[e.do]();
+  }
+
+  // A line each: its name, its Turn Meter fill, its MAX HP damage, what else moves the turns, what of it doesn't come in this
+  // team, and why something isn't counted. The skill is champion i's, as `engine.member` has it.
+  function skillTip(data, team, i, skill) {
+    const { name } = team.champions[i], size = team.champions.length;
+    // An effect with what it hangs on: whom it needs, and what more there is to say.
+    const put = (e, more) =>
+      [effectText(name, size, skill.aim, e), e.needs && needsText(name, e.needs), more].filter(Boolean).join(', ');
+    const list = effects => effects.map(e => put(e, e.first && 'the first time')).join(', ');
+
+    // The teammates that keep an effect from coming, if any do.
+    function because({ unless }) {
+      const places = unless ? engine.among(data, team, i, unless) : [];
+      return places.length && places.length >= unless.allies &&
+        `because of ${series(places.map(place => labels(data, team)[place]), 'and')}`;
+    }
+
+    const hits = [];            // one for each part of MAX HP, with all that deal it
+    for (const e of skill.does.filter(e => e.do === 'hits')) {
+      const same = hits.find(({ part, needs }) => part === e.part && needs === e.needs);
+      if (same) same.count += e.count;
+      else hits.push({ ...e });
+    }
+    const also = list(skill.does.filter(e => e.do !== 'hits' && e.do !== 'fill'));
+    const why = [
+      skill.never && "Can't be used before the boss's first turn",
+      skill.needs && `Only there ${needsText(name, skill.needs)}`,
+      skill.luck && `Down to luck, by ${percent(skill.luck)} with all skill books, and not counted`,
+      skill.unsure && "Does something that isn't counted",
+      skill.partly && 'Some of it is left out on purpose',
+    ].filter(Boolean);
+    if (why.length && skill.text) why.push(`${why.pop()}: ${skill.text}`);
     return [
       skill.name,
-      `Turn Meter fill: ${words('fill') || 'none'}`,
-      `MAX HP damage: ${damage.join(', ') || 'none'}`,
-      ...(also ? [`Also: ${also}`] : []),
-      ...(skill.unsure ? [`Does something that isn't counted: ${skill.text}`] : []),
-    ].join('\n');
+      `Turn Meter fill: ${list(skill.does.filter(e => e.do === 'fill')) || 'none'}`,
+      `MAX HP damage: ${list(hits) || 'none'}`,
+      also && `Also: ${also}`,
+      ...skill.left.map(e => `Not in this team: ${put(e, because(e))}`),
+      ...why,
+      hasNobody(skill, i, size) && 'There is nobody else in the team to use it on.',
+    ].filter(Boolean).join('\n');
   }
 
   // ---- Who leads, the verdict and the ticks in words, for the page and for the terminal
 
   // The affinity or the faction an aura is for alone, if it is.
-  const auraFor = ({ affinity, faction }) => affinity ?? faction?.replace(/([a-z])([A-Z])/g, '$1 $2');
+  const auraFor = ({ affinity, faction }) => affinity ?? (faction && factionName(faction));
 
   function auraName(aura) {
     const kind = auraFor(aura);
@@ -2067,7 +2119,7 @@ const PAGE = (function () {
   // One name or more, where what is said goes for each of them and not for all together.
   function eachOf(names) {
     if (names.length === 1) return names[0];
-    return `${names.length === 2 ? 'both' : 'each of'} ${joined(names, 'and')}`;
+    return `${names.length === 2 ? 'both' : 'each of'} ${series(names, 'and')}`;
   }
 
   // The team with the speed typed for each of some places changed by a `step`, or null where one of them can't have it.
@@ -2094,7 +2146,7 @@ const PAGE = (function () {
     if (best === 1) most = '1 hit can land';
     if (best >= engine.HITS) most = `all ${engine.HITS} hits can land`;
     const [one, two] = changes, either = two ? `${one}, or ${two},` : one;
-    return `${joined(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and the verdict counts the ` +
+    return `${series(level.map(who => names[who]), 'and')} tie on tick ${tick + 1}, and the verdict counts the ` +
       `${level.length > 2 ? 'worst' : 'worse'} order: ${names[ticks[tick].who]} first. With ${names[first]} first, ${most}.` +
       (either ? ` ${either} helps.` : '');
   }
@@ -2221,8 +2273,8 @@ const PAGE = (function () {
     const label = (name, id, says) =>
       tag('label', { 'data-tip': says }, tag('span', { class: 'what' }, name), ' ', part(id));
     return [
-      tag('div', {}, label('Boss', 'boss', "The boss's speed is fixed by the difficulty. Nothing slows it."), ' ',
-        part('boss-speed', 'dim')),
+      tag('div', {}, label('Boss', 'boss', 
+        "The boss's speed is fixed by the difficulty. Decrease SPD doesn't work on it."), ' ', part('boss-speed', 'dim')),
       label('Aura', 'leader',
         "The team leader's speed aura. It adds its percent of each champion's base speed, not of the speed listed."),
       label('Intimidating Presence', 'presence',
@@ -2252,14 +2304,14 @@ const PAGE = (function () {
     { head: 'Journal', parts: ['journal'], kind: 'c', says: data => {
       const levels = data.journal.slice(1).map(hundredths);
       return 'The relic Journal of Necrotos. Turn Meter fills this champion gives its allies are stronger by ' +
-        `${joined(levels, 'or')}%, at levels 1 to ${levels.length}.`;
+        `${series(levels, 'or')}%, at levels 1 to ${levels.length}.`;
     } },
     { head: 'Invigorated', parts: ['gems'], kind: 'c', says: data =>
       'The Invigorated gemstone: click one to light it. Each one lit makes the Turn Meter fills this champion ' +
       `receives ${percent(data.invigorated)} stronger. The Journal has room for one.` },
     { head: '100% crit', parts: ['crit'], kind: 'c', says: () =>
-      'Every hit of this champion is critical, so what its skills do for each critical hit on a single enemy is ' +
-      'counted. Unchecked, it is only named below as not counted.' },
+      'Every hit of this champion is critical, so what its skills do for each critical hit is counted. Unchecked, it is ' +
+      'only named below as not counted.' },
     { head: 'Before the reset', parts: ['before'], kind: 'l before', says: () =>
       'The first skill this champion uses. A skill that gives an Extra Turn asks for a second one. Click the lit ' +
       'skill again for none. With nothing lit here, the skill lit after the reset is used first.' },
@@ -2305,7 +2357,7 @@ const PAGE = (function () {
         type: 'button', id: `pick-${i}-${set}-${n}-${reads}`, ...control('pick', { i, set, n, slot }),
         class: isOut ? 'out' : on && skill.luck && 'luck',
         'aria-pressed': `${on}`, 'aria-disabled': isOut && !on && 'true',
-        'data-tip': skillTip(skill) + (hasNobody(skill, i, size) ? '\nThere is nobody else in the team to use it on.' : ''),
+        'data-tip': skillTip(data, team, i, skill),
       }, esc(reads));
     }
     function whomHtml({ skill, pick: { on } }, n) {
@@ -2397,13 +2449,17 @@ const PAGE = (function () {
       tag('img', { src: data.images[`haste${held.percent}`], alt: 'Increase SPD' }), tag('b', {}, held.turns));
   }
 
-  // What the head of champion i's column of ticks explains, where the head says `label`.
+  // What the head of champion i's column of ticks explains, where the head says `label`, with a line for each of its passives of
+  // which something is left out on purpose.
   function meterTip(data, team, i, label) {
-    const { name, speed, speed2 } = team.champions[i];
+    const { name, speed, speed2, skills } = team.champions[i];
     const other = speed2 === undefined ? ''
       : ` In the other form: ${speed2}, ${withAura(data, team, i, 1, speed2)} with the aura.`;
-    return `${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.${other} ` +
-      `Below: the Turn Meter at each tick, framed when ${label} acts.`;
+    const partly = engine.formsSeen(engine.member(data, team, i), skills.flat())
+      .flatMap(({ passives }) => passives.filter(p => p.partly))
+      .map(p => `Left out on purpose, ${p.partly}${p.luck ? ` (a chance of ${percent(p.luck)})` : ''}: ${p.text}`);
+    return [`${name}: ${speed} speed listed, ${withAura(data, team, i, 0, speed)} with the aura.${other} ` +
+      `Below: the Turn Meter at each tick, framed when ${label} acts.`, ...partly].join('\n');
   }
 
   // The heads from `ticksTable`, each with what it explains. The columns here are in the same order.

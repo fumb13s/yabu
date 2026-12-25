@@ -97,6 +97,10 @@ const YABU = (function () {
     return planned;
   }
 
+  // The forms that count for a champion with these picks: the other one only where a Metamorph is among them.
+  const formsSeen = (record, picks) =>
+    plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : record.forms.slice(0, 1);
+
   // The places of those level with the highest turn meter, each at 100 itself, not only level with one who is.
   function levelIn(tm, top = Math.max(...tm)) {
     const level = [];
@@ -113,12 +117,11 @@ const YABU = (function () {
       const listed = [own.speed];
       if (other) listed.push(own.speed2 ?? otherSpeed(record, own.speed));
       const picks = own.skills.flat();
-      const forms = plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : [base];
       return {
         who, own, record, listed, picks,
         gains: gains(data, team, aura, record),
         cooldowns: cooldownsIn(base, false),
-        unsure: forms.flatMap(form => form.passives.filter(p => p.unsure)),
+        unsure: formsSeen(record, picks).flatMap(form => form.passives.filter(p => p.unsure)),
       };
     });
     return { data, team, champions, bossSpeed: data.bosses[team.boss] };
@@ -485,7 +488,7 @@ const YABU = (function () {
 
   return {
     fight, judge, worksAt, fixedAt, problem, champion, among, member, speed,
-    plan, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
+    plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isWhole, isSpeed, roomForGems, printable,
     HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
   };
 })();
