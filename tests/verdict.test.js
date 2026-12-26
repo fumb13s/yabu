@@ -226,7 +226,9 @@ test('the hits planned are those of two turns, with the Extra Turns a champion g
 
 test('the hits planned count an Extra Turn as often as it comes in a fight', () => {
   const extra = { do: 'extra' }, once = { do: 'extra', once: true };
-  assert.equal(plannedIn(fastWith(0, { ...extra, first: true }), ['A3', 'A2']), 3);  // A3 and A2, then A3 alone
+  const firstAlone = fastWith(0, { ...extra, first: true });
+  assert.equal(plannedIn(firstAlone, ['A3', 'A2']), 3);  // A3 and A2, then A3 alone
+  assert.equal(plannedIn(firstAlone, ['A2'], 'A3'), 6);  // A3 and A2, then A2
   assert.deepEqual([[extra, extra], [extra, once], [once]].map(does => plannedIn(fastWith(1, ...does), ['A3'])), [4, 2, 2]);
   assert.equal(plannedIn(fastWith(1, { ...extra, needs: { allies: 1, names: ['Kin'] } }), ['A3', 'A2']), 0);
   // One for an ally is none of its own.
