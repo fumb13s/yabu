@@ -98,6 +98,9 @@ boss alone where the attack is on all enemies. Unchecked, it is named as not cou
 
 ## The page
 
+**A banner** over the title says that YABU is experimental and untested, and that of the game's effects it only tries to count
+Increase SPD and Turn Meter fills, along with Extra Turns and cooldowns.
+
 **The fight:** the difficulty and its speed; whose aura leads, among the team's champions that have one, or none; the stars of
 Intimidating Presence, or none, 6 in the default team; and the aura they come to. The aura that gives the team the most speed is
 chosen by itself where the leader has none or is swapped out, or where the first champion with one joins the team. "None" stays

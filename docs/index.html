@@ -45,6 +45,10 @@ body {
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--bg-primary); color: var(--text-primary);
 }
+.banner {
+  margin: 0; padding: .6rem 1.1rem; border: 1px solid var(--warning); border-radius: 10px;
+  background: color-mix(in srgb, var(--warning) 15%, transparent);
+}
 h1 { font-size: 1.5em; margin: .83em 0; }
 main {
   --icon: 22px;
@@ -177,6 +181,10 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 </style>
 </head>
 <body>
+<p class="banner">
+  <b>Experimental and untested.</b> Of the game's effects, YABU only tries to count Increase SPD and Turn Meter fills, along
+  with Extra Turns and cooldowns. It ignores all others, such as Continuous Heal, even where they would change the turns.
+</p>
 <h1 id="title" tabindex="-1">Yet Another Beholder Utility</h1>
 <p>
   Does your RAID: Shadow Legends team land 18 HP% hits, those that deal a part of the target's MAX HP, before the Abyss

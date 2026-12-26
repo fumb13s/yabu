@@ -37,6 +37,10 @@ body {
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--bg-primary); color: var(--text-primary);
 }
+.banner {
+  margin: 0; padding: .6rem 1.1rem; border: 1px solid var(--warning); border-radius: 10px;
+  background: color-mix(in srgb, var(--warning) 15%, transparent);
+}
 h1 { font-size: 1.5em; margin: .83em 0; }
 main {
   --icon: 22px;

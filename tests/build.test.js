@@ -36,11 +36,21 @@ test('the one file is enough to draw the page', () => {
   assert.equal(page.window.location.hash, `#${PAGE.encode(PAGE.DEFAULT)}`);
 });
 
+// The part of the page that fits a pattern, on one line.
+const partOf = pattern => BUILT.match(pattern)[0].replace(/\s+/g, ' ');
+
+test('a banner over the title says how far to trust it, and what it tries to count', () => {
+  const banner = partOf(/<p class="banner">.*?<\/p>(?=\s*<h1)/s);
+  for (const said of ['Experimental and untested', 'only tries to count Increase SPD and Turn Meter fills']) {
+    assert.ok(banner.includes(said), said);
+  }
+});
+
 test("its foot names what isn't counted, and what else of its kind is", () => {
-  const [foot] = BUILT.match(/<footer>.*?<\/footer>/s);
+  const foot = partOf(/<footer>.*?<\/footer>/s);
   for (const named of ['masteries', 'Battle Skills', 'gear other than Supersonic, the Journal of Necrotos and Invigorated',
     'blessings other than Intimidating and Commanding Presence']) {
-    assert.ok(foot.replace(/\s+/g, ' ').includes(named), named);
+    assert.ok(foot.includes(named), named);
   }
 });
 
