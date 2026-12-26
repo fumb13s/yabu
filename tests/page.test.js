@@ -1589,9 +1589,10 @@ test('a tap on one thing after another shows what each says', () => {
   assert.equal(tipOf(page), null);
 });
 
-// A page with the mouse on an action that is so wide, in a column with so much room.
-function openedOnAction(width, room) {
-  const page = opened(DATA, { hash: linkTo(T) }), cell = page.part('ticks').all(isA('td.act'))[3], [box] = cell.childNodes;
+// A page with the mouse on the action of a tick that is so wide, in a column with so much room.
+function openedOnAction(width, room, given = T, tick = 4) {
+  const page = opened(DATA, { hash: linkTo(given) }), cell = page.part('ticks').all(isA('td.act'))[tick - 1];
+  const [box] = cell.childNodes;
   const fits = (width, room) => {
     box.getBoundingClientRect = () => ({ width: room });
     box.firstChild.getBoundingClientRect = () => ({ width });
@@ -1629,9 +1630,14 @@ test('an action that is cut short has all of it in a tooltip, by the mouse and b
   assert.deepEqual([tipOf(page), cell.hasAttribute('data-tip')], [null, false]);
 });
 
+test('an action in red that is cut short has its tooltip too', () => {
+  const { page, cell } = openedOnAction(424.2, 424, team(['Lead', 500, 'A2']), 6);
+  assert.deepEqual([cell.matches('td.off'), tipOf(page)], [true, 'Lead A1 (A2 on cooldown)']);
+});
+
 test('an action that fits has no tooltip', () => {
   const { page, cell, fits } = openedOnAction(424, 424);
-  const now = () => [tipOf(page), cell.hasAttribute('data-tip')];  // the mouse shows by the second that there is one
+  const now = () => [tipOf(page), cell.hasAttribute('data-tip')];  // the cursor goes by the attribute
   assert.deepEqual(now(), [null, false]);
   page.tap(cell);
   assert.deepEqual(now(), [null, false]);

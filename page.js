@@ -833,7 +833,7 @@ const PAGE = (function () {
         haste.map((held, i) =>
           cell(acts.includes(i) && 'goes', 'apart', hasteHtml(data, held) + tag('span', {}, tm[i]))),
         cell('boss', 'r', tm[boss]),
-        cell(isOff ? 'l act off' : 'l act', 'l', tag('span', {}, esc(act)))));
+        cell(`l act${isOff ? ' off' : ''}`, 'l', tag('span', {}, esc(act)))));
     return tag('thead', {}, tag('tr', {}, ticksHead(data, team, heads))) + tag('tbody', {}, drawn);
   }
 
