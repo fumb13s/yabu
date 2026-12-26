@@ -395,6 +395,9 @@ test('why a team cannot be played', () => {
     ...[undefined, 6, 1, '0'].map(on =>                          // place 1 is its own
       [gift(on), 'Champion 2 (Gift): its A2 needs another ally to be used on']),
     [holding([{ order: [], starts: 'A2' }], 'Gift'), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
+    // In a team of two there is no place 2.
+    ...[[1, null], [2, 'Champion 1 (Gift): its A2 needs another ally to be used on']].map(([on, line]) =>
+      [saying(0, { on }, team(['Gift', 300, 'A2'], ['Hits', 300])), line]),
     [having(1, { morphs: true }), 'Champion 2 (Hits): it has no alt form to morph to'],
     ...[null, 1, 'true'].map(morphs =>
       [having(1, { morphs }, twin()), 'Champion 2 (Twin): whether it morphs has to be true or false']),

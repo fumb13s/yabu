@@ -8,6 +8,7 @@ const {
   FOR_ONE_EACH, plain, text,
 } = require('./helpers.js');
 const { browser } = require('./browser.js');
+const { source } = require('../build.js');
 
 const count = (html, what) => html.split(what).length - 1;
 // The tooltips some HTML holds.
@@ -134,12 +135,15 @@ test('Morph switches the form whose skills are clicked, and each form keeps what
 });
 
 test('a skill for one ally goes to the first it can go to, or to the one chosen since', () => {
-  const data = dataWith({ Cut: ({ forms: [{ skills }] }) => Object.assign(skills[1], {
-    aim: 'other ally', does: [{ do: 'cut', turns: null, to: 'target' }],
-  }) });
+  // The last skill of each of these two is for another ally.
+  const forOne = ({ forms: [{ skills }] }) =>
+    Object.assign(skills.at(-1), { aim: 'other ally', does: [{ do: 'cut', turns: null, to: 'target' }] });
+  const data = dataWith({ Cut: forOne, Lead: forOne });
   assert.deepEqual([0, 2].map(i => PAGE.fresh(data, T, i, 'Cut').skills),
     [[{ order: ['A2'], on: 1 }], [{ order: ['A2'], on: 0 }]]);
   assert.deepEqual(fresh(data, 'Cut', 300).skills, [{ order: [] }]);  // alone, it has nobody
+  assert.deepEqual([fresh(data, 'Lead', 300, 'Hits').skills, fresh(data, 'Lead', 300).skills],
+    [[{ order: ['A4'], on: 1 }], [{ order: ['A2'] }]]);               // alone, it has its A2, which fills everyone
 
   const giver = team(['Gift', 300], ['Hits', 300], ['Hits', 300]);
   assert.deepEqual(skillsAfter(DATA, giver, ['number', 'A2']), [{ order: ['A2'], on: 1 }]);
@@ -857,6 +861,13 @@ test("the team's table", () => {
   assert.ok(!PAGE.teamHtml(GAME, same).includes('data-do="speed2"'));
 });
 
+test("page.css has a width for each column of the team's table but the last, which takes the rest", () => {
+  const css = source('page.css'), columns = count(rowsOf(PAGE.teamHtml(DATA, T))[0], '<th');
+  const places = [...css.matchAll(/^#team th:nth-child\((\d+)\) \{ width: [\d.]+rem; \}/gm)].map(([, place]) => Number(place));
+  assert.deepEqual(places, Array.from({ length: columns - 1 }, (_, n) => n + 1));
+  assert.match(css, /^table \{[^}]*\btable-layout: fixed;/m);  // or what a column holds could widen it
+});
+
 const isA = selector => element => element.matches(selector);
 
 // How the skills of a champion stand on the page, in their order: the slot of each, its number, and what it is by its looks. It
@@ -973,6 +984,16 @@ test('a skill for one ally that has a number or the flag has a menu of whom', ()
   const data = dataWith({ Twin: ({ forms: [{ skills: [, , rest] }] }) => { rest.aim = 'ally'; } });
   const twin = (...slots) => saying(0, { starts: 'A3', on: 0 }, team(['Twin', 300, ...slots]));
   assert.deepEqual([menuOf(data, twin()), menuOf(data, twin('Morph', 'A2'))], [[true, ['Twin'], '0'], undefined]);
+
+  // Where both forms have one, each has its own choice.
+  const skills = [{ order: ['A3'], on: 1 }, { order: ['A2'], on: 2 }];
+  const chosen = morphs => {
+    const both = having(0, { skills, morphs }, team(['Twin', 300], ['Hits', 300], ['Hits', 300]));
+    const menu = opened(FOR_ONE_EACH, { hash: linkTo(both) }).find('on', 0);
+    return [menu.value, menu.getAttribute('data-tip')];
+  };
+  assert.deepEqual([false, true].map(chosen),
+    [['1', 'Whom A3 is used on: Hits 1.'], ['2', 'Whom A2 is used on: Hits 2.']]);
 });
 
 test('the tooltip of a menu of whom says which skill it is for, and who is chosen, also as that changes under it', () => {

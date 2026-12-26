@@ -426,6 +426,9 @@ test("an alt form's unsure passive is named only for a champion that morphs", ()
   assert.deepEqual(YABU.fight(data, team(['Twin', 500])).uncounted, []);
   assert.deepEqual(YABU.fight(data, team(['Lead', 500], ['Twin', 490, 'Morph'])).uncounted,
     [{ who: 1, source: 'Howl [P]', text: 'Might.' }]);
+  // Numbers in the alt form are kept for a champion that stays in its base form.
+  const stays = having(0, { morphs: false }, team(['Twin', 500, 'Morph', 'A2']));
+  assert.deepEqual(YABU.fight(data, stays).uncounted, []);
 });
 
 test('what is not sure is named once, however often it is used', () => {
