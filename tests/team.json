@@ -5,27 +5,27 @@
   "champions": [
     {
       "name": "Nekmo Thaar", "speed": 333, "supersonic": true, "journal": 5, "gems": 1, "crit": false,
-      "skills": [[{"skill": "A3"}, {"skill": "A2"}], [{"skill": "A3"}, {"skill": "A2"}]]
+      "skills": [{"order": ["A3", "A2"]}]
     },
     {
       "name": "Gnut", "speed": 330, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
-      "skills": [[{"skill": "A3"}], [{"skill": "A3"}]]
+      "skills": [{"order": ["A3"]}]
     },
     {
       "name": "Gnut", "speed": 327, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
-      "skills": [[{"skill": "A3"}], [{"skill": "A3"}]]
+      "skills": [{"order": ["A3"]}]
     },
     {
       "name": "Gnut", "speed": 324, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
-      "skills": [[{"skill": "A3"}], [{"skill": "A3"}]]
+      "skills": [{"order": ["A3"]}]
     },
     {
       "name": "Arbiter", "speed": 304, "supersonic": true, "journal": 4, "gems": 1, "crit": false,
-      "skills": [[{"skill": "A3"}], []]
+      "skills": [{"order": ["A3"]}]
     },
     {
       "name": "Prince Kymar", "speed": 289, "supersonic": true, "journal": 4, "gems": 1, "crit": false,
-      "skills": [[{"skill": "A3"}], []]
+      "skills": [{"order": ["A3"]}]
     }
   ]
 }

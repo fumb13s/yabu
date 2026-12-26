@@ -1,340 +1,390 @@
 [
   {"name": "ends at the boss",
    "team": {"boss": "Brutal", "leader": null, "presence": 0, "champions": [
-     {"name": "Lead", "speed": 400, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Lead", "speed": 400, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 4, 112], ["boss", 5, 119]]},
 
   {"name": "a tick a turn",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
-     {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Hitter", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Reset", "speed": 480, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Hitter", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Reset", "speed": 480, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 137.2], [2, 5, 168]]},
 
   {"name": "a fill",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 114], [0, 6, 135]]},
 
   {"name": "a fill for the others",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Reset", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 104], [0, 6, 105]]},
 
   {"name": "a fill for one",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Gift", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2", "on": 1}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"], "on": 1}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 134]]},
 
   {"name": "Increase SPD",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A3"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 117.6], [0, 6, 136.5]]},
 
   {"name": "it runs down",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Late", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [0, 6, 120.8], [0, 9, 105]]},
 
   {"name": "the stronger stays",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3"}], []]},
+      "skills": [{"order": ["A3"]}]},
      {"name": "Late", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [1, 4, 147.5], [0, 6, 136.5]]},
 
   {"name": "an Extra Turn",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A4"}, {"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A4", "A2"]}]},
+     {"name": "Hitter", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 167.2]],
    "slots": [[0, 0, "A4", null], [0, 0, "A2", null], [1, 0, "A1", null]]},
 
   {"name": "the Journal",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 6, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 123], [0, 6, 135]]},
 
   {"name": "Invigorated",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 1, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 1, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 117], [0, 6, 135]]},
 
   {"name": "boosts add up",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 6, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 2, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 2, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 129], [0, 6, 135]]},
 
   {"name": "with Supersonic",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": true, "journal": 6, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 132], [0, 5, 109]]},
 
   {"name": "a boost of its own",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Taker", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Taker", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 129], [0, 6, 135]]},
 
   {"name": "a boost for one faction, once",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Kin", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Kin", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Kin", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Kin", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 120], [2, 5, 137.5], [0, 6, 135]]},
 
   {"name": "the aura",
    "team": {"boss": "Easy", "leader": 0, "presence": 0, "champions": [
-     {"name": "Lead", "speed": 480, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Hitter", "speed": 280, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Lead", "speed": 480, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Hitter", "speed": 280, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 105]]},
 
   {"name": "made stronger",
    "team": {"boss": "Easy", "leader": 0, "presence": 6, "champions": [
-     {"name": "Lead", "speed": 473, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Hitter", "speed": 273, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Lead", "speed": 473, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Hitter", "speed": 273, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 105]]},
 
   {"name": "for its own alone",
    "team": {"boss": "Easy", "leader": 0, "presence": 0, "champions": [
-     {"name": "Mage", "speed": 485, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Mage", "speed": 485, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 105]]},
 
   {"name": "Increase SPD, of the aura too",
    "team": {"boss": "Easy", "leader": 0, "presence": 0, "champions": [
      {"name": "Lead", "speed": 480, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3"}], []]},
-     {"name": "Hitter", "speed": 280, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A3"]}]},
+     {"name": "Hitter", "speed": 280, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 117.6], [0, 6, 136.5]]},
 
   {"name": "the aura in the alt form",
    "team": {"boss": "Easy", "leader": 1, "presence": 0, "champions": [
      {"name": "Twin", "speed": 480, "speed2": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Lead", "speed": 280, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": []}, {"order": []}], "morphs": true},
+     {"name": "Lead", "speed": 280, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 105], [0, 6, 106.7]],
    "slots": [[0, 0, "A2", null], [0, 1, "A1", null], [1, 0, "A1", null], [0, 1, "A1", null]]},
 
   {"name": "a skill waits",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], [{"skill": "A2"}]]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [0, 6, 135], [0, 9, 105], [0, 12, 105], [0, 15, 105], [0, 18, 105]],
    "slots": [[0, 0, "A2", null], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"],
              [0, 0, "A2", null]]},
 
+  {"name": "the lowest number that is ready",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Nimble", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A2", "A3"]}]}]},
+   "turns": [[0, 3, 105], [0, 6, 105], [0, 9, 105], [0, 12, 105], [0, 15, 105], [0, 18, 105]],
+   "slots": [[0, 0, "A2", null], [0, 0, "A3", null], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A2", null],
+             [0, 0, "A3", null]]},
+
   {"name": "a reset",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], [{"skill": "A2"}]]},
+      "skills": [{"order": ["A2"]}]},
      {"name": "Reset", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], [{"skill": "A2"}]]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [1, 4, 167.2], [0, 5, 120], [1, 7, 132.9]],
    "slots": [[0, 0, "A2", null], [1, 0, "A2", null], [0, 0, "A2", null], [1, 0, "A1", "A2"]]},
 
   {"name": "a cut of two",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], [{"skill": "A2"}]]},
+      "skills": [{"order": ["A2"]}]},
      {"name": "Cut", "speed": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [1, 4, 167.2], [0, 6, 135], [1, 7, 102.9], [0, 9, 105], [1, 10, 102.9], [0, 12, 105]],
-   "slots": [[0, 0, "A2", null], [1, 0, "A2", null], [0, 0, "A1", "A2"], [1, 0, "A1", null], [0, 0, "A1", "A2"],
-             [1, 0, "A1", null], [0, 0, "A2", null]]},
+   "slots": [[0, 0, "A2", null], [1, 0, "A2", null], [0, 0, "A1", "A2"], [1, 0, "A1", "A2"], [0, 0, "A1", "A2"],
+             [1, 0, "A1", "A2"], [0, 0, "A2", null]]},
+
+  {"name": "the skill with the flag comes first, then the numbers",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Nimble", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A3", "A2"], "starts": "A2"}]}]},
+   "turns": [[0, 3, 105], [0, 6, 105], [0, 9, 105], [0, 12, 105], [0, 15, 105], [0, 18, 105]],
+   "slots": [[0, 0, "A2", null], [0, 0, "A3", null], [0, 0, "A1", "A3"], [0, 0, "A1", "A3"], [0, 0, "A2", null],
+             [0, 0, "A3", null]]},
+
+  {"name": "with the flag but no number, once and never again",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A2"], "starts": "A3"}]}]},
+   "turns": [[0, 3, 105], [0, 6, 125], [0, 9, 125]],
+   "slots": [[0, 0, "A3", null], [0, 0, "A2", null], [0, 0, "A2", null]]},
+
+  {"name": "the flag on the A1",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Lead", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A2"], "starts": "A1"}]}]},
+   "turns": [[0, 3, 105], [0, 6, 105], [0, 9, 135]],
+   "slots": [[0, 0, "A1", null], [0, 0, "A2", null], [0, 0, "A1", "A2"]]},
+
+  {"name": "the flag on a first turn that an ally gives",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Usher", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A2"], "on": 1}]},
+     {"name": "Lead", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A2"], "starts": "A3"}]}]},
+   "turns": [[0, 3, 105], [0, 6, 136.5], [1, 7, 109.2]],
+   "slots": [[0, 0, "A2", null], [1, 0, "A3", null], [0, 0, "A1", "A2"], [1, 0, "A2", null]]},
 
   {"name": "the alt form",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Twin", "speed": 500, "speed2": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
-      "skills": [[{"skill": "A2"}, {"skill": "A2"}], []]}]},
+      "skills": [{"order": []}, {"order": ["A2"]}], "morphs": true}]},
    "turns": [[0, 3, 105], [0, 5, 113.6]],
-   "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", null]],
-   "hits": 3,
+   "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", "A2"]],
    "uncounted": []},
 
-  {"name": "the way back",
-   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+  {"name": "the alt form's hits",
+   "team": {"boss": "Brutal", "leader": null, "presence": 0, "champions": [
      {"name": "Twin", "speed": 500, "speed2": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
-      "skills": [[{"skill": "A2"}, {"skill": "A2"}], [{"skill": "A3"}, {"skill": "A2"}]]}]},
-   "turns": [[0, 3, 105], [0, 5, 113.6], [0, 8, 102.9], [0, 11, 102.9], [0, 14, 105]],
-   "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", "A3"], [0, 1, "A1", "A3"], [0, 1, "A3", null],
-             [0, 0, "A1", "A2"], [0, 0, "A1", "A2"]]},
+      "skills": [{"order": []}, {"order": ["A2"]}], "morphs": true}]},
+   "turns": [[0, 3, 105], ["boss", 5, 119]],
+   "hits": 3},
+
+  {"name": "a Metamorph comes before all of the base form",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Twin", "speed": 500, "speed2": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A3"], "starts": "A3"}, {"order": []}], "morphs": true}]},
+   "turns": [[0, 3, 105], [0, 6, 102.9], [0, 9, 102.9]],
+   "slots": [[0, 0, "A2", null], [0, 1, "A1", null], [0, 1, "A1", null], [0, 1, "A1", null]]},
+
+  {"name": "no Metamorph, but where it is set to morph",
+   "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
+     {"name": "Twin", "speed": 500, "speed2": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
+      "skills": [{"order": ["A3"]}, {"order": ["A2"]}]}]},
+   "turns": [[0, 3, 105], [0, 6, 105]],
+   "slots": [[0, 0, "A3", null], [0, 0, "A1", "A3"]]},
 
   {"name": "without crits",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Twin", "speed": 500, "speed2": 490, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}, {"skill": "A2"}], []]}]},
+      "skills": [{"order": []}, {"order": ["A2"]}], "morphs": true}]},
    "turns": [[0, 3, 105], [0, 6, 102.9]],
-   "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", null]],
-   "hits": 3,
+   "slots": [[0, 0, "A2", null], [0, 1, "A2", null], [0, 1, "A1", "A2"]],
    "uncounted": [{"who": 0, "form": 1, "slot": "A2", "text": "Bites."}]},
 
   {"name": "at a turn's end",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
-     {"name": "Glad", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Glad", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 120], [0, 6, 120]]},
 
   {"name": "at a turn's end, boosted",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
-     {"name": "Glad", "speed": 500, "supersonic": true, "journal": 6, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 1, "crit": false, "skills": [[], []]}]},
+     {"name": "Glad", "speed": 500, "supersonic": true, "journal": 6, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 1, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 109.5], [0, 6, 124.5]]},
 
   {"name": "a tie with the boss",
    "team": {"boss": "Brutal", "leader": null, "presence": 0, "champions": [
-     {"name": "Lead", "speed": 340, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Lead", "speed": 340, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [["boss", 5, 119]]},
 
   {"name": "only with others in the team",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Chief", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Hitter", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Hitter", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 114], [2, 5, 131.5]]},
 
   {"name": "without them",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Chief", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 105]]},
 
   {"name": "only without others",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [0, 6, 125]]},
 
   {"name": "beside them",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Hitter", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Hitter", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [0, 6, 105]]},
 
   {"name": "the first time alone",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3"}, {"skill": "A3"}], []]}]},
+      "skills": [{"order": ["A3"]}]}]},
    "turns": [[0, 3, 105], [0, 6, 125], [0, 9, 105]],
-   "slots": [[0, 0, "A3", null], [0, 0, "A3", null], [0, 0, "A1", null]]},
+   "slots": [[0, 0, "A3", null], [0, 0, "A3", null], [0, 0, "A3", null]]},
 
   {"name": "not beside another who can place it",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Shy", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3"}], []]},
-     {"name": "Shy", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A3"]}]},
+     {"name": "Shy", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [0, 6, 105]]},
 
   {"name": "on one champion",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Usher", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3", "on": 1}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A3"], "on": 1}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 159]]},
 
   {"name": "on any other",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Usher", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3", "on": 1}], []]},
-     {"name": "Reset", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A3"], "on": 1}]},
+     {"name": "Reset", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 4, 114]]},
 
   {"name": "all but the one it is used on",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Host", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2", "on": 1}], []]},
-     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Reset", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"], "on": 1}]},
+     {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Reset", "speed": 290, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [2, 5, 116.5], [1, 6, 126], [0, 7, 155]]},
 
   {"name": "more for everyone in the team",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Host", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3"}], []]},
-     {"name": "Hitter", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]},
-     {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+      "skills": [{"order": ["A3"]}]},
+     {"name": "Hitter", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]},
+     {"name": "Reset", "speed": 100, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [0, 6, 132.5]]},
 
   {"name": "an Extra Turn for an ally",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Usher", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2", "on": 1}], []]},
+      "skills": [{"order": ["A2"], "on": 1}]},
      {"name": "Hitter", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [0, 6, 105], [1, 8, 105]],
-   "slots": [[0, 0, "A2", null], [1, 0, "A2", null], [0, 0, "A1", null]]},
+   "slots": [[0, 0, "A2", null], [1, 0, "A2", null], [0, 0, "A1", "A2"]]},
 
   {"name": "everyone attacks together",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Band", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Nick", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": true, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Nick", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": true, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 115]]},
 
   {"name": "with the gear of who joins",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Band", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Nick", "speed": 300, "supersonic": true, "journal": 0, "gems": 0, "crit": true, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Nick", "speed": 300, "supersonic": true, "journal": 0, "gems": 0, "crit": true, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 118]]},
 
   {"name": "not of whose skill it is",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Band", "speed": 500, "supersonic": true, "journal": 0, "gems": 0, "crit": true,
-      "skills": [[{"skill": "A2"}], []]},
-     {"name": "Nick", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": true, "skills": [[], []]}]},
+      "skills": [{"order": ["A2"]}]},
+     {"name": "Nick", "speed": 300, "supersonic": false, "journal": 0, "gems": 0, "crit": true, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [1, 5, 115]]},
 
   {"name": "one cooldown alone",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Nimble", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A3"}, {"skill": "A2"}, {"skill": "A3"}], []]}]},
+      "skills": [{"order": ["A3", "A2"]}]}]},
    "turns": [[0, 3, 105], [0, 6, 105], [0, 9, 105], [0, 12, 105], [0, 15, 105]],
    "slots": [[0, 0, "A3", null], [0, 0, "A2", null], [0, 0, "A1", "A3"], [0, 0, "A1", "A3"], [0, 0, "A3", null]]},
 
   {"name": "and no other",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Nimble", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}, {"skill": "A2"}], []]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [0, 6, 105], [0, 9, 105], [0, 12, 105], [0, 15, 105]],
    "slots": [[0, 0, "A2", null], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A1", "A2"], [0, 0, "A2", null]]},
 
   {"name": "what isn't sure",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
      {"name": "Luck", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false,
-      "skills": [[{"skill": "A2"}], []]}]},
+      "skills": [{"order": ["A2"]}]}]},
    "turns": [[0, 3, 105], [0, 6, 105]],
    "uncounted": [{"who": 0, "source": "Aura [P]", "text": "Perhaps."},
                  {"who": 0, "form": 0, "slot": "A2", "text": "Maybe."}]},
 
-  {"name": "what isn't sure, with no skill picked",
+  {"name": "what isn't sure, of a champion whose skills have no numbers",
    "team": {"boss": "Easy", "leader": null, "presence": 0, "champions": [
-     {"name": "Luck", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [[], []]}]},
+     {"name": "Luck", "speed": 500, "supersonic": false, "journal": 0, "gems": 0, "crit": false, "skills": [{"order": []}]}]},
    "turns": [[0, 3, 105], [0, 6, 105]],
    "uncounted": [{"who": 0, "source": "Aura [P]", "text": "Perhaps."}]}
 ]

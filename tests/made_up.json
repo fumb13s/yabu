@@ -153,7 +153,8 @@
        {"speed": 100, "passives": [], "skills": [
          {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
          {"slot": "A2", "name": "Change", "cooldown": 4, "fixed": true, "aim": "none", "does": [
-           {"do": "morph"}]}]},
+           {"do": "morph"}]},
+         {"slot": "A3", "name": "Rest", "cooldown": 5, "aim": "none", "does": []}]},
        {"speed": 90, "passives": [], "skills": [
          {"slot": "A1", "name": "Hit", "cooldown": 0, "aim": "enemy", "does": []},
          {"slot": "A2", "name": "Bite", "cooldown": 3, "aim": "enemy", "does": [

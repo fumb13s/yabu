@@ -8,7 +8,6 @@ const YABU = (function () {
   const HITS = 18;              // the HP% hits a team needs
   const MOST_TICKS = 400;       // past either of these, the next turn is the boss's
   const MOST_TURNS = 200;
-  const MOST_PICKS = MOST_TURNS;  // of a champion: it uses one a turn, so no fight gets to more, whoever the boss is
   const LEAST_SPEED = 1;        // as the game lists it, whole
   const MOST_SPEED = 700;
   const MOST_CHAMPIONS = 6;
@@ -53,13 +52,19 @@ const YABU = (function () {
 
   const isMorph = skill => skill.does.some(e => e.do === 'morph');
 
-  // The cooldowns in a form, by slot, as the fight starts or, where `morphed`, just after a Metamorph. Every skill is ready
-  // then, but after a Metamorph the one that leads back is on its full cooldown.
-  const cooldownsIn = ({ skills }, morphed) =>
-    Object.fromEntries(skills.map(s => [s.slot, morphed && isMorph(s) ? s.cooldown : 0]));
+  // The skill that leads a champion from its base form to its alt form, where it has one.
+  const morphOf = ({ forms: [base] }) => base.skills.find(isMorph);
+
+  // The cooldowns in a form, by slot, with every skill ready.
+  const allReady = ({ skills }) => Object.fromEntries(skills.map(s => [s.slot, 0]));
 
   // What a skill does for each critical hit comes only where its user has 100% crit.
   const comes = (effect, own) => !effect.crits || own.crit;
+
+  // Whether what the data asks of an effect is so: critical hits, the first use of the skill, one ally or any other (`on` is
+  // the name of the one it is used on), no Extra Turn waiting for its user.
+  const isMet = (e, own, { isFirst, on, isWaiting }) => comes(e, own) && (!e.first || isFirst) &&
+    (!e.on || e.on === on) && (!e.notOn || e.notOn !== on) && (!e.once || !isWaiting);
 
   // The places in a team of `size` that champion i's skill can be used on, or null where it isn't used on one ally.
   function allies(skill, i, size) {
@@ -87,22 +92,23 @@ const YABU = (function () {
   const speed = (data, team, i, form, listed) =>
     listed + gains(data, team, leadersAura(data, team), champion(data, team.champions[i].name))[form];
 
-  // Each pick with its skill and the form its user will be in by then. It ends at one the form has no skill for.
-  function plan(record, picks) {
-    const planned = [];
-    let form = 0;
-    for (const pick of picks) {
-      const skill = skillOf(record.forms[form], pick.skill);
-      planned.push({ pick, form, skill });
-      if (!skill) break;
-      if (isMorph(skill)) form = 1 - form;
-    }
-    return planned;
-  }
+  // The forms that count for a champion: the alt form only where it morphs.
+  const formsSeen = (record, own) => own.morphs ? record.forms : record.forms.slice(0, 1);
 
-  // The forms that count for a champion with these picks: the alt form only where a Metamorph is among them.
-  const formsSeen = (record, picks) =>
-    plan(record, picks).some(({ skill }) => isMorph(skill)) ? record.forms : record.forms.slice(0, 1);
+  // The skill a champion uses on its next turn, after so many `turns`: on its first the Metamorph, where it morphs, or else the
+  // one with the flag; then the one with the lowest number that is ready; and the A1 where there is none. Beside it stands the
+  // skill that gave way, if any did: `barred`, one that can't be used, or `waits`, one on cooldown.
+  function choose({ own, record, form, turns, cooldowns }) {
+    const { order, starts } = own.skills[form], skillAt = slot => skillOf(record.forms[form], slot);
+    const canUse = slot => skillAt(slot).usable;
+    const opener = turns === 0 ? (own.morphs ? morphOf(record).slot : starts) : undefined;
+    const wanted = opener ? [opener, ...order] : order;
+    const slot = wanted.find(slot => canUse(slot) && cooldowns[slot] === 0) ?? 'A1', skill = skillAt(slot);
+    // On a first turn nothing is on cooldown yet.
+    if (opener) return { skill, waits: null, barred: slot === opener ? null : opener };
+    const waits = slot === 'A1' ? order.find(canUse) ?? null : null;
+    return { skill, waits, barred: slot === 'A1' && !waits ? order[0] ?? null : null };
+  }
 
   // The places of those level with the highest turn meter, each at 100 itself, not only level with one who is.
   function levelIn(tm, top = Math.max(...tm)) {
@@ -119,12 +125,11 @@ const YABU = (function () {
       const [base, other] = record.forms;
       const listed = [own.speed];
       if (other) listed.push(own.speed2 ?? otherSpeed(record, own.speed));
-      const picks = own.skills.flat();
       return {
-        who, own, record, listed, picks,
+        who, own, record, listed,
         gains: gains(data, team, aura, record),
-        cooldowns: cooldownsIn(base, false),
-        unsure: formsSeen(record, picks).flatMap(form => form.passives.filter(p => p.unsure)),
+        cooldowns: allReady(base),
+        unsure: formsSeen(record, own).flatMap(form => form.passives.filter(p => p.unsure)),
       };
     });
     return { data, team, champions, bossSpeed: data.bosses[team.boss] };
@@ -138,22 +143,22 @@ const YABU = (function () {
   function play({ data, team, champions, bossSpeed }, { speeds, first, watch, enough = Infinity }) {
     const boss = champions.length;
     const tm = Array(boss + 1).fill(0);
-    const side = champions.map(({ who, own, record, listed, picks, gains, cooldowns }) => {
+    const side = champions.map(({ who, own, record, listed, gains, cooldowns }) => {
       const moved = (speeds?.[who] ?? own.speed) - own.speed;
       return {
-        who, own, record, picks,
+        who, own, record,
         form: 0,
         speeds: listed.map((s, form) => s + moved + gains[form]),
         perSpeed: 0,            // what each point of its speed has added to its turn meter
         cooldowns: { ...cooldowns },  // of the form it is in
-        used: 0,                // how many of the picks
+        turns: 0,               // how many it has had
         known: [],              // the skills it has used, each form's its own
         haste: null,
       };
     });
 
     const ticks = [], uncounted = [];
-    const by = side.map(() => 0);  // each one's hits, also with an A1 that joined or wasn't picked
+    const by = side.map(() => 0);  // each one's hits, also with an A1 that joined
     let hits = 0, ahead = null, tied = false;
     let tick = null;            // the present one
     let turn = null;            // the present one: `joined`, the places of those who joined, `did`, the effects that came
@@ -209,8 +214,8 @@ const YABU = (function () {
     }
 
     function morph(c) {
-      c.form = 1 - c.form;
-      c.cooldowns = cooldownsIn(formOf(c), true);
+      c.form = 1;
+      c.cooldowns = allReady(formOf(c));
     }
 
     // What each effect does to those it reaches, `to`, where `c` uses the skill, or joins with it.
@@ -246,18 +251,15 @@ const YABU = (function () {
       if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
         note({ who: c.who, form: c.form, slot: skill.slot }, skill);
       }
-      const isFirst = !c.known.includes(skill), name = target?.record.name;
+      const isFirst = !c.known.includes(skill), on = target?.record.name;
       if (isFirst) c.known.push(skill);
-      // Whether what the data asks for is so: critical hits, the first time, one ally or any other, no Extra Turn waiting.
-      const isMet = e => comes(e, c.own) && (!e.first || isFirst) &&
-        (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !waiting.includes(c));
       // Whether there is anything for it to do: not where it reaches nobody, where its user has no Increase SPD to share, where
       // nobody has one to make longer, or where a joined A1 would have others join.
       const hasUse = (e, to) => to.length > 0 && (e.do !== 'spread' || c.haste) &&
         (e.do !== 'prolong' || to.some(other => other.haste)) && (e.do !== 'join' || !joins);
       for (const e of skill.does) {
         const to = reach(e.to ?? (e.do === 'spread' ? 'others' : 'self'), c, target);
-        if (!isMet(e) || !hasUse(e, to)) continue;
+        if (!isMet(e, c.own, { isFirst, on, isWaiting: waiting.includes(c) }) || !hasUse(e, to)) continue;
         turn.did.push(e);
         for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c);
       }
@@ -270,13 +272,9 @@ const YABU = (function () {
       c.perSpeed = 0;
       for (const slot in cooldowns) cooldowns[slot] = Math.max(0, cooldowns[slot] - 1);
 
-      // The A1 takes the place of a pick that can't be used, which is over with that, and of one on cooldown, which waits.
-      const pick = c.picks[c.used], planned = pick && skillAt(c, pick.skill);
-      const barred = planned && !planned.usable ? planned.slot : null;
-      const waits = planned && !barred && cooldowns[planned.slot] > 0 ? planned.slot : null;
-      if (planned && !waits) c.used++;
-      const skill = planned && !barred && !waits ? planned : skillAt(c, 'A1');
-      const on = allies(skill, c.who, side.length) && pick.on;
+      const { skill, waits, barred } = choose(c);
+      const on = allies(skill, c.who, side.length) && c.own.skills[form].on;
+      c.turns++;
       cooldowns[skill.slot] = skill.cooldown;
       turn = { who: c.who, form, slot: skill.slot, on, waits, barred, joined: [], did: [], hits: 0, sum: hits };
       tick.turns.push(turn);
@@ -333,7 +331,7 @@ const YABU = (function () {
       while (waiting.length && taken < MOST_TURNS) takeTurn(waiting.shift());
       if (hits >= enough) break;
     }
-    return { ticks, hits, ahead, by, used: side.map(c => c.used), tied, uncounted };
+    return { ticks, hits, ahead, by, tied, uncounted };
   }
 
   function fight(data, team, { speeds, late } = {}) {
@@ -363,24 +361,47 @@ const YABU = (function () {
     return { tick, level: levelIn(fight.ticks[tick].tm), first: other.ticks[tick].who, hits: other.hits };
   }
 
-  const hitsOf = skill => skill.does.reduce((sum, e) => e.do === 'hits' ? sum + e.count : sum, 0);
+  // The HP% hits that two turns of a champion hold, its first and one more, each with every skill ready at its start and with
+  // the Extra Turns the champion gives itself. In one of the two no skill comes twice but the A1, which gives no more of them
+  // then, or there could be no end.
+  function hitsPlanned(champions, { own, record }) {
+    const c = { own, record, form: 0, turns: 0 }, known = [];
+    let hits = 0;
+    for (let nth = 0; nth < 2; nth++) {
+      c.cooldowns = allReady(record.forms[c.form]);
+      for (let left = 1; left > 0; left--) {
+        const { skill } = choose(c), on = champions[own.skills[c.form].on]?.record.name;
+        const isFirst = !known.includes(skill), isAgain = c.cooldowns[skill.slot] > 0;
+        c.turns++;
+        c.cooldowns[skill.slot] = 1;
+        known.push(skill);
+        for (const e of skill.does) {
+          if (!isMet(e, own, { isFirst, on, isWaiting: left > 1 })) continue;
+          if (e.do === 'hits') hits += e.count;
+          if (e.do === 'morph') {
+            c.form = 1;
+            c.cooldowns = allReady(record.forms[1]);
+          }
+          if (e.do === 'morph' || (e.do === 'extra' && e.to !== 'target' && !isAgain)) left++;
+        }
+      }
+    }
+    return hits;
+  }
 
-  // The worst fight a team can have, whether the team works, who lands fewer hits than their picks hold, and whether picks
-  // with hits were still to come. In a team that fails, `better` is where the fight with the most hits parts from the worst,
-  // or null where none has more than the worst.
+  // The worst fight a team can have, whether the team works, and who lands fewer hits than two turns of theirs hold. In a team
+  // that fails, `better` is where the fight with the most hits parts from the worst, or null where none has more than the worst.
   function judge(data, team) {
-    const prepared = prepare(data, team);
+    const prepared = prepare(data, team), { champions } = prepared;
     let worst = null, best = null;
     for (const fight of orders(prepared)) {
       if (!worst || (fight.hits - worst.hits || fight.ahead - worst.ahead) < 0) worst = fight;
       if (!best || fight.hits > best.hits) best = fight;
     }
     const works = worst.hits >= HITS;
-    const held = prepared.champions.map(({ record, picks }) => plan(record, picks).map(({ skill }) => hitsOf(skill)));
-    const short = held.map((hits, who) => ({ who, landed: worst.by[who], planned: hits.reduce((sum, n) => sum + n, 0) }));
+    const short = champions.map((c, who) => ({ who, landed: worst.by[who], planned: hitsPlanned(champions, c) }));
     return {
       ...worst, works, short: short.filter(c => c.landed < c.planned),
-      hasMore: held.some((hits, who) => hits.slice(worst.used[who]).some(n => n > 0)),
       better: !works && best.hits > worst.hits ? parting(worst, best) : null,
     };
   }
@@ -457,7 +478,7 @@ const YABU = (function () {
       if (!isObject(own) || typeof own.name !== 'string') return `${place} has no name`;
       const record = champion(data, own.name);
       if (!record) return `${place}: YABU doesn't have ${quoted(own.name)} at the moment. ${whoIsIn(data)}`;
-      const wrong = problemOfGear(data, own, record) ?? problemOfPicks(own.skills, record, i, last);
+      const wrong = problemOfGear(data, own, record) ?? problemOfSkills(own, record, i, champions.length);
       if (wrong) return `${place} (${record.name}): ${wrong}`;
     }
     return null;
@@ -479,28 +500,38 @@ const YABU = (function () {
     return null;
   }
 
-  function problemOfPicks(skills, record, i, last) {
-    if (!Array.isArray(skills) || skills.length !== 2 || !skills.every(Array.isArray)) {
-      return 'the skills have to be two lists, before the reset and after it';
+  function problemOfSkills({ skills, morphs }, record, i, size) {
+    const isText = value => typeof value === 'string';
+    const isEntry = entry => isObject(entry) && Array.isArray(entry.order) && entry.order.every(isText) &&
+      (entry.starts === undefined || isText(entry.starts));
+    if (!Array.isArray(skills) || skills.length !== record.forms.length || !skills.every(isEntry)) {
+      return 'the skills have to be a list, with one entry for each of its forms';
     }
-    const picks = skills.flat();
-    if (picks.length > MOST_PICKS) return `it can have at most ${MOST_PICKS} skills picked, not ${picks.length}`;
-    if (!picks.every(pick => isObject(pick) && typeof pick.skill === 'string')) return 'a pick has no skill';
-    for (const { pick, form, skill } of plan(record, picks)) {
+    for (const [form, { order, starts, on }] of skills.entries()) {
       const where = record.forms.length > 1 ? ` in its ${form ? 'alt' : 'base'} form` : '';
-      if (!skill) return `it has no skill ${quoted(pick.skill)}${where}`;
-      const reached = allies(skill, i, last + 1);
-      if (reached && !reached.includes(pick.on)) {
-        return `its ${skill.slot} needs ${skill.aim === 'ally' ? 'an' : 'another'} ally to be used on`;
+      if (form && starts !== undefined) return 'only a skill of its base form can have the flag';
+      for (const slot of starts === undefined ? order : [...order, starts]) {
+        const skill = skillOf(record.forms[form], slot);
+        if (!skill) return `it has no skill ${quoted(slot)}${where}`;
+        if (isMorph(skill)) return `its ${slot} can't have a number or the flag, as it is its Metamorph`;
+        const reached = allies(skill, i, size);
+        if (reached && !reached.includes(on)) {
+          return `its ${slot} needs ${skill.aim === 'ally' ? 'an' : 'another'} ally to be used on`;
+        }
       }
+      if (order.includes('A1')) return "its A1 can't have a number";
+      const twice = order.find((slot, n) => order.indexOf(slot) < n);
+      if (twice) return `its ${twice} has more than one number`;
     }
+    if (morphs !== undefined && typeof morphs !== 'boolean') return 'whether it morphs has to be true or false';
+    if (morphs && record.forms.length === 1) return 'it has no alt form to morph to';
     return null;
   }
 
   return {
     fight, judge, worksAt, fixedAt, problem, whoIsIn, champion, among, areThere, member, speed,
-    plan, formsSeen, skillOf, isMorph, comes, allies, otherSpeed, isObject, isWhole, isSpeed, roomForGems, printable,
-    HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS, MOST_PICKS,
+    formsSeen, skillOf, isMorph, morphOf, comes, allies, otherSpeed, isObject, isWhole, isSpeed, roomForGems, printable,
+    HITS, LEAST_SPEED, MOST_SPEED, MOST_GEMS,
   };
 })();
 if (typeof module !== 'undefined') module.exports = YABU;

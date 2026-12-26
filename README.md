@@ -20,13 +20,17 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
    have a second speed beside the first, for the alt form. YABU works it out from the first. Change it if the game lists
    another. Then say whether the champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has
    100% crit, that is, whether all its hits are critical.
-4. Pick the skills each champion uses, in order: those before the reset, then those after it. The names are for plans in which
-   a teammate resets cooldowns in between, but YABU doesn't wait for that. A champion uses its next skill on its next turn,
-   or, if the skill is still on cooldown then, on the first turn it is ready.
+4. Number the skills each champion uses. A click on a skill gives it the next number, and another click takes the number away.
+   On each turn, Extra Turns too, the champion uses the lowest number that isn't on cooldown, or its A1 if there is none. It
+   never uses a skill without a number.
+   - **The flag** says which skill the champion starts with. Point at a skill, and the flag shows left of its name. Click it, and
+     the champion uses that skill on its first turn, whether it has a number or not. After that, the numbers decide.
+   - **Morph** stands beside the skills of a champion with an alt form. Click it, and the champion morphs on its first turn. The
+     skills beside it are then those of the alt form, with numbers of their own. Click it again for the base form.
 
 A faded skill can't be used before the boss's first turn, as one that revives, or it needs a champion who isn't in the team.
-If it was picked before that champion left, the A1 takes its place, and the next turn goes on to the next skill. A click
-clears it. An amber dot on a picked skill says that it does something by chance.
+It can't get a number or the flag. One it had before that champion left stays until you click it, but the skill is passed over.
+An amber dot on a skill with a number or the flag says that it does something by chance.
 
 The verdict follows every change. In a team that works, "24.8 ahead of it" says how close it was: the champion whose turn
 brought the last hit had 24.8 more Turn Meter than the boss. "Works at" gives the speeds each champion can have while the
@@ -42,7 +46,8 @@ Where that team can't be shown, as when a champion in it is no longer in YABU, a
 **A verdict takes these for granted.** If one isn't so, don't trust it:
 
 - Every champion is fully ascended and has all its skill books.
-- You use the skills picked, in that order, with the A1 while the next one is on cooldown, and once none is left.
+- You use the skills as the numbers say: on each turn the lowest one that isn't on cooldown, and the A1 only where there is none.
+  On the first turn the flag comes before the numbers, and Morph before both.
 - A champion with "100% crit" checked never fails to land a critical hit.
 - Where a skill does something only as it places a debuff, the debuff lands. However high your accuracy, the game lets the
   boss resist about 3 in 100. And the boss holds 10 debuffs at most, after which no other lands. As the boss keeps a debuff,
@@ -113,14 +118,19 @@ To write a file for your own team, of one to six champions, start from `tests/te
 | `journal` | the level of the Journal of Necrotos, 1 to 6, or `0` for none |
 | `gems` | how many Invigorated gems, 0 to 2, or up to 1 beside a Journal |
 | `crit` | `true` for 100% crit, else `false` |
-| `skills` | two lists, the skills before the reset and those after it, each in order, with up to 200 in the two together. Either can be empty |
+| `skills` | a list with one entry, or, for a champion with an alt form, two: the base form's, then the alt form's |
 
-A skill goes by its slot, as `{"skill": "A3"}`. Metamorph, which the page and the command call "Morph", is `"A4"`. After it,
-the slots are those of the alt form, where the Metamorph back is `"A4"` too, but `"A3"` for Gharol Bloodmaul and Mezomel
-Luperfang. A skill used on one ally also needs that ally's place, counted from 0: `{"skill": "A2", "on": 1}`.
+An entry of `skills`, as `{"order": ["A3", "A2"], "starts": "A2", "on": 1}`, can hold these:
 
-Where a champion's two forms differ in base speed, `speed2` can give the speed listed in the alt form. Without it, YABU
-works it out from `speed`.
+- `order`: the skills with a number, from 1 up, or `[]` for none. The A1 can't be one of them.
+- `starts`: the skill with the flag, which can be the A1. Leave it out for none, and always for the alt form.
+- `on`: for a skill that is used on one ally, that ally's place, counted from 0. Leave it out where no such skill has a number or
+  the flag.
+
+A champion with an alt form can have two more fields. `"morphs": true` has it morph on its first turn. Without that, it stays in
+its base form. `speed2` gives the speed listed in the alt form, where the two forms differ in base speed. Without it, YABU works
+it out from `speed`. Metamorph itself, which the page and the command call "Morph", can't have a number or the flag. It is
+`"A4"`, but for the one that leads back in the alt forms of Gharol Bloodmaul and Mezomel Luperfang, which is `"A3"`.
 
 ## Building and testing
 

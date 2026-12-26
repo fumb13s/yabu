@@ -4,7 +4,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const {
-  DATA, picks, manyPicks, own, team, T, having, at, paced, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
+  DATA, numbered, own, team, T, having, at, paced, saying, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
   plain, text,
 } = require('./helpers.js');
 const { browser } = require('./browser.js');
@@ -13,7 +13,8 @@ const count = (html, what) => html.split(what).length - 1;
 // The tooltips some HTML holds.
 const tips = html => [...html.matchAll(/data-tip="([^"]*)"/g)].map(([, tip]) => plain(tip));
 const rowsOf = html => html.split('<tr').slice(1);
-const slotsOf = champion => champion.skills.map(set => set.map(pick => pick.skill));
+// The slots with a number, for each form.
+const ordersOf = champion => champion.skills.map(({ order }) => order);
 
 const verdict = (data, given) => PAGE.verdictHtml(data, given, YABU.judge(data, given));
 const ticks = (data, given) => PAGE.ticksHtml(data, given, YABU.judge(data, given));
@@ -28,37 +29,56 @@ test('short names, numbered where two would read the same', () => {
 const fresh = (data, name, speed, ...others) =>
   PAGE.fresh(data, team(['Hits', speed], ...others.map(other => [other, 100])), 0, name);
 
-test('a champion comes with no gear and its best skill picked', () => {
-  const twice = picks(['A3'], ['A3']);
-  assert.deepEqual(fresh(DATA, 'Hits', 330), own('Hits', 330, twice, { crit: true }));
-  assert.deepEqual(fresh(DATA, 'Second', 304), own('Second', 304, twice));
+test('a champion comes with no gear and a 1 on its best skill', () => {
+  assert.deepEqual(fresh(DATA, 'Hits', 330), own('Hits', 330, ['A3'], { crit: true }));
+  assert.deepEqual(fresh(DATA, 'Second', 304), own('Second', 304, ['A3']));
   for (const [name, slots] of [
-    ['Fast', ['A3', 'A1']],  // the A1 on its Extra Turn
+    ['Fast', ['A3']],
     ['Cut', ['A2']],
     ['Lead', ['A2']],        // neither Increase SPD nor an Extra Turn alone
     ['Late', []],
     ['Gift', []],            // it fills one ally's alone, and here is one
-  ]) assert.deepEqual(slotsOf(fresh(DATA, name, 300, 'Hits')), [slots, slots], name);
+    ['Nick', []],            // its A1 has HP% hits, and can't have a number
+  ]) assert.deepEqual(fresh(DATA, name, 300, 'Hits'), own(name, 300, slots, { crit: name === 'Hits' }), name);
 
-  const filling = change => slotsOf(fresh(dataWith({ Late: ({ forms: [{ skills }] }) => {
+  const filling = change => ordersOf(fresh(dataWith({ Late: ({ forms: [{ skills }] }) => {
     skills[1].does = [{ do: 'fill', part: 0.2, ...change }];
   } }), 'Late', 300, 'Hits'));
-  assert.deepEqual(filling({ to: 'others' }), [['A2'], ['A2']]);
-  assert.deepEqual(filling({ to: 'all', crits: 1 }), [[], []]);  // it fills only where every hit is critical
+  assert.deepEqual(filling({ to: 'others' }), [['A2']]);
+  assert.deepEqual(filling({ to: 'all', crits: 1 }), [[]]);  // it fills only where every hit is critical
   const slower = dataWith({ Nimble: ({ forms: [{ skills }] }) => { skills[2].does = []; } });
-  assert.deepEqual(slotsOf(fresh(slower, 'Nimble', 300, 'Hits')), [[], []]);  // it cuts no cooldown but its own
+  assert.deepEqual(ordersOf(fresh(slower, 'Nimble', 300, 'Hits')), [[]]);  // it cuts no cooldown but its own
+});
+
+test('a champion comes morphing where only its alt form has such a skill', () => {
+  // Twin with HP% hits on some skills of its base form, and of its alt form.
+  const twin = (...hitting) => {
+    const { skills, morphs } = fresh(dataWith({ Twin: ({ forms }) => forms.forEach(({ skills }, form) => {
+      for (const skill of skills.filter(skill => !YABU.isMorph(skill))) {
+        skill.does = hitting[form].includes(skill.slot) ? [{ do: 'hits', count: 1, part: 0.1 }] : [];
+      }
+    }) }), 'Twin', 300);
+    return [skills.map(({ order }) => order), morphs];
+  };
+  assert.deepEqual(fresh(DATA, 'Twin', 300), own('Twin', 300, ['Morph', 'A2'], { crit: true, speed2: 290 }));
+  assert.deepEqual(twin([], ['A2']), [[[], ['A2']], true]);
+  assert.deepEqual(twin(['A3'], ['A2']), [[['A3'], []], undefined]);
+  assert.deepEqual(twin([], []), [[[], []], undefined]);
+  // The A1 is such a skill too, though it gets no number.
+  assert.deepEqual(twin(['A1'], ['A2']), [[[], []], undefined]);
+  assert.deepEqual(twin([], ['A1']), [[[], []], true]);
 });
 
 test('the best skill of a champion that comes is one that does something in the team it comes into', () => {
-  const best = (...others) => slotsOf(fresh(DATA, 'Chief', 300, ...others))[0];
-  assert.deepEqual([best(), best('Hitter'), best('Hitter', 'Hitter')], [[], [], ['A2']]);
+  const best = (...others) => ordersOf(fresh(DATA, 'Chief', 300, ...others));
+  assert.deepEqual([best(), best('Hitter'), best('Hitter', 'Hitter')], [[[]], [[]], [['A2']]]);
   // In the place of one of the two it needs, it is without them.
-  assert.deepEqual(slotsOf(PAGE.fresh(DATA, team(['Hitter', 300], ['Hitter', 300]), 1, 'Chief')), [[], []]);
+  assert.deepEqual(ordersOf(PAGE.fresh(DATA, team(['Hitter', 300], ['Hitter', 300]), 1, 'Chief')), [[]]);
   const waking = dataWith({ Chief: ({ forms: [{ skills }] }) => {
     skills[2].does = [{ do: 'fill', part: 0.3, to: 'all' }];
   } });
-  assert.deepEqual([[], ['Hitter', 'Hitter']].map(others => slotsOf(fresh(waking, 'Chief', 300, ...others))),
-    [[[], []], [['A2'], ['A2']]]);  // its A3 can't be used
+  assert.deepEqual([[], ['Hitter', 'Hitter']].map(others => ordersOf(fresh(waking, 'Chief', 300, ...others))),
+    [[[]], [['A2']]]);  // its A3 can't be used
 });
 
 test("an alt form's speed comes by the difference, and only where there is one", () => {
@@ -68,109 +88,97 @@ test("an alt form's speed comes by the difference, and only where there is one",
   assert.equal(fresh(GAME, 'Frolni the Mechanist', 695).speed2, 700);
 });
 
-// A team after clicks on the skills of one of its champions, each [set, n, slot].
-const clickedIn = (data, given, i, ...clicks) => clicks.reduce((now, [set, n, slot]) =>
-  having(i, PAGE.pick(data, now, i, set, n, slot), now), given);
+// A team after clicks on its first champion's skills: 'number' or 'flag' with a slot, or 'morph'.
+const clicked = (data, given, ...clicks) =>
+  clicks.reduce((now, [what, slot]) => PAGE.change(data, now, { do: what, i: '0', slot }), given);
+const skillsAfter = (data, given, ...clicks) => clicked(data, given, ...clicks).champions[0].skills;
 
-test('a skill for one ally comes with the first it can go to', () => {
+test('a click gives a skill the next number, and one on a number takes it, with those after it moving up', () => {
+  const long = team(['Long', 300]), before = structuredClone(long);
+  const after = (...slots) => skillsAfter(DATA, long, ...slots.map(slot => ['number', slot]));
+  for (const [clicks, order] of [
+    [['A3'], ['A3']],
+    [['A3', 'A2', 'A4'], ['A3', 'A2', 'A4']],
+    [['A3', 'A2', 'A4', 'A3'], ['A2', 'A4']],
+    [['A3', 'A2', 'A4', 'A2', 'A2'], ['A3', 'A4', 'A2']],
+    [['A3', 'A3'], []],
+    [['A1'], []],                // which can't have one
+  ]) assert.deepEqual(after(...clicks), [{ order }], `${clicks}`);
+  assert.deepEqual(long, before);
+});
+
+test('a click sets the flag on a skill, whichever had it, or clears it, and the numbers stay', () => {
+  const long = team(['Long', 300, 'A3', 'A2']), order = ['A3', 'A2'];
+  const after = (...slots) => skillsAfter(DATA, long, ...slots.map(slot => ['flag', slot]));
+  assert.deepEqual(after('A2'), [{ order, starts: 'A2' }]);
+  assert.deepEqual(after('A2', 'A4'), [{ order, starts: 'A4' }]);  // which has no number
+  assert.deepEqual(after('A2', 'A1'), [{ order, starts: 'A1' }]);
+  assert.deepEqual(after('A2', 'A2'), [{ order }]);
+  assert.deepEqual(skillsAfter(DATA, long, ['flag', 'A3'], ['number', 'A3']), [{ order: ['A2'], starts: 'A3' }]);
+});
+
+test('Morph switches the form whose skills are clicked, and each form keeps what it has', () => {
+  const base = saying(0, { starts: 'A1' }, team(['Twin', 300, 'A3']));
+  const morphed = clicked(DATA, base, ['morph']);
+  assert.deepEqual(morphed, having(0, { morphs: true }, base));
+  assert.deepEqual(clicked(DATA, morphed, ['morph']), base);
+
+  const [first] = base.champions[0].skills;
+  assert.deepEqual(skillsAfter(DATA, morphed, ['number', 'A2']), [first, { order: ['A2'] }]);
+  const back = clicked(DATA, morphed, ['number', 'A2'], ['morph']);
+  assert.deepEqual(back, having(0, { skills: [first, { order: ['A2'] }] }, base));
+  assert.deepEqual(skillsAfter(DATA, back, ['number', 'A3'], ['morph'], ['number', 'A2']),
+    [{ order: [], starts: 'A1' }, { order: [] }]);
+  // Its Metamorph has neither a number nor the flag.
+  assert.deepEqual(clicked(DATA, base, ['number', 'A2'], ['flag', 'A2'], ['morph'], ['number', 'A3']), morphed);
+});
+
+test('a skill for one ally goes to the first it can go to, or to the one chosen since', () => {
   const data = dataWith({ Cut: ({ forms: [{ skills }] }) => Object.assign(skills[1], {
     aim: 'other ally', does: [{ do: 'cut', turns: null, to: 'target' }],
   }) });
-  assert.deepEqual([0, 2].map(i => PAGE.fresh(data, T, i, 'Cut').skills[0]),
-    [[{ skill: 'A2', on: 1 }], [{ skill: 'A2', on: 0 }]]);
-  assert.deepEqual(slotsOf(fresh(data, 'Cut', 300)), [[], []]);  // alone, it has nobody
+  assert.deepEqual([0, 2].map(i => PAGE.fresh(data, T, i, 'Cut').skills),
+    [[{ order: ['A2'], on: 1 }], [{ order: ['A2'], on: 0 }]]);
+  assert.deepEqual(fresh(data, 'Cut', 300).skills, [{ order: [] }]);  // alone, it has nobody
 
-  const picked = (data, given, set) => clickedIn(data, given, 0, [set, 0, 'A2']).champions[0].skills;
-  assert.deepEqual(picked(DATA, team(['Gift', 300], ['Hits', 300]), 1), [[], [{ skill: 'A2', on: 1 }]]);
-  assert.deepEqual(picked(DATA, team(['Gift', 300]), 0), [[], []]);
-  assert.deepEqual(picked(DATA, team(['Host', 300]), 0), [[{ skill: 'A2', on: 0 }], []]);  // itself
+  const giver = team(['Gift', 300], ['Hits', 300], ['Hits', 300]);
+  assert.deepEqual(skillsAfter(DATA, giver, ['number', 'A2']), [{ order: ['A2'], on: 1 }]);
+  assert.deepEqual(skillsAfter(DATA, giver, ['flag', 'A2']), [{ order: [], starts: 'A2', on: 1 }]);
+  assert.deepEqual(skillsAfter(DATA, team(['Host', 300]), ['number', 'A2']), [{ order: ['A2'], on: 0 }]);  // itself
+  assert.deepEqual(skillsAfter(DATA, team(['Gift', 300]), ['number', 'A2']), [{ order: [] }]);
+  const chosen = PAGE.change(DATA, clicked(DATA, giver, ['number', 'A2']), { do: 'on', i: '0' }, '2');
+  assert.deepEqual(skillsAfter(DATA, chosen, ['number', 'A2'], ['flag', 'A2'], ['number', 'A2']),
+    [{ order: ['A2'], starts: 'A2', on: 2 }]);
+
+  // Each form has its own.
+  const both = dataWith({ Twin: ({ forms: [{ skills: [, , rest] }, { skills: [, bite] }] }) => {
+    for (const skill of [rest, bite]) skill.aim = 'other ally';
+  } });
+  const twin = clicked(both, team(['Twin', 300], ['Hits', 300], ['Hits', 300]), ['number', 'A3'], ['morph'], ['number', 'A2']);
+  assert.deepEqual(PAGE.change(both, twin, { do: 'on', i: '0' }, '2').champions[0].skills,
+    [{ order: ['A3'], on: 1 }, { order: ['A2'], on: 2 }]);
 });
 
-// What a champion's picks are after some clicks, with others in the team.
-const clicked = (data, champion, ...clicks) =>
-  slotsOf(clickedIn(data, having(0, champion, team(['Hits', 100], ['Hits', 100])), 0, ...clicks).champions[0]);
-
-test('picking a skill, and clearing it', () => {
-  const fast = own('Fast', 333, picks(['A3', 'A2'], ['A3', 'A2']));
-  const before = structuredClone(fast);
-  assert.deepEqual(clicked(DATA, fast, [0, 0, 'A3']), [[], ['A3', 'A2']]);
-  assert.deepEqual(clicked(DATA, fast, [1, 1, 'A2']), [['A3', 'A2'], ['A3']]);
-  assert.deepEqual(clicked(DATA, fast, [0, 1, 'A1']), [['A3', 'A1'], ['A3', 'A2']]);
-  assert.deepEqual(clicked(DATA, fast, [0, 0, 'A2']), [['A2'], ['A3', 'A2']]);  // no Extra Turn, no second pick
-  assert.deepEqual(clicked(DATA, fast, [0, 0, 'A2'], [0, 0, 'A3']), [['A3', 'A1'], ['A3', 'A2']]);
-  assert.deepEqual(clicked(DATA, own('Fast', 333, picks()), [1, 0, 'A3'], [1, 1, 'A3']), [[], ['A3', 'A3', 'A1']]);
-  assert.deepEqual(fast, before);
-});
-
-test('one skill with an Extra Turn in place of another keeps what follows', () => {
-  const data = dataWith({ Fast: ({ forms: [{ skills }] }) => { skills[1].does = [{ do: 'extra' }]; } });
-  assert.deepEqual(clicked(data, own('Fast', 333, picks(['A3', 'A3', 'A1'])), [0, 0, 'A2']), [['A2', 'A3', 'A1'], []]);
-});
-
-// The groups of buttons there are for a champion's picks before the reset, and after it, and what stands between them.
-const groupsOf = (data, given, i) =>
-  [0, 1].map(set => count(rowsOf(PAGE.teamHtml(data, given))[1 + i], `id="picks-${i}-${set}-`));
-const thenTips = (data, given) =>
-  tips(PAGE.teamHtml(data, given)).filter(tip => /^On (the Extra|its next) Turn/i.test(tip));
-
-test('only an Extra Turn of its own opens a next pick', () => {
-  const after = (data, name, slot, ...others) => {
-    const given = clickedIn(data, team([name, 300], ...others.map(other => [other, 300])), 0, [0, 0, slot]);
-    return [slotsOf(given.champions[0])[0], groupsOf(data, given, 0)[0]];
-  };
-  assert.deepEqual(after(DATA, 'Fast', 'A3'), [['A3', 'A1'], 2]);
-  assert.deepEqual(after(DATA, 'Usher', 'A2', 'Hitter'), [['A2'], 1]);
-  assert.deepEqual(after(DATA, 'Chief', 'A4', 'Kin'), [['A4', 'A1'], 2]);
-
-  // One that comes the first time alone: a second pick of the skill, on either side of the reset, has none.
-  const data = dataWith({ Lead: ({ forms: [{ skills }] }) => { skills[3].does[0].first = true; } });
-  const lead = clickedIn(data, team(['Lead', 300]), 0, [0, 0, 'A4'], [0, 1, 'A4'], [1, 0, 'A4']);
-  assert.deepEqual([slotsOf(lead.champions[0]), groupsOf(data, lead, 0)], [[['A4', 'A4'], ['A4']], [2, 1]]);
-  const later = clickedIn(data, team(['Lead', 300]), 0, [1, 0, 'A4'], [0, 0, 'A4']);
-  assert.deepEqual(slotsOf(later.champions[0]), [['A4', 'A1'], ['A4', 'A1']]);
-  assert.deepEqual(thenTips(data, later).map(tip => tip.slice(0, 17)), ['On the Extra Turn', 'On its next turn.']);
-});
-
-test('a skill that cannot be used is not picked, and one picked before a teammate went stays until a click', () => {
-  const slots = given => slotsOf(given.champions[0]);
+test('a skill that cannot be used gets no number and no flag, and keeps those from before a teammate went until a click', () => {
   const alone = team(['Chief', 300], ['Hits', 300]);
-  assert.deepEqual(slots(clickedIn(DATA, alone, 0, [0, 0, 'A3'], [1, 0, 'A4'])), [[], []]);
+  for (const slot of ['A3', 'A4']) for (const what of ['number', 'flag']) {
+    assert.deepEqual(clicked(DATA, alone, [what, slot]), alone, `${what} ${slot}`);
+  }
 
-  const pact = clickedIn(DATA, team(['Chief', 300], ['Kin', 300]), 0, [0, 0, 'A4'], [0, 1, 'A2'], [1, 0, 'A4']);
-  assert.deepEqual(slots(pact), [['A4', 'A2'], ['A4', 'A1']]);
+  const pact = clicked(DATA, team(['Chief', 300], ['Kin', 300]), ['number', 'A4'], ['number', 'A2'], ['flag', 'A4']);
+  assert.deepEqual(pact.champions[0].skills, [{ order: ['A4', 'A2'], starts: 'A4' }]);
   const without = PAGE.change(DATA, pact, { do: 'name', i: 1 }, 'Hits');
-  assert.deepEqual(slots(without), slots(pact));
+  assert.deepEqual(without.champions[0], pact.champions[0]);
   assert.equal(YABU.problem(DATA, without), null);
   const turns = YABU.judge(DATA, without).ticks.flatMap(tick => tick.turns).filter(turn => turn.who === 0);
-  assert.deepEqual(turns.slice(0, 2).map(turn => [turn.slot, turn.barred]), [['A1', 'A4'], ['A2', null]]);
-  assert.deepEqual(thenTips(DATA, without), ['On its next turn.', 'On its next turn.']);
+  assert.deepEqual(turns.slice(0, 2).map(turn => [turn.slot, turn.barred, turn.waits]),
+    [['A2', 'A4', null], ['A1', null, 'A2']]);
 
-  assert.deepEqual(slots(clickedIn(DATA, without, 0, [0, 1, 'A1'])), [['A4', 'A1'], ['A4', 'A1']]);
-  assert.deepEqual(slots(clickedIn(DATA, without, 0, [0, 0, 'A4'])), [[], ['A4', 'A1']]);
-  assert.deepEqual(slots(clickedIn(DATA, without, 0, [1, 0, 'A2'])), [['A4', 'A2'], ['A2']]);
-});
-
-test('after a Morph the picks are of the form it leads to', () => {
-  const twin = (...sets) => own('Twin', 300, picks(...sets));
-  assert.deepEqual(clicked(DATA, twin([]), [0, 0, 'A2']), [['A2', 'A1'], []]);
-  assert.deepEqual(clicked(DATA, twin([]), [0, 0, 'A2'], [0, 1, 'A3']), [['A2', 'A3', 'A1'], []]);  // there and back
-  assert.deepEqual(clicked(DATA, twin(['A2', 'A1']), [1, 0, 'A3']), [['A2', 'A1'], ['A3', 'A1']]);
-  // A pick made for one form doesn't turn into the other's skill of that slot.
-  assert.deepEqual(clicked(DATA, twin(['A2', 'A1'], ['A2']), [0, 0, 'A2']), [[], []]);
-  assert.deepEqual(clicked(DATA, twin([], ['A1']), [0, 0, 'A2']), [['A2', 'A1'], []]);
-  assert.deepEqual(clicked(DATA, twin(['A2', 'A1'], ['A2']), [0, 1, 'A2']), [['A2', 'A2'], ['A2']]);
-  assert.deepEqual(clicked(DATA, twin(['A2', 'A1']), [0, 0, 'A3']), [['A2', 'A1'], []]);  // no such skill
-});
-
-test('no click picks more than a champion can have', () => {
-  const extra = (...counts) => own('Fast', 333, manyPicks(...counts));
-  const counts = (champion, ...click) => clicked(DATA, champion, click).map(set => set.length);
-  assert.deepEqual(counts(extra(150, 49), 1, 49, 'A2'), [150, 50]);
-  assert.deepEqual(counts(extra(150, 49), 1, 49, 'A3'), [150, 49]);  // with the pick of its Extra Turn it would be 201
-  assert.deepEqual(counts(extra(200), 0, 200, 'A2'), [200, 0]);
-  assert.deepEqual(counts(extra(200), 1, 0, 'A2'), [200, 0]);
-  assert.deepEqual(counts(extra(200), 0, 9, 'A3'), [9, 0]);
-  assert.equal(clicked(DATA, extra(200), [0, 199, 'A2'])[0].at(-1), 'A2');  // in place of the last A3
+  for (const again of [[], [['number', 'A4']]]) {  // which does nothing any more
+    assert.deepEqual(skillsAfter(DATA, without, ['number', 'A4'], ...again), [{ order: ['A2'], starts: 'A4' }]);
+  }
+  assert.deepEqual(skillsAfter(DATA, without, ['flag', 'A4']), [{ order: ['A4', 'A2'] }]);
+  assert.deepEqual(skillsAfter(DATA, without, ['flag', 'A4'], ['flag', 'A4']), [{ order: ['A4', 'A2'] }]);
 });
 
 // Whether some HTML, or some lines, are without what a value that isn't there leaves.
@@ -180,20 +188,31 @@ test('whatever is clicked, the team can be played', () => {
   // The champion clicked on is at place 1. Between the clicks others come to place 0 or 2, in turn.
   function clickAbout(data, start, { name, forms }, comes) {
     let given = PAGE.change(data, start, { do: 'name', i: 1 }, name);
-    const first = new Set();    // the skills picked first, before the reset
+    const had = new Set();      // what had a number, and what the flag, by its form
+    const isShown = () => given.champions[1].morphs ? 1 : 0;
     for (let step = 0; step < 60; step++) {
-      const set = step % 2, sets = given.champions[1].skills;
-      const n = step % 3 % (sets[set].length + 1), slot = `A${1 + Math.floor(step / 2) % 4}`;
-      given = PAGE.change(data, given, { do: 'pick', i: 1, set, n, slot }) ?? given;
-      first.add(given.champions[1].skills[0][0]?.skill);
+      const { skills } = forms[isShown()], { slot } = skills[Math.floor(step / 3) % skills.length];
+      const what = step % 20 === 10 && forms[1] ? 'morph' : step % 3 || isShown() ? 'number' : 'flag';
+      given = PAGE.change(data, given, { do: what, i: 1, slot });
+      given.champions[1].skills.forEach(({ order, starts }, form) => {
+        for (const slot of order) had.add(`${form} ${slot} number`);
+        had.add(`${form} ${starts} flag`);
+      });
+      if (step % 5 === 1 && given.champions[1].skills[isShown()].on !== undefined) {
+        given = PAGE.change(data, given, { do: 'on', i: 1 }, `${start.champions.length - 1}`);
+      }
       if (step % 4 === 1) given = PAGE.change(data, given, { do: 'name', i: step % 8 === 1 ? 0 : 2 }, comes());
-      const says = `${given.champions.map(own => own.name)}: ${JSON.stringify(given.champions[1].skills)}`;
+      const says = `${given.champions.map(own => own.name)}: ${JSON.stringify(given.champions[1])}`;
       assert.equal(YABU.problem(data, given), null, says);
       if (data === DATA) assert.ok(isWhole(PAGE.teamHtml(data, given) + ticks(data, given)), says);
     }
-    for (const { slot, never, needs } of forms[0].skills) {  // Morphs too
-      if (!needs) assert.equal(first.has(slot), !never, `${name}: ${slot}`);
-    }
+    forms.forEach(({ skills }, form) => {
+      for (const skill of skills.filter(({ needs }) => !needs)) {
+        const canHave = !skill.never && !YABU.isMorph(skill), called = `${name}: ${form} ${skill.slot}`;
+        assert.equal(had.has(`${form} ${skill.slot} number`), canHave && skill.slot !== 'A1', called);
+        assert.equal(had.has(`${form} ${skill.slot} flag`), canHave && !form, called);
+      }
+    });
   }
   function inTurn(names, next = 0) {
     return () => names[next++ % names.length];
@@ -206,14 +225,15 @@ test('whatever is clicked, the team can be played', () => {
 });
 
 test('a champion alone in a team is drawn whole, whatever it does with others', () => {
-  for (const { name, forms: [{ skills }] } of DATA.champions) {
-    for (const skill of skills) {
-      const on = YABU.allies(skill, 0, 1) ? { on: 0 } : {};
-      const given = PAGE.tidy(DATA, having(0, { skills: [[{ skill: skill.slot, ...on }], []] }, team([name, 500])));
+  // Each skill with a number and the flag, as far as it can have them.
+  for (const { name, forms } of DATA.champions) forms.forEach(({ skills }, form) => {
+    for (const { slot } of skills) {
+      const alone = team([name, 500, ...(form ? ['Morph'] : [])]);
+      const given = PAGE.tidy(DATA, clicked(DATA, alone, ['number', slot], ...(form ? [] : [['flag', slot]])));
       const drawn = [PAGE.fightHtml, PAGE.teamHtml, verdict, ticks].map(draw => draw(DATA, given)).join('');
-      assert.ok(isWhole(drawn), `${name} ${skill.slot}`);
+      assert.ok(isWhole(drawn), `${name} ${form} ${slot}`);
     }
-  }
+  });
 });
 
 test('what each control does', () => {
@@ -225,8 +245,11 @@ test('what each control does', () => {
   assert.deepEqual(change({ do: 'supersonic', i: '1' }, true), having(1, { supersonic: true }));
   assert.deepEqual(change({ do: 'crit', i: '1' }, true), having(1, { crit: true }));
   assert.deepEqual(change({ do: 'journal', i: '1' }, '6'), having(1, { journal: 6 }));
-  assert.deepEqual(change({ do: 'pick', i: '1', set: '1', n: '0', slot: 'A3' }), having(1, { skills: picks(['A3']) }));
-  assert.deepEqual(change({ do: 'on', i: '1', set: '0', n: '0' }, '4', gift(0)), gift(4));
+  assert.deepEqual(change({ do: 'number', i: '1', slot: 'A3' }), having(1, { skills: [{ order: [] }] }));
+  assert.deepEqual(change({ do: 'flag', i: '1', slot: 'A3' }), saying(1, { starts: 'A3' }));
+  assert.deepEqual(change({ do: 'on', i: '1' }, '4', gift(0)), gift(4));
+  const twin = having(1, { name: 'Twin', ...numbered('Twin') });
+  assert.deepEqual(change({ do: 'morph', i: '1' }, undefined, twin), having(1, { morphs: true }, twin));
 });
 
 test('a speed counts only as a whole number from 1 to 700', () => {
@@ -236,7 +259,7 @@ test('a speed counts only as a whole number from 1 to 700', () => {
 });
 
 test('the second speed moves with the first, and alone', () => {
-  const twin = having(1, { name: 'Twin', speed: 300, speed2: 270, skills: picks() });
+  const twin = having(1, { name: 'Twin', speed: 300, speed2: 270, ...numbered('Twin') });
   const speeds = (what, value) => {
     const { speed, speed2 } = PAGE.change(DATA, twin, { do: what, i: '1' }, value).champions[1];
     return [speed, speed2];
@@ -248,9 +271,9 @@ test('the second speed moves with the first, and alone', () => {
 test('a champion swapped for another: its own defaults, the old speed', () => {
   const swap = (i, name) => PAGE.change(DATA, T, { do: 'name', i }, name);
   assert.deepEqual(swap(1, 'Hitter'), having(1, PAGE.fresh(DATA, T, 1, 'Hitter')));  // it has no A3
-  assert.deepEqual(slotsOf(swap(0, 'Glad').champions[0]), [[], []]);
+  assert.deepEqual(ordersOf(swap(0, 'Glad').champions[0]), [[]]);
   assert.equal(swap(0, 'Glad').champions[0].journal, 0);
-  assert.equal(swap(0, 'Fast'), T);  // the same one keeps its gear and picks
+  assert.equal(swap(0, 'Fast'), T);  // the same one keeps its gear and its numbers
   assert.equal(swap(0, 'Nobody'), null);
 });
 
@@ -321,13 +344,10 @@ test('the verdict, and who falls short', () => {
   assert.ok(text(verdict(DATA, T)).startsWith(
     'Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it'));
   assert.equal(text(verdict(DATA, at(3, 300))), 'Fails: 15 of 18 HP% hits before the boss moves (Hits 3 lands 3 of 6)');
-  assert.equal(text(verdict(DATA, team(['Lead', 100]))),
-    'Fails: 0 of 18 HP% hits before the boss moves: the skills picked have no more');
-  // Nick joins with an A1 before its own turns, so it lands as many hits as one A1 picked holds, but fewer than two do.
-  const nicks = (...slots) => text(verdict(DATA,
-    having(1, { crit: true }, { ...team(['Band', 500, 'A2'], ['Nick', 100, ...slots]), boss: 'Brutal' })));
-  assert.deepEqual([nicks('A1', 'A1'), nicks('A1'), nicks()], [' (Nick lands 1 of 2)', '', ': the skills picked have no more']
-    .map(rest => `Fails: 1 of 18 HP% hits before the boss moves${rest}`));
+  assert.equal(text(verdict(DATA, team(['Lead', 100]))), 'Fails: 0 of 18 HP% hits before the boss moves');  // nobody has any
+  const two = team(['Hitter', 500, 'A2'], ['Hitter', 100, 'A2']);
+  assert.equal(text(verdict(DATA, { ...two, boss: 'Brutal' })),
+    'Fails: 3 of 18 HP% hits before the boss moves (Hitter 1 lands 3 of 6, Hitter 2 lands 0 of 6)');
   const close = { ...YABU.judge(DATA, T), ahead: 0.01 };
   assert.ok(text(PAGE.verdictHtml(DATA, T, close)).includes('the last one less than 0.1 ahead of it'));
   // By which the one is green and the other red.
@@ -342,7 +362,7 @@ test('what is not counted, with its text to read', () => {
     "Not counted, may change the turns: Luck 1's Aura [P], Luck 2's Aura [P], Luck 1's A2"));
   const aura = "Can't be worked out, so not counted: Perhaps.";
   assert.deepEqual(tips(html), [aura, aura, "Does something that can't be worked out, so not counted: Maybe."]);
-  const twin = verdict(DATA, team(['Twin', 500, 'A2', 'A2']));
+  const twin = verdict(DATA, team(['Twin', 500, 'Morph', 'A2']));
   assert.ok(text(twin).endsWith("Not counted, may change the turns: Twin's A2 in the alt form"));
   assert.deepEqual(tips(twin), ["What critical hits bring isn't counted without 100% crit: Bites."]);
 });
@@ -415,7 +435,7 @@ test('the line on a tie names only changes of speed that bring more hits', () =>
   // Hitter 1 is at 700 already.
   assert.ok(tieNote(TIE_OF_THREE, hitting(4)).endsWith(' hits land. 1 less speed for both Reset and Hitter 2 helps.'));
 
-  const neither = { ...team(['Clock', 625, 'A3'], ['Fast', 625, 'A3'], ['Hits', 625, 'A3', 'A3']), boss: 'Brutal' };
+  const neither = { ...team(['Clock', 625, 'A3'], ['Fast', 625, 'A3'], ['Hits', 625, 'A3']), boss: 'Brutal' };
   assert.deepEqual(hits(DATA, neither, at(1, 626, neither), paced([624, 625, 624], neither)), [3, 3, 3]);
   assert.equal(tieNote(neither), 'Clock, Fast and Hits tie on tick 3, and the verdict counts the worst order: Clock first. ' +
     'With Fast first, up to 6 hits land.');
@@ -476,30 +496,36 @@ test("a cell's turn meter, and the Increase SPD it holds", () => {
   assert.ok(text(exact[5]).includes('99.9') && !text(exact[5]).includes('100.0'));
 });
 
-test('a planned skill still on cooldown is named, in red', () => {
-  const html = ticks(DATA, team(['Lead', 500, 'A2', 'A2']));
-  const off = rowsOf(html).filter(row => /class="[^"]*\boff\b/.test(row));
-  assert.equal(off.length, 4);
-  assert.ok(off.every(row => text(row).includes('Lead A1 (A2 on cooldown)')));
+const isOff = row => /class="[^"]*\boff\b/.test(row);
+
+test('a skill still on cooldown that the A1 is used for is named, in red', () => {
+  // Lead has a turn every 3 ticks, 47 of them before the boss's on tick 143, and its A2 on every 5th, from the first on.
+  const off = rowsOf(ticks(DATA, team(['Lead', 500, 'A2']))).filter(isOff);
+  assert.equal(off.length, 37);
+  assert.ok(off.every(row => text(row).endsWith('Lead A1 (A2 on cooldown)')));
+  assert.ok(!rowsOf(ticks(DATA, team(['Lead', 500]))).some(isOff));  // with no number the A1 is no substitute
 });
 
 // What acts on each tick on which a champion does, in words, and whether that is in red.
 const actsOf = (given, data = DATA) => PAGE.ticksTable(data, given, YABU.judge(data, given)).rows
   .filter(({ act }) => act).slice(0, -1).map(({ act }) => act);
 
-test('a planned skill that cannot be used is named, in red', () => {
-  const chief = team(['Chief', 500, 'A3', 'A2'], ['Hitter', 100]);
-  const [first, second] = rowsOf(ticks(DATA, chief)).filter(row => row.includes('class="goes"'));
-  assert.ok(text(first).endsWith("Chief A1 (A3 can't be used)") && /class="[^"]*\boff\b/.test(first));
-  // What its A2 does needs two Hitters.
-  assert.ok(text(second).endsWith('Chief A2') && !/class="[^"]*\boff\b/.test(second));
+test('a skill that cannot be used is named, in red, where it has the flag or no number is any better', () => {
+  // Its first two turns, and whether each is in red. What its A2 does needs two Hitters.
+  const chief = (slots, more) => rowsOf(ticks(DATA, saying(0, more, team(['Chief', 500, ...slots], ['Hitter', 100]))))
+    .filter(row => row.includes('class="goes"')).slice(0, 2).map(row => [text(row).match(/Chief.*$/)[0], isOff(row)]);
+  const waits = ['Chief A1 (A2 on cooldown)', true];
+  assert.deepEqual(chief(['A4', 'A3']), Array(2).fill(["Chief A1 (A4 can't be used)", true]));
+  assert.deepEqual(chief(['A3', 'A2']), [['Chief A2', false], waits]);
+  assert.deepEqual(chief(['A2'], { starts: 'A3' }), [["Chief A2 (A3 can't be used)", true], waits]);
+  assert.deepEqual(chief([], { starts: 'A3' }), [["Chief A1 (A3 can't be used)", true], ['Chief A1', false]]);
 });
 
 test('what a turn did, in words', () => {
   const said = (given, data) => actsOf(given, data)[0];
   assert.equal(said(team(['Cut', 500, 'A2'], ['Hits', 100])), 'Cut A2: cooldowns cut by 2');
   assert.equal(said(team(['Cut', 500, 'A2'])), 'Cut A2');  // there is nobody else
-  const twin = crit => having(0, { crit }, team(['Twin', 500, 'A2', 'A2']));
+  const twin = crit => having(0, { crit }, team(['Twin', 500, 'Morph', 'A2']));
   assert.equal(said(twin(true)), 'Twin Morph, A2: fill, 3 hits (3 of 18)');
   assert.equal(said(twin(false)), 'Twin Morph, A2: 3 hits (3 of 18)');  // no crits, no fill
   assert.equal(said(team(['Hitter', 500, 'A2']), hitting(1)), 'Hitter A2: 1 hit (1 of 18)');
@@ -507,7 +533,7 @@ test('what a turn did, in words', () => {
   assert.equal(said(team(['Nimble', 500, 'A2'])), "Nimble A2: A3's cooldown cut by 1");
   assert.deepEqual(actsOf(team(['Long', 500, 'A3', 'A2', 'A4'], ['Hitter', 100])).slice(0, 3),
     ['Long A3: Increase SPD', 'Long A2: Increase SPD longer', 'Long A4: Increase SPD']);
-  assert.deepEqual(actsOf(team(['Shy', 500, 'A3', 'A3'])).slice(0, 2), ['Shy A3: fill', 'Shy A3']);  // the first time
+  assert.deepEqual(actsOf(team(['Shy', 500, 'A3'])).slice(0, 2), ['Shy A3: fill', 'Shy A3']);  // the first time
 
   // Each thing once, and in one order, whatever comes first and however often.
   const data = dataWith({ Fast: ({ forms: [{ skills }] }) => {
@@ -538,19 +564,18 @@ test('who joins with an A1, in words', () => {
 test("an ally's Extra Turn follows in the action, and both who acted are framed", () => {
   const usher = (ally, does) => {
     const data = does ? dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[1].does = does; } }) : DATA;
-    const three = { ...team(['Usher', 500], ['Hits', 100], ally), boss: 'Brutal' };
-    const given = having(0, { skills: [[{ skill: 'A2', on: 2 }], []] }, three);
+    const given = saying(0, { on: 2 }, { ...team(['Usher', 500, 'A2'], ['Hits', 100], ally), boss: 'Brutal' });
     const row = rowsOf(ticks(data, given)).find(row => row.includes('class="goes"'));
     const framed = row.split('<td').slice(1).flatMap((cell, n) => cell.includes('class="goes"') ? [n - 1] : []);
-    return [actsOf(given, data)[0], framed, ...(/class="[^"]*\boff\b/.test(row) ? ['in red'] : [])];
+    return [actsOf(given, data)[0], framed, ...(isOff(row) ? ['in red'] : [])];
   };
   assert.deepEqual(usher(['Hitter', 300, 'A2']),
     ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
   assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra', to: 'target' }, { do: 'extra' }]),
-    ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18). Usher A1', [0, 2]]);
+    ['Usher A2 on Hitter: Extra Turn. Hitter A2: 3 hits (3 of 18). Usher A1 (A2 on cooldown)', [0, 2], 'in red']);
   assert.deepEqual(usher(['Hitter', 300, 'A2'], [{ do: 'extra' }, { do: 'extra', to: 'target' }]),
-    ['Usher A2 on Hitter, A1: Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2]]);
-  // What is on the ally's plan and can't be used is as red as if it had the turn itself.
+    ['Usher A2 on Hitter, A1 (A2 on cooldown): Extra Turn. Hitter A2: 3 hits (3 of 18)', [0, 2], 'in red']);
+  // An ally's skill that can't be used is as red as if it had the turn itself.
   assert.deepEqual(usher(['Chief', 300, 'A3']),
     ["Usher A2 on Chief: Extra Turn. Chief A1 (A3 can't be used)", [0, 2], 'in red']);
 });
@@ -558,7 +583,7 @@ test("an ally's Extra Turn follows in the action, and both who acted are framed"
 // The tooltip of a skill of the first champion in a team, beside others.
 function skillTip(data, name, slot, { form = 0, beside = [], crit = false } = {}) {
   const given = having(0, { crit }, team([name, 300], ...beside.map(other => [other, 300])));
-  return PAGE.skillTip(data, given, 0, form, YABU.skillOf(YABU.member(data, given, 0).forms[form], slot));
+  return PAGE.skillTip(data, given, 0, YABU.skillOf(YABU.member(data, given, 0).forms[form], slot));
 }
 
 test("a skill's tooltip", () => {
@@ -576,7 +601,6 @@ test("a skill's tooltip", () => {
       'There is nobody else in the team to use it on.'],
     [DATA, 'Late', 'A2', 0, `Nudge\n${none}\nAlso: 15% Increase SPD to everyone for 1 turn`],
     [DATA, 'Twin', 'A2', 0, `Change\n${none}\nAlso: the alt form, with an Extra Turn`],
-    [DATA, 'Twin', 'A3', 1, `Change Back\n${none}\nAlso: the base form, with an Extra Turn`],
     [DATA, 'Twin', 'A2', 1, 'Bite\nTurn Meter fill: 15% to itself for each of 3 critical hits\n' +
       "MAX HP damage: 5% of the target's MAX HP per hit, 3 hits\n" +
       "What critical hits bring isn't counted without 100% crit: Bites."],
@@ -747,12 +771,12 @@ test('what a passive does that is counted, over its champion\'s column of ticks'
   assert.deepEqual(glad(boost, 'Kin', 'Glad'), [`${stronger}, but not twice with another Glad`]);
   assert.deepEqual(said(DATA, ['Glad', 300], ['Glad', 300]), said(DATA, ['Glad', 300]));  // each of the two fills
 
-  // An alt form's only where it is seen, and before what is left out.
+  // An alt form's only where the champion morphs, and before what is left out.
   const twin = dataWith({ Twin: ({ forms: [, { passives }] }) => {
     passives.push({ partly: 'Howl [P]', text: 'Might.' }, { boosts: 'received', part: 0.1 });
   } });
   const lines = (...slots) => tips(rowsOf(ticks(twin, team(['Twin', 300, ...slots])))[0])[1].split('\n').slice(1);
-  assert.deepEqual([lines(), lines('A2')], [[],
+  assert.deepEqual([lines(), lines('Morph')], [[],
     ['Counted: Turn Meter fills this champion receives are 10% stronger', 'Some of Howl [P] is left out on purpose: Might.']]);
 });
 
@@ -772,7 +796,7 @@ test('what a passive does that is left out on purpose, over its champion\'s colu
     passives.push({ partly: `Howl ${n + 1} [P]`, text: 'Might.' });
   }) });
   const howls = [1, 2].map(n => `Howl ${n} [P] is left out on purpose: Might.`);
-  assert.deepEqual([said(twin, ['Twin', 300]), said(twin, ['Twin', 300, 'A2'])], [howls.slice(0, 1), howls]);
+  assert.deepEqual([said(twin, ['Twin', 300]), said(twin, ['Twin', 300, 'Morph'])], [howls.slice(0, 1), howls]);
 });
 
 test('every column says what it is', () => {
@@ -782,9 +806,9 @@ test('every column says what it is', () => {
   }
   assert.match(tips(PAGE.teamHtml(DATA, T))[0], /or type any other name and press Enter\./);
   assert.ok(tips(PAGE.teamHtml(DATA, T)).some(tip => tip.includes('without their fraction')));
-  const [before, after] = tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).slice(-2);
-  assert.match(before, /With nothing lit here, the skill lit after the reset is used first\./);
-  assert.match(after, /or its first, with nothing lit before the reset\./);
+  // How a click numbers, what the numbers do, what the flag does, and what Morph does.
+  assert.deepEqual(tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).at(-1).split('\n').map(line => line.split(/[ ,]/)[0]),
+    ['Click', 'On', 'Point', 'Morph']);
   assert.equal(tips(rowsOf(ticks(DATA, T))[0]).at(-1),
     'Who acts on that tick, with which skill, on whom where it is for one ally, with whose A1 where others attack ' +
     'too, and what it does: Turn Meter fills, Increase SPD, cooldowns cut or reset, Extra Turns for an ally, and HP% hits ' +
@@ -792,13 +816,13 @@ test('every column says what it is', () => {
   assert.ok(tips(PAGE.fightHtml(DATA, T)).some(tip => tip.includes('Commanding Presence does the same')));
   assert.equal(tips(PAGE.fightHtml(DATA, T))[0],
     "The boss's speed is fixed by the difficulty. Decrease SPD doesn't work on it.");
-  assert.equal(tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).at(-3), 'Every hit of this champion is critical, so what its ' +
+  assert.equal(tips(rowsOf(PAGE.teamHtml(DATA, T))[0]).at(-2), 'Every hit of this champion is critical, so what its ' +
     'skills do for each critical hit is counted. Unchecked, it is only named below as not counted.');
 });
 
 test('every control says what it is', () => {
-  const twin = having(5, { name: 'Twin', speed2: 300, skills: picks(['A2', 'A1']) });
-  const whole = having(4, { name: 'Gift', skills: [[{ skill: 'A2', on: 0 }], []] }, twin);
+  const twin = having(5, { name: 'Twin', speed2: 300, ...numbered('Twin', 'Morph') });
+  const whole = saying(4, { on: 0 }, having(4, { name: 'Gift', ...numbered('Gift', 'A2') }, twin));
   const html = PAGE.teamHtml(DATA, whole), names = PAGE.labels(DATA, whole);
   const controls = html.match(/<(input|select|button)\b[^>]*>/g);
   assert.ok(controls.length > 50);
@@ -809,58 +833,112 @@ test('every control says what it is', () => {
   rowsOf(html).slice(1).forEach((row, i) => {
     const [field, ...others] = [...row.matchAll(/aria-label="([^"]*)"/g)].map(([, label]) => label);
     assert.equal(field, `Champion ${i + 1}`);
-    assert.ok(others.length >= 8 && others.every(label => label.startsWith(`${names[i]}: `)), `${others}`);
+    const [flags, rest] = [true, false].map(is => others.filter(label => label.includes(' starts with ') === is));
+    assert.ok(rest.length >= 8 && rest.every(label => label.startsWith(`${names[i]}: `)), `${rest}`);
+    const slots = whole.champions[i].morphs ? [] : YABU.champion(DATA, whole.champions[i].name).forms[0].skills.map(s => s.slot);
+    assert.deepEqual(flags, slots.map(slot => `${names[i]} starts with ${slot}`));
   });
 });
 
 test("the team's table", () => {
   const html = PAGE.teamHtml(DATA, T), [head, ...rows] = rowsOf(html);
-  assert.deepEqual([rows.length, count(head, '<th')], [6, 10]);
-  for (const row of rows) assert.equal(count(row, '<td'), 10);
+  assert.deepEqual([rows.length, count(head, '<th')], [6, 9]);
+  for (const row of rows) assert.equal(count(row, '<td'), 9);
   assert.ok(rows[1].includes('value="330"') && text(rows[1]).includes('355.4'));
-  assert.equal(count(rows[0], 'aria-pressed="true"'), 4);
-  assert.equal(count(rows[0], '>then<'), 2);
+  assert.equal(count(rows[0], 'aria-pressed="true"'), 2);
   assert.equal(count(rows[4], 'aria-pressed="true"'), 1);
-  assert.equal(count(html, 'data-do="speed2"'), 0);
+  assert.equal(count(html, 'data-do="speed2"') + count(html, 'data-do="morph"') + count(html, 'data-do="on"'), 0);
   for (const row of rows) assert.equal(count(row, `<img src="${DATA.images.invigorated}"`), 2);
 
-  const both = having(0, { name: 'Twin', speed2: 320, skills: picks(['A2', 'A2']) });
+  const both = having(0, { name: 'Twin', speed2: 320, ...numbered('Twin') });
   const [, twin] = rowsOf(PAGE.teamHtml(DATA, both));
   assert.ok(twin.includes('data-do="speed2"') && twin.includes('value="320"') && twin.includes('>Morph</button>'));
   const same = team(['Arne the White', 300]);
   assert.ok(!PAGE.teamHtml(GAME, same).includes('data-do="speed2"'));
 });
 
-test('the columns of skills, and a Metamorph in the team, go by the names page.css sizes them by', () => {
-  const [plain, morphs] = [T, team(['Twin', 300])].map(given => PAGE.teamHtml(DATA, given));
-  for (const html of [plain, morphs]) assert.match(html, /<th class="l before".*<th class="l after"/s);
-  assert.deepEqual([plain, morphs].map(html => count(html, '-Morph"')), [0, 2]);  // the ids of its buttons, one a set
+const isA = selector => element => element.matches(selector);
+
+// How the skills of a champion stand on the page, in their order: the slot of each, its number, and what it is by its looks. It
+// is "stuck" where a click gives it no number, and "flagless" where none gives it the flag.
+function skillsOn(page, i = 0) {
+  return page.part(`skills-${i}`).all(isA('span.skill')).map(skill => {
+    const [flag, number] = skill.childNodes, [, ...looks] = skill.getAttribute('class').split(' ');
+    const is = (element, name) => element.getAttribute(name) === 'true';
+    // A screen reader is told the same.
+    assert.deepEqual([is(number, 'aria-pressed'), is(flag, 'aria-pressed')], [looks.includes('lit'), looks.includes('first')]);
+    return [...number.childNodes.map(node => node.textContent), ...looks,
+      is(number, 'aria-disabled') && 'stuck', is(flag, 'aria-disabled') && 'flagless'].filter(Boolean).join(' ');
+  });
+}
+
+test("a champion's skills: which have a number, and which the flag", () => {
+  const drawn = (slots, starts) =>
+    skillsOn(opened(DATA, { hash: linkTo(saying(0, starts && { starts }, team(['Long', 300, ...slots]))) }));
+  assert.deepEqual(drawn([]), ['A1', 'A2', 'A3', 'A4']);
+  assert.deepEqual(drawn(['A3', 'A2'], 'A4'), ['A1', 'A2 2 lit', 'A3 1 lit', 'A4 first']);
+  assert.deepEqual(drawn(['A3', 'A2'], 'A2'), ['A1', 'A2 2 lit first', 'A3 1 lit', 'A4']);
+  assert.deepEqual(drawn(['A4'], 'A1'), ['A1 first', 'A2', 'A3', 'A4 1 lit']);
+
+  // The number is said too. The A1 has none to click for, but its tooltip by the keyboard as well.
+  const page = opened(DATA, { hash: linkTo(team(['Long', 300, 'A3'])) });
+  assert.deepEqual(['A2', 'A3'].map(slot => page.find('number', 0, { slot }).getAttribute('aria-label')),
+    ['Long: A2', 'Long: A3, number 1']);
+  assert.equal(page.find('number', 0, { slot: 'A1' }), null);
+  page.document.focus(page.find('flag', 0, { slot: 'A1' }));
+  page.tab();
+  assert.deepEqual([inUse(page).nodeName, inUse(page).textContent, tipOf(page).split('\n')[0]], ['SPAN', 'A1', 'Hit']);
 });
 
-test('each form goes by its name, before the reset and after it, there and back', () => {
-  // What stands between a champion's groups of buttons, what the groups are called, where the Extra Turn after one leads, and
-  // where the Morph in each does.
-  const says = (...sets) => {
-    const given = team(['Twin', 300]);
-    given.champions[0].skills = picks(...sets);
-    const html = PAGE.teamHtml(DATA, given);
-    return [[...html.matchAll(/class="then"[^>]*>([^<]*)</g)].map(([, word]) => word),
-      [...html.matchAll(/role="group" aria-label="Twin: ([^"]*)"/g)].map(([, called]) => called),
-      thenTips(DATA, given).map(tip => tip.match(/at once(?:, in the (.*?))?\./)[1]),
-      tips(html).flatMap(tip => tip.match(/^Also: the (.*), with an Extra Turn$/m)?.[1] ?? [])];
-  };
-  assert.deepEqual(says(['A2', 'A1'], ['A2']), [['then', 'alt form'],
-    ['before the reset', 'before the reset, then, in the alt form', 'after the reset, in the alt form'],
-    ['alt form'], ['alt form', 'base form', 'base form']]);
-  assert.deepEqual(says(['A2', 'A3', 'A1'], []), [['then', 'then'],
-    ['before the reset', 'before the reset, then, in the alt form', 'before the reset, then', 'after the reset'],
-    ['alt form', 'base form'], ['alt form', 'base form', 'alt form', 'alt form']]);
-  const [head] = rowsOf(ticks(DATA, having(0, { speed2: 290 }, team(['Twin', 300]))));
-  assert.ok(tips(head)[1].includes(' In the alt form: 290, 290.0 with the aura.'));
+test('a champion with an alt form has a Morph, which shows the skills of the form it is for, always in one place', () => {
+  const page = opened(DATA, { hash: linkTo(saying(0, { starts: 'A3' }, team(['Twin', 300, 'A3'], ['Hits', 300]))) });
+  const morph = page.find('morph', 0), cell = page.part('skills-0');
+  const now = () => [skillsOn(page), cell.all(isA('button.flag')).length, morph.getAttribute('aria-pressed'),
+    cell.firstChild.getAttribute('aria-label')];
+  const base = [['A1', 'A3 1 lit first'], 2, 'false', 'Twin: skills'];
+  assert.deepEqual(now(), base);
+  page.click(morph);
+  assert.deepEqual(now(), [['A1', 'A2'], 0, 'true', 'Twin: skills of the alt form']);
+  assert.equal(cell.all(isA('span.flag')).length, 2);  // the room is there, empty
+  assert.equal(inUse(page), morph);
+  page.click(page.find('number', 0, { slot: 'A2' }));
+  page.click(morph);
+  assert.deepEqual(now(), base);
+  assert.deepEqual(ordersOf(page.kept().champions[0]), [['A3'], ['A2']]);
+  assert.ok(!page.find('morph', 1));
+
+  // Where one form has fewer skills than the other, there is room for as many.
+  for (const { name, forms } of GAME.champions.filter(({ forms }) => forms.length > 1)) {
+    const rooms = [[], ['Morph']].map(slots => {
+      const html = PAGE.teamHtml(GAME, team([name, 300, ...slots]));
+      return count(html, '<span class="skill') + count(html, '<span class="gap"');
+    });
+    assert.deepEqual(rooms, Array(2).fill(Math.max(...forms.map(({ skills }) => skills.length - 1))), name);
+  }
+});
+
+test('what a click on a flag or a Morph does, by its tooltip', () => {
+  const tipsOf = (page, ...finds) => finds.map(([what, slot]) => page.find(what, 0, { slot }).getAttribute('data-tip'));
+  const page = opened(DATA, { hash: linkTo(saying(0, { starts: 'A3' }, team(['Twin', 300]))) });
+  assert.deepEqual(tipsOf(page, ['flag', 'A1'], ['flag', 'A3']), ['Click to start with A1, on its first turn.',
+    'Starts with A3, on its first turn. After that, the numbers decide.']);
+  const change = 'Change\nTurn Meter fill: none\nMAX HP damage: none\nAlso: the alt form, with an Extra Turn';
+  const morph = () => tipsOf(page, ['morph'])[0].split('\n\n');
+  assert.deepEqual(morph(), ["Click to morph on its first turn. Its skills here are then the alt form's.", change]);
+  page.click(page.find('morph', 0));
+  assert.deepEqual(morph(),
+    ["Click to stay in the base form. Now it morphs on its first turn, and its skills here are the alt form's.", change]);
+
+  // The flag of a skill that can't be used says why, like the skill.
+  const chief = opened(DATA, { hash: linkTo(saying(0, { starts: 'A4' }, team(['Chief', 300]))) });
+  for (const slot of ['A3', 'A4']) {
+    const [flag, skill] = tipsOf(chief, ['flag', slot], ['number', slot]);
+    assert.ok(flag === skill && /\nCan't be used/.test(flag), slot);
+  }
 });
 
 test('two speeds stand side by side, and tooltips say which form each is for', () => {
-  const twin = having(1, { name: 'Twin', speed: 330, speed2: 320, skills: picks() }, { ...T, presence: 0 });
+  const twin = having(1, { name: 'Twin', speed: 330, speed2: 320, ...numbered('Twin') }, { ...T, presence: 0 });
   // The fields for a speed in a champion's row, with what else stands there, and the speeds with the aura.
   const [first, second] = rowsOf(PAGE.teamHtml(DATA, twin)).slice(2).map(row => {
     const [, speeds, aura] = row.split('<td').slice(1);
@@ -874,58 +952,59 @@ test('two speeds stand side by side, and tooltips say which form each is for', (
     '349.0 / 337.1', ['349.0 in the base form, 337.1 in the alt form.'],  // 19% of 100, and of 90
   ]);
   assert.deepEqual(second, [[['speed', 'Hits 1: speed', '327']], '', [], '345.8', []]);
+  const [head] = rowsOf(ticks(DATA, twin));
+  assert.ok(tips(head)[2].includes(' In the alt form: 320, 337.1 with the aura.'));
 });
 
-test('a skill for one ally has a menu of whom, or nobody to go to', () => {
-  const giver = (...others) => team(['Gift', 300], ...others);
-  const three = having(0, { skills: [[{ skill: 'A2', on: 2 }], []] }, giver(['Hits', 300], ['Hits', 300]));
-  const menu = PAGE.teamHtml(DATA, three).match(/<select data-do="on".*?<\/select>/)[0];
-  assert.equal(text(menu.replace(/<\/option>/g, ' ')).trim(), 'Hits 1 Hits 2');
-  assert.ok(menu.includes('<option value="2" selected>'));
-  assert.ok(!PAGE.teamHtml(DATA, giver(['Hits', 300])).includes('data-do="on"'));
-  assert.equal(count(PAGE.teamHtml(DATA, giver(['Hits', 300])), 'aria-disabled'), 0);
-  assert.equal(count(PAGE.teamHtml(DATA, giver()), 'aria-disabled'), 2);  // before the reset, and after it
-});
-
-// How the button of a skill stands, for the first pick of the first champion.
-function buttonOf(page, slot) {
-  const button = page.find('pick', 0, { set: 0, n: 0, slot }), kinds = (button.getAttribute('class') ?? '').split(' ');
-  const is = name => button.getAttribute(name) === 'true';
-  return [is('aria-pressed') && 'lit', kinds.includes('out') && 'grey', is('aria-disabled') && 'dead',
-    kinds.includes('luck') && 'dot'].filter(Boolean).join(' ');
-}
-
-test('the button of a skill that cannot be used is grey, and does nothing but clear it where it is lit', () => {
-  const page = opened(DATA, { hash: linkTo(team(['Chief', 300], ['Kin', 300])) });
-  const stand = () => ['A1', 'A2', 'A3', 'A4'].map(slot => buttonOf(page, slot));
-  const click = slot => {
-    page.click(page.find('pick', 0, { set: 0, n: 0, slot }));
-    return [stand(), slotsOf(page.kept()?.champions[0] ?? { skills: [] })];
+test('a skill for one ally that has a number or the flag has a menu of whom', () => {
+  const giver = (...slots) => team(['Gift', 300, ...slots], ['Hits', 300], ['Hits', 300]);
+  // Where the menu is, whom it offers, and who is chosen.
+  const menuOf = (data, given) => {
+    const cell = opened(data, { hash: linkTo(given) }).part('skills-0'), [menu] = cell.all(isA('select'));
+    return menu && [cell.childNodes.at(-1) === menu, menu.childNodes.map(option => option.textContent), menu.value];
   };
-  assert.deepEqual(stand(), ['', '', 'grey dead', '']);
-  assert.deepEqual(click('A3'), [['', '', 'grey dead', ''], []]);
-  assert.deepEqual(click('A4'), [['', '', 'grey dead', 'lit'], [['A4', 'A1'], []]]);
+  assert.deepEqual(menuOf(DATA, saying(0, { on: 2 }, giver('A2'))), [true, ['Hits 1', 'Hits 2'], '2']);
+  assert.deepEqual(menuOf(DATA, saying(0, { starts: 'A2', on: 1 }, giver())), [true, ['Hits 1', 'Hits 2'], '1']);
+  assert.equal(menuOf(DATA, saying(0, { starts: 'A1' }, giver())), undefined);
+
+  // It is that of the form that shows.
+  const data = dataWith({ Twin: ({ forms: [{ skills: [, , rest] }] }) => { rest.aim = 'ally'; } });
+  const twin = (...slots) => saying(0, { starts: 'A3', on: 0 }, team(['Twin', 300, ...slots]));
+  assert.deepEqual([menuOf(data, twin()), menuOf(data, twin('Morph', 'A2'))], [[true, ['Twin'], '0'], undefined]);
+});
+
+test('a skill that cannot be used is grey, and a click only takes from it what it has', () => {
+  const page = opened(DATA, { hash: linkTo(team(['Chief', 300], ['Kin', 300])) });
+  const click = (what, slot) => {
+    page.click(page.find(what, 0, { slot }));
+    assert.equal(inUse(page), page.find(what, 0, { slot }));  // it keeps the focus, whatever becomes of it
+    return [skillsOn(page).slice(2), page.kept()?.champions[0].skills[0]];
+  };
+  const [never, dead] = ['A3', 'A4'].map(slot => `${slot} out stuck flagless`);
+  assert.deepEqual(skillsOn(page), ['A1', 'A2', never, 'A4']);
+  for (const what of ['number', 'flag']) assert.deepEqual(click(what, 'A3'), [[never, 'A4'], undefined]);
+  assert.deepEqual(click('number', 'A4'), [[never, 'A4 1 lit'], { order: ['A4'] }]);
+  assert.deepEqual(click('flag', 'A4'), [[never, 'A4 1 lit first'], { order: ['A4'], starts: 'A4' }]);
   page.click(page.find('name', 1));
   page.type('hitter');
   page.enter();
-  assert.deepEqual(stand(), ['', '', 'grey dead', 'lit grey']);
-  for (const time of ['cleared', 'and dead']) {
-    assert.deepEqual(click('A4'), [['', '', 'grey dead', 'grey dead'], [[], []]], time);
-  }
+  assert.deepEqual(skillsOn(page)[3], 'A4 1 lit first out');
+  assert.deepEqual(click('number', 'A4'), [[never, 'A4 first out stuck'], { order: [], starts: 'A4' }]);
+  for (const time of ['cleared', 'and dead']) assert.deepEqual(click('flag', 'A4'), [[never, dead], { order: [] }], time);
+  // Without anybody else a skill for another ally has nobody to go to.
+  assert.deepEqual(skillsOn(opened(DATA, { hash: linkTo(team(['Gift', 300])) })), ['A1', 'A2 out stuck flagless']);
 });
 
-test('only a lit skill that can be used has a dot for what is down to luck', () => {
+test('only a skill with a number or the flag that can be used has a dot for what is down to luck', () => {
   const page = opened(DATA, { hash: linkTo(team(['Dice', 300])) });
-  const stand = (...slots) => slots.map(slot => buttonOf(page, slot));
-  assert.deepEqual(stand('A1', 'A2'), ['', '']);
-  page.click(page.find('pick', 0, { set: 0, slot: 'A1' }));
-  assert.deepEqual(stand('A1', 'A2'), ['lit dot', '']);
-  page.click(page.find('pick', 0, { set: 0, slot: 'A2' }));
-  assert.deepEqual(stand('A1', 'A2'), ['', 'lit']);
+  assert.deepEqual(skillsOn(page), ['A1', 'A2']);
+  page.click(page.find('flag', 0, { slot: 'A1' }));
+  page.click(page.find('number', 0, { slot: 'A2' }));
+  assert.deepEqual(skillsOn(page), ['A1 first luck', 'A2 1 lit']);
 
   const data = dataWith({ Chief: ({ forms: [{ skills }] }) => { skills[3].luck = 0.5; } });
-  assert.deepEqual(['Kin', 'Hits'].map(other =>
-    buttonOf(opened(data, { hash: linkTo(team(['Chief', 300, 'A4'], [other, 300])) }), 'A4')), ['lit dot', 'lit grey']);
+  const pact = other => skillsOn(opened(data, { hash: linkTo(team(['Chief', 300, 'A4'], [other, 300])) }))[3];
+  assert.deepEqual([pact('Kin'), pact('Hits')], ['A4 1 lit luck', 'A4 1 lit out flagless']);
 });
 
 test('whose aura can lead, and what it comes to', () => {
@@ -995,10 +1074,10 @@ test('names and texts come out escaped, wherever they stand', () => {
   };
   const escaped = '&lt;b&gt;&amp;&quot;&#39;', slot = '&quot;&gt;&lt;i&gt;';
   const [first, slow] = ['Brutal', 'Easy'].map(boss => against(boss, 0, 300, 301)), edge = against('Easy', null, 11, 1);
-  assert.ok(first[2].includes(`(${escaped} 1 lands 0 of 18)`));
+  assert.ok(first[2].includes(`(${escaped} 1 lands 0 of 36)`));
   assert.ok(edge[2].includes(`At the edge of what works: ${escaped} 1.`));
   assert.ok(slow[3].includes(
-    `${escaped} 1 ${slot}, with ${escaped} 2&#39;s A1, A1: ${slot}&#39;s cooldown cut by 1, 18 hits`));
+    `${escaped} 1 ${slot}, with ${escaped} 2&#39;s A1, A1 (${slot} on cooldown): ${slot}&#39;s cooldown cut by 1, 18 hits`));
   for (const html of [...first, ...slow, ...edge, PAGE.listsHtml(data)]) {
     assert.ok(html.includes(escaped));
     assert.ok(!html.includes('<i>') && !html.includes(name));
@@ -1012,10 +1091,12 @@ test('a team in a link, there and back', () => {
   assert.deepEqual(relayed(DATA, T), T);
   assert.match(PAGE.encode(T), /^1[\w-]+$/);
   const data = dataWith({ Twin: twin => { twin.name = 'Ash’nar'; } });
-  const twin = having(1, { name: 'Ash’nar', speed2: 300, skills: picks(['A2', 'A2'], ['A3', 'A1']) });
+  const twin = saying(1, { starts: 'A1' },
+    having(1, { name: 'Ash’nar', speed2: 300, ...numbered('Twin', 'A3', 'Morph', 'A2') }));
   assert.deepEqual(relayed(data, twin), twin);
-  const later = having(1, { name: 'Gift', skills: [[], [{ skill: 'A2', on: 3 }]] });
-  assert.deepEqual(relayed(DATA, later), later);
+  for (const given of [gift(3), saying(1, { starts: 'A2', on: 3 }, having(1, { name: 'Gift', ...numbered('Gift') }))]) {
+    assert.deepEqual(relayed(DATA, given), given);
+  }
 });
 
 test('a link that cannot be read gives nothing, and one whose team cannot be played the reason', () => {
@@ -1030,14 +1111,17 @@ test('a link that cannot be read gives nothing, and one whose team cannot be pla
 });
 
 test('a link brings only what a team has', () => {
-  const extra = having(1, { nick: '<b>', skills: [[{ skill: 'A3', on: 2, note: 'x' }], [{ skill: 'A3' }]] });
+  const extra = saying(1, { on: 2, note: 'x' }, having(1, { nick: '<b>', morphs: false }));
   assert.deepEqual(relayed(DATA, { ...extra, title: 'x' }), T);
+  // Whom a skill is used on doesn't count where that has neither a number nor the flag.
+  const idle = having(1, { name: 'Gift', ...numbered('Gift') });
+  assert.deepEqual(relayed(DATA, saying(1, { on: 3 }, idle)), idle);
   // One with no aura gives way to one who has it, if there is one. "None" stays.
   const leader = given => relayed(DATA, given).leader;
   assert.deepEqual([leader({ ...T, leader: 1 }), leader({ ...T, leader: null })], [0, null]);
-  assert.equal(leader({ ...having(0, { name: 'Glad', skills: picks() }), leader: 1 }), null);
+  assert.equal(leader({ ...having(0, { name: 'Glad', ...numbered('Glad') }), leader: 1 }), null);
   // The page shows a second speed where the base speeds differ, so it is there then, and only then.
-  const twin = having(1, { name: 'Twin', skills: picks() });
+  const twin = having(1, { name: 'Twin', ...numbered('Twin') });
   assert.equal(relayed(DATA, twin).champions[1].speed2, 320);
   const same = { ...team(['Arne the White', 300]), boss: 'Hard' };
   assert.ok(!('speed2' in relayed(GAME, having(0, { speed2: 200 }, same)).champions[0]));
@@ -1135,8 +1219,11 @@ test('while a speed cannot count it is marked, and the one from before counts', 
   assert.deepEqual(page.kept(), at(1, 331));
 });
 
+// T with a champion of two speeds for the first hitter.
+const TWIN = having(1, { name: 'Twin', speed: 330, speed2: 300, ...numbered('Twin') });
+
 test("an alt form's speed keeps its distance while the first is typed, and is typed alone", () => {
-  const page = opened(DATA, { hash: linkTo(having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() })) });
+  const page = opened(DATA, { hash: linkTo(TWIN) });
   const speeds = () => ['speed', 'speed2'].map(what => page.kept().champions[1][what]);
   page.click(page.find('speed', 1));
   page.fill('3', '34', '');
@@ -1172,11 +1259,11 @@ test('a champion typed by name comes on Enter, and not before', () => {
   page.type('Gl');
   assert.deepEqual(stateOf(field), ['Gl', 'Fast', 'everyone', false]);
   page.type('ad');
-  assert.deepEqual([page.says('before-0'), page.window.location.hash], ['A1A2A3thenA1A2A3', linkTo(T)]);  // still Fast's
+  assert.deepEqual([skillsOn(page), page.window.location.hash], [['A1', 'A2 2 lit', 'A3 1 lit'], linkTo(T)]);  // still Fast's
   page.enter();
   assert.deepEqual([inUse(page), ...stateOf(field)], [field, 'Glad', 'Glad', 'everyone', false]);
   assert.deepEqual([page.kept().champions[0].name, page.kept().leader], ['Glad', null]);
-  assert.deepEqual([page.says('before-0'), page.says('leader')], ['A1', 'none']);
+  assert.deepEqual([skillsOn(page), page.says('leader')], [['A1'], 'none']);
 
   page.click(field);  // for the list again
   assert.deepEqual(stateOf(field), ['', 'Glad', 'groups', false]);
@@ -1278,9 +1365,12 @@ test('a Journal and boxes set by hand go with their champion', () => {
 
 test('a click on a skill or a gem, which keeps the focus', () => {
   const page = opened(DATA, { hash: linkTo(T) });
-  page.click(page.find('pick', 1, { set: 1, slot: 'A3' }));
-  assert.deepEqual(slotsOf(page.kept().champions[1]), [['A3'], []]);
-  assert.equal(inUse(page), page.find('pick', 1, { set: 1, slot: 'A3' }));
+  const [flag, number] = ['flag', 'number'].map(what => page.find(what, 1, { slot: 'A3' }));
+  for (const [button, held] of [[number, { order: [] }], [flag, { order: [], starts: 'A3' }],
+    [number, { order: ['A3'], starts: 'A3' }], [flag, { order: ['A3'] }]]) {
+    page.click(button);
+    assert.deepEqual([page.kept().champions[1].skills, inUse(page) === button, button.isConnected], [[held], true, true]);
+  }
   page.click(page.find('gem', 1, { n: 1 }));
   assert.equal(page.kept().champions[1].gems, 1);
   assert.equal(inUse(page), page.find('gem', 1, { n: 1 }));
@@ -1350,7 +1440,7 @@ test('why a field is marked is shown beside it, and told, for as long as it is m
 
 // A page with a champion of two speeds: its two fields, what their tooltips say, and one of its gems.
 function openedWithTwin() {
-  const page = opened(DATA, { hash: linkTo(having(1, { name: 'Twin', speed: 330, speed2: 300, skills: picks() })) });
+  const page = opened(DATA, { hash: linkTo(TWIN) });
   const fields = ['speed', 'speed2'].map(what => page.find(what, 1));
   for (const field of fields) putAt(field, 200, 300);
   return { page, fields, says: fields.map(field => field.getAttribute('data-tip')), gem: page.find('gem', 1, { n: 0 }) };
@@ -1473,7 +1563,8 @@ test('a tap on one thing after another shows what each says', () => {
   assert.equal(tap(page.find('gem', 1, { n: 1 })), 'Invigorated: not worn');
   assert.equal(tap(page.find('speed', 1)), null);
 
-  for (const on of [speed, page.find('pick', 1, { set: 0, slot: 'A1' }), page.find('gem', 0, { n: 1 })]) {
+  const a1 = page.part('skill-1-A1').first(isA('span.number'));
+  for (const on of [speed, a1, page.find('flag', 1, { slot: 'A1' }), page.find('gem', 0, { n: 1 })]) {
     const said = tap(on, { x: 100, y: 300 });
     page.drag(on);  // the page from under it
     assert.ok(said && tipOf(page) === null);
@@ -1488,15 +1579,15 @@ test('a tap on one thing after another shows what each says', () => {
 });
 
 // Row 2 has all the gear there is. Another champion's skill is used on it, the first can lead, the last isn't sure.
-const FULL = {
+const FULL = saying(1, { on: 2 }, {
   boss: 'Brutal', leader: 0, presence: 0,
   champions: [
-    own('Fast', 350, picks(['A3', 'A2'], ['A3', 'A1'])),
-    own('Gift', 345, [[{ skill: 'A2', on: 2 }], [{ skill: 'A2', on: 2 }]]),
-    own('Hits', 340, picks(['A3'], ['A3']), { supersonic: true, journal: 4, gems: 1, crit: true }),
-    own('Luck', 335, picks(['A2'], [])),
+    own('Fast', 350, ['A3', 'A2']),
+    own('Gift', 345, ['A2']),
+    own('Hits', 340, ['A3'], { supersonic: true, journal: 4, gems: 1, crit: true }),
+    own('Luck', 335, ['A2']),
   ],
-};
+});
 function typedName(name, given = FULL) {
   const page = opened(DATA, { hash: linkTo(given) });
   page.click(page.find('name', 2));
@@ -1504,18 +1595,18 @@ function typedName(name, given = FULL) {
   return page;
 }
 
-test('a menu that names the champions follows a swap, and keeps what was picked in it', () => {
+test('a menu that names the champions follows a swap, and keeps what was chosen in it', () => {
   const holds = menu => [menu.childNodes.map(option => option.textContent), menu.value];
-  const page = opened(DATA, { hash: linkTo(FULL) }), whom = page.find('on', 1, { set: 1 });
+  const page = opened(DATA, { hash: linkTo(FULL) }), whom = page.find('on', 1);
   page.click(whom);
   page.fill('3');
   page.click(page.find('name', 2));
   page.type('lea');
   page.enter();
   assert.deepEqual(holds(whom), [['Fast', 'Lead', 'Luck'], '3']);
-  assert.equal(whom, page.find('on', 1, { set: 1 }));  // the same one as before
+  assert.equal(whom, page.find('on', 1));  // the same one as before
 
-  const nobody = { ...having(0, { name: 'Glad', skills: picks() }, FULL), leader: null };
+  const nobody = { ...having(0, { name: 'Glad', ...numbered('Glad') }, FULL), leader: null };
   for (const [given, offered, leader] of [
     [FULL, ['Fast 19%', 'Lead 20%', 'none'], '0'],
     [{ ...FULL, leader: null }, ['Fast 19%', 'Lead 20%', 'none'], ''],
@@ -1599,6 +1690,14 @@ test('why a team cannot be shown is said over the one that is, until the user cl
   assert.match(page.says('note'), /^The team in the link can't be shown\. Champion 1: /);
   page.goTo(linkTo(PAGE.DEFAULT));
   assert.deepEqual(left(page), ['', linkTo(PAGE.DEFAULT)]);
+
+  // So it goes for a team that holds its skills in another shape, as in two lists.
+  const lists = having(1, { skills: [[{ skill: 'A3' }], [{ skill: 'A3' }]] }, PAGE.DEFAULT);
+  const why = 'Champion 2 (Gnut): the skills have to be a list, with one entry for each of its forms.';
+  page.goTo(linkTo(lists));
+  assert.deepEqual(left(page), [`The team in the link can't be shown. ${why}`, linkTo(PAGE.DEFAULT)]);
+  assert.deepEqual(left(opened(GAME, { stored: JSON.stringify(lists) })),
+    [`Your last team can't be shown. ${why}`, linkTo(PAGE.DEFAULT)]);
 });
 
 test('a link pasted into the open page opens its team', () => {

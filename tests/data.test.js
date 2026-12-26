@@ -106,8 +106,8 @@ const SKILL = {
 };
 const MARKS = { unsure: isTrue, partly: isTrue, never: isTrue, luck: isPart };  // each asks for a text
 
-// What a skill does, each with the words it has to have, and those it can have. The hits a plan holds are counted without
-// a look at whom a skill is used on, or how often it was, and its forms as if every Metamorph came.
+// What a skill does, each with the words it has to have, and those it can have. A tooltip tells the hits of a skill together,
+// whomever it is used on and however often it was, and every Metamorph comes.
 const isReached = oneOf('all', 'others', 'self', 'target', 'rest');
 const inTeam = { needs: areOthers, unless: areOthers }, given = { ...inTeam, on: isName, notOn: isName, first: isTrue };
 const EFFECTS = {
@@ -179,9 +179,17 @@ test('every form has an A1 that can always stand in for another skill, on no all
     assert.ok(hit, 'no A1');
     assert.ok(!hit.never && !hit.needs, "the A1 can't always be used");
     assert.ok(hit.cooldown === 0, `the A1 has the cooldown ${hit.cooldown}`);
-    assert.ok(!YABU.allies(hit, 0, 2), 'the A1 is used on an ally, whom nobody picks for it');
+    assert.ok(!YABU.allies(hit, 0, 2), 'the A1 is used on an ally, whom nobody can choose for it');
     assert.ok(!YABU.isMorph(hit), 'the A1 is a Metamorph');
     assert.ok(!hit.does.some(e => e.first), 'the A1 does something the first time alone');
+    assert.ok(!hit.does.some(e => e.do === 'extra'), 'the A1 gives an Extra Turn, in which it would come again, without end');
+  });
+});
+
+test('no form has two skills for one ally, as only one can be chosen in it', () => {
+  every(forms(), ({ skills }) => {
+    const forOne = skills.filter(skill => YABU.allies(skill, 0, 2)).map(({ slot }) => slot);
+    assert.ok(forOne.length < 2, `both ${forOne.join(' and ')} are for one ally`);
   });
 });
 
@@ -230,7 +238,7 @@ test('what can be named as not counted has a text, and nothing is both unsure an
 // Whether something comes whoever is in the team, whatever is critical and however often it was used.
 const isSure = thing => !['needs', 'unless', 'on', 'notOn', 'first', 'crits'].some(word => word in thing);
 // For each group, whether a skill belongs there: a fill or a cut has to be sure, but any HP% hits will do, for the page
-// checks 100% crit by that group. Passives don't count: the page picks a skill for who comes.
+// checks 100% crit by that group. Passives don't count: the page gives a number to a skill of who comes.
 const GROUPS = {
   fills: skill => isSure(skill) && skill.does.some(e => e.do === 'fill' && ['all', 'others'].includes(e.to) && isSure(e)),
   hits: skill => skill.does.some(e => e.do === 'hits'),
@@ -256,11 +264,9 @@ test('the champions stand in the order of their names', () => {
 
 // ---- Every skill in a fight
 
-// A boss half as fast as the slowest there is, so that a Metamorph back comes off its cooldown before the fight ends.
-const SLOW = { ...GAME, bosses: { Easy: 60 } };
 const GEAR = { supersonic: true, journal: 6, gems: 1, crit: true };
 const teamOf = (...names) =>
-  ({ boss: 'Easy', leader: 0, presence: 6, champions: names.map(name => own(name, 700, [[], []], GEAR)) });
+  ({ boss: 'Easy', leader: 0, presence: 6, champions: names.map(name => own(name, 700, [], GEAR)) });
 
 const isMet = (needs, ...names) => YABU.areThere(GAME, teamOf(...names), 0, needs);
 
@@ -275,15 +281,18 @@ function withAllies({ name }, skill) {
   return names.length > 1 ? names : [name, name];
 }
 
-// Whether the first of a team uses a skill of a form, the alt form by its Metamorph. Where it doesn't, its A1 has to take
-// the skill's place.
-function isUsed(names, { forms }, form, skill) {
-  const team = teamOf(...names), pick = { skill: skill.slot, on: YABU.allies(skill, 0, names.length)?.at(-1) };
-  team.champions[0].skills[0] = form ? [{ skill: forms[0].skills.find(YABU.isMorph)?.slot }, pick] : [pick];
-  const problem = YABU.problem(SLOW, team);
+// Whether the first of a team uses a skill of a form, which has the only number there, if it can have one. Where it doesn't, its
+// A1 has to take the skill's place.
+function isUsed(names, form, skill) {
+  const team = teamOf(...names), [first] = team.champions, isMorph = YABU.isMorph(skill);
+  if (form || isMorph) first.morphs = true;
+  if (!isMorph && skill.slot !== 'A1') {
+    first.skills[form] = { order: [skill.slot], on: YABU.allies(skill, 0, names.length)?.at(-1) };
+  }
+  const problem = YABU.problem(GAME, team);
   assert.ok(problem === null, problem);
 
-  const { ticks, hits } = YABU.fight(SLOW, team), { tm } = ticks.at(-1);
+  const { ticks, hits } = YABU.fight(GAME, team), { tm } = ticks.at(-1);
   assert.ok([hits, ...ticks.flatMap(tick => tick.tm)].every(Number.isFinite), 'it gives what is no number');
   assert.ok(Math.max(...tm) - tm.at(-1) < 1e-5, "the fight is cut off before the boss's turn");
   const turns = ticks.flatMap(tick => tick.turns).filter(turn => turn.who === 0 && turn.form === form);
@@ -294,11 +303,12 @@ function isUsed(names, { forms }, form, skill) {
 }
 
 test("every skill is used in a fight that goes on to the end, and where it can't be, the A1 takes its place", () => {
-  every(skills(), (skill, form, champion, n) => {
-    const isThere = isUsed(withAllies(champion, skill), champion, n, skill);
+  // But for the Metamorphs of the alt forms, as nobody goes back.
+  every(skills().filter(([, skill, , , n]) => !n || !YABU.isMorph(skill)), (skill, form, champion, n) => {
+    const isThere = isUsed(withAllies(champion, skill), n, skill);
     assert.ok(isThere === !skill.never, skill.never ? 'it is used, but has "never"' : 'it is never used');
     if (!skill.needs) return;
     const { name } = GAME.champions.find(({ name }) => !isMet(skill.needs, champion.name, name));
-    assert.ok(!isUsed([champion.name, name], champion, n, skill), 'it is used without those it needs');
+    assert.ok(!isUsed([champion.name, name], n, skill), 'it is used without those it needs');
   });
 });

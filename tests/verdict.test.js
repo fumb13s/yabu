@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
 const {
-  DATA, near, picks, manyPicks, own, team, T, having, at, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
+  DATA, near, numbered, own, team, T, having, at, saying, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
 } = require('./helpers.js');
 
 const everyone = of => of.champions.map((_, i) => i);
@@ -22,8 +22,8 @@ const hair = speed => ({ ...team(['Lead', 500, 'A2'], ['Hitter', 240, 'A2'], ['C
 const EDGE = receiving({ Second: 0.09333338333333333, Cut: 0.09333333333333332 });
 const edge = speed => ({
   boss: 'Brutal', leader: null, presence: 0,
-  champions: [own('Reset', 490, picks(['A2']), { supersonic: true }), own('Second', speed, picks(['A3'])),
-    own('Hitter', 240, picks(['A2'])), own('Cut', 260, picks())],
+  champions: [own('Reset', 490, ['A2'], { supersonic: true }), own('Second', speed, ['A3']), own('Hitter', 240, ['A2']),
+    own('Cut', 260, [])],
 });
 
 // Teams in which others act on a champion's turn, or what comes hangs on the turns before it, each against a boss of its own
@@ -36,15 +36,13 @@ const against = (boss, count, given) => [{
   bosses: { Easy: boss },
 }, given];
 const OUT_OF_TURN = [
-  against(150, 3, having(1, { crit: true },
-    team(['Band', 340, 'A2', 'A4', 'A4'], ['Nick', 390], ['Hitter', 280, 'A2', 'A2']))),
-  against(150, 6, having(0, { skills: [[{ skill: 'A2', on: 1 }, { skill: 'A3', on: 3 }, { skill: 'A3', on: 1 }], []] },
-    team(['Usher', 290], ['Hitter', 300, 'A2', 'A2', 'A2'], ['Hitter', 150, 'A2', 'A2'], ['Reset', 170, 'A2', 'A2']))),
-  against(150, 9, team(['Long', 310, 'A3', 'A4'], ['Hitter', 320, 'A2', 'A2'], ['Reset', 160, 'A2'])),
-  against(150, 9, team(['Long', 310, 'A3', 'A2', 'A4'], ['Hitter', 320, 'A2', 'A2'], ['Reset', 160, 'A2'])),
-  against(200, 6, team(['Shy', 340, 'A3', 'A3', 'A2'], ['Hitter', 430, 'A2', 'A2'], ['Reset', 210, 'A2', 'A2'])),
-  against(150, 9, team(['Shy', 330, 'A2', 'A2'], ['Shy', 170, 'A2', 'A3', 'A3'], ['Hitter', 380, 'A2', 'A2'],
-    ['Reset', 160, 'A2', 'A2'])),
+  against(150, 3, having(1, { crit: true }, team(['Band', 340, 'A2', 'A4'], ['Nick', 390], ['Hitter', 280, 'A2']))),
+  against(150, 6, saying(0, { on: 1, starts: 'A2' },
+    team(['Usher', 290, 'A3', 'A2'], ['Hitter', 300, 'A2'], ['Hitter', 150, 'A2'], ['Reset', 170, 'A2']))),
+  against(150, 9, team(['Long', 310, 'A3', 'A4'], ['Hitter', 320, 'A2'], ['Reset', 160, 'A2'])),
+  against(150, 9, team(['Long', 310, 'A3', 'A2', 'A4'], ['Hitter', 320, 'A2'], ['Reset', 160, 'A2'])),
+  against(200, 6, team(['Shy', 340, 'A3', 'A2'], ['Hitter', 430, 'A2'], ['Reset', 210, 'A2'])),
+  against(150, 9, team(['Shy', 330, 'A2'], ['Shy', 170, 'A2', 'A3'], ['Hitter', 380, 'A2'], ['Reset', 160, 'A2'])),
 ];
 
 test('a team that works, and one whose third hitter is too slow', () => {
@@ -79,7 +77,7 @@ test('the nearest speed that mends a failing team', () => {
 
 test('the speeds are those that a verdict at every one of them gives', () => {
   // The last hitter bites in its alt form, where it is 10 slower: it works from 312 to 415, and from 451 up.
-  const twin = having(3, { name: 'Twin', crit: true, skills: picks(['A2', 'A2'], ['A2']) });
+  const twin = having(3, { name: 'Twin', crit: true, ...numbered('Twin', 'Morph', 'A2') });
   for (const [data, given] of [
     ...[T, at(1, 327), at(3, 470), having(2, { speed: 330 }, at(3, 330)), twin].map(given => [DATA, given]),
     ...[240, 250, 260].map(speed => [HAIR, hair(speed)]),
@@ -143,9 +141,10 @@ test('a speed that makes exactly 100 on paper is too slow', () => {
 });
 
 test('the speed in the alt form moves with the one that is tried', () => {
-  // It bites in its second turn, for which its turn meter grows at the alt form's speed: 11 is enough against 10.
-  const data = dataWith({ Twin: ({ forms: [, { skills }] }) => { skills[1].does[0].count = 18; } });
-  const twin = (speed, speed2) => having(0, { speed2 }, team(['Twin', speed, 'A2', 'A1', 'A2']));
+  // Nine hits land in the Extra Turn, and nine in its second turn, for which its turn meter grows at the alt form's speed: 11
+  // is enough against 10.
+  const data = dataWith({ Twin: ({ forms: [, { skills }] }) => { skills[0].does = [{ do: 'hits', count: 9, part: 0.1 }]; } });
+  const twin = (speed, speed2) => having(0, { speed2 }, team(['Twin', speed, 'Morph']));
   assert.deepEqual(YABU.worksAt(data, twin(500, 20), 0), [491, null]);
   assert.equal(YABU.fixedAt(data, twin(485, 5), 0), 491);
 });
@@ -189,11 +188,63 @@ test('of orders with as many hits, the worst is the one least ahead of the boss'
   }
 });
 
-test('the hits planned are those of each skill in the form its user will be in', () => {
-  const twin = team(['Twin', 12, 'A2', 'A2', 'A3', 'A2', 'A2']);  // Change, Bite, Change Back, Change, Bite
-  const { hits, short } = YABU.judge(DATA, twin);
-  assert.equal(hits, 3);
-  assert.deepEqual(short, [{ who: 0, landed: 3, planned: 6 }]);
+// How many hits two turns of a champion hold. It is too slow to act before the boss, so that it lands none of them.
+function plannedIn(data, slots, starts, name = 'Fast') {
+  const given = saying(0, starts && { starts }, team([name, 1, ...slots], ['Cut', 1]));
+  const { hits, short } = YABU.judge(data, { ...given, boss: 'Brutal' });
+  assert.equal(hits, 0);
+  return short[0]?.planned ?? 0;
+}
+// The data with a Fast whose A2 lands 3 hits and its A1 so many, and whose A3 does something, an Extra Turn if nothing is said.
+const fastWith = (count, ...does) => dataWith({ Fast: ({ forms: [{ skills: [hit, dash, rush] }] }) => {
+  const hits = count => ({ do: 'hits', count, part: 0.1 });
+  hit.does = count ? [hits(count)] : [];
+  dash.does = [hits(3)];
+  rush.does = does.length ? does : [{ do: 'extra' }];
+} });
+
+test('the hits planned are those of two turns, with the Extra Turns a champion gives itself', () => {
+  const data = fastWith(0);
+  assert.equal(plannedIn(data, ['A3', 'A2']), 6);        // A3, A2, and again
+  assert.equal(plannedIn(data, ['A2', 'A3']), 6);        // A2 alone, twice, as it comes first
+  assert.equal(plannedIn(data, ['A3']), 0);              // the A1 in the Extra Turn has no hits
+  assert.equal(plannedIn(data, ['A2']), 6);
+  assert.equal(plannedIn(data, []), 0);
+
+  // An A1 with a hit ends a turn in which nothing else is left.
+  const nick = fastWith(1);
+  assert.equal(plannedIn(nick, ['A3', 'A2']), 6);
+  assert.equal(plannedIn(nick, ['A3']), 2);
+  assert.equal(plannedIn(nick, []), 2);
+
+  // The flag counts for the first of the two.
+  assert.equal(plannedIn(nick, ['A3', 'A2'], 'A1'), 4);  // the A1, then A3 and A2
+  assert.equal(plannedIn(data, ['A2'], 'A3'), 6);        // A3 and A2, then A2
+  assert.equal(plannedIn(data, [], 'A2'), 3);
+  assert.equal(plannedIn(DATA, ['A3'], 'A2', 'Nimble'), 3);  // its A2 has no hits, and gives no Extra Turn
+});
+
+test('the hits planned count an Extra Turn as often as it comes in a fight', () => {
+  const extra = { do: 'extra' }, once = { do: 'extra', once: true };
+  assert.equal(plannedIn(fastWith(0, { ...extra, first: true }), ['A3', 'A2']), 3);  // A3 and A2, then A3 alone
+  assert.deepEqual([[extra, extra], [extra, once], [once]].map(does => plannedIn(fastWith(1, ...does), ['A3'])), [4, 2, 2]);
+  assert.equal(plannedIn(fastWith(1, { ...extra, needs: { allies: 1, names: ['Kin'] } }), ['A3', 'A2']), 0);
+  // One for an ally is none of its own.
+  const usher = dataWith({ Usher: ({ forms: [{ skills }] }) => { skills[0].does = [{ do: 'hits', count: 1, part: 0.1 }]; } });
+  const slow = saying(0, { on: 1 }, team(['Usher', 1, 'A2'], ['Cut', 1]));
+  assert.deepEqual(YABU.judge(usher, { ...slow, boss: 'Brutal' }).short, []);
+  // With an A1 that gives one there would be no end of them. It comes twice, then.
+  const endless = fastWith(1);
+  YABU.champion(endless, 'Fast').forms[0].skills[0].does.push(extra);
+  assert.equal(plannedIn(endless, []), 4);
+});
+
+test('the hits planned of a champion that morphs are those of its alt form, from its first turn on', () => {
+  assert.equal(plannedIn(DATA, ['Morph', 'A2'], undefined, 'Twin'), 6);
+  assert.equal(plannedIn(DATA, ['Morph'], undefined, 'Twin'), 0);
+  const data = dataWith({ Twin: ({ forms: [{ skills }] }) => { skills[2].does = [{ do: 'hits', count: 5, part: 0.1 }]; } });
+  assert.equal(plannedIn(data, ['A3', 'Morph', 'A2'], 'A3', 'Twin'), 6);
+  assert.equal(plannedIn(data, ['A3'], undefined, 'Twin'), 10);
 });
 
 test('the hits planned are those that come in this team', () => {
@@ -201,53 +252,61 @@ test('the hits planned are those that come in this team', () => {
   // The boss acts on tick 5, before Hitter does.
   const short = ally => YABU.judge(data, { ...team(['Hitter', 300, 'A2'], [ally, 100]), boss: 'Brutal' }).short;
   assert.deepEqual(short('Cut'), []);
-  assert.deepEqual(short('Kin'), [{ who: 0, landed: 0, planned: 3 }]);
+  assert.deepEqual(short('Kin'), [{ who: 0, landed: 0, planned: 6 }]);
+  // A skill that can't be used here has none of its hits planned.
+  const chief = dataWith({ Chief: ({ forms: [{ skills }] }) => {
+    for (const skill of skills.slice(2)) skill.does = [{ do: 'hits', count: 3, part: 0.1 }];
+  } });
+  assert.equal(plannedIn(chief, ['A3', 'A4'], 'A4', 'Chief'), 0);
 });
 
-test('who lands fewer hits than its picks hold, with any A1 counted, and whether picks with hits are still to come', () => {
-  const data = { ...dataWith({ Nick: ({ forms: [{ skills }] }) => {
-    skills.push({ slot: 'A2', name: 'Stab', cooldown: 4, aim: 'enemy', does: [{ do: 'hits', count: 3, part: 0.1 }] },
-      { slot: 'A3', name: 'Rest', cooldown: 4, aim: 'none', does: [] });
-  } }), bosses: { Easy: 110 } };
-  // Nick acts on ticks 3, 6, 9 and 12, and the boss on tick 13, before a skill used once is ready again.
-  for (const [slots, hits, short, hasMore] of [
-    [['A1', 'A2', 'A1', 'A2'], 6, [{ who: 0, landed: 6, planned: 8 }], true],
-    [['A2', 'A2'], 6, [], true],         // one A2, and three A1s in place of the other: as many as two hold
-    [['A2'], 6, [], false],
-    [['A1', 'A2', 'A1'], 6, [], false],
-    [['A3', 'A3'], 3, [], false],        // the pick still to come has no hits
+test('who lands fewer hits than two turns hold, with every hit of an A1 counted', () => {
+  // Nick acts on ticks 3 and 6, and the boss on tick 7, or as late as 10 or 13. Its A1 has 1 hit and its A2 has 3.
+  const data = dataWith({ Nick: ({ forms: [{ skills }] }) => {
+    skills.push({ slot: 'A2', name: 'Stab', cooldown: 4, aim: 'enemy', does: [{ do: 'hits', count: 3, part: 0.1 }] });
+  } });
+  for (const [boss, slots, landed, short] of [
+    [210, ['A2'], 4, [{ who: 0, landed: 4, planned: 6 }]],
+    [210, [], 2, []],
+    [150, ['A2'], 5, [{ who: 0, landed: 5, planned: 6 }]],  // with a turn on tick 9
+    [110, ['A2'], 6, []],                                   // and on tick 12: three A1s are as good as an A2
   ]) {
-    const judged = YABU.judge(data, team(['Nick', 500, ...slots]));
-    assert.deepEqual([judged.hits, judged.short, judged.hasMore], [hits, short, hasMore]);
+    const judged = YABU.judge({ ...data, bosses: { Easy: boss } }, team(['Nick', 500, ...slots]));
+    assert.deepEqual([judged.hits, judged.short], [landed, short], `${boss} ${slots}`);
   }
 });
 
 test('a hit of a joined A1 is one of those its owner lands', () => {
-  const nicks = (...slots) => {
-    const { hits, short, hasMore } =
-      YABU.judge(DATA, { ...team(['Band', 500, 'A2'], ['Nick', 100, ...slots]), boss: 'Brutal' });
-    return [hits, short, hasMore];
+  const nicks = (...bands) => {
+    const given = team(...bands.map(speed => ['Band', speed, 'A2']), ['Nick', 100]);
+    const { hits, short } = YABU.judge(DATA, { ...given, boss: 'Brutal' });
+    return [hits, short];
   };
-  assert.deepEqual(nicks('A1', 'A1'), [1, [{ who: 1, landed: 1, planned: 2 }], true]);
-  assert.deepEqual(nicks('A1'), [1, [], true]);
-  assert.deepEqual(nicks(), [1, [], false]);
+  assert.deepEqual(nicks(500), [1, [{ who: 1, landed: 1, planned: 2 }]]);
+  assert.deepEqual(nicks(500, 490), [2, []]);
 });
 
 test('why a team cannot be played', () => {
-  const twin = (...slots) => having(1, { name: 'Twin', skills: picks(slots) });
+  // A Twin with some skills numbered in each form, and a Hits, a Twin or a Gift with anything at all in place of its skills.
+  const twin = (...slots) => having(1, { name: 'Twin', ...numbered('Twin', ...slots) });
+  const holding = (skills, name = 'Hits') => having(1, { name, skills });
+  const FORMLESS = 'the skills have to be a list, with one entry for each of its forms';
   for (const [given, line] of [
     [T, null],
     [{ ...T, leader: null }, null],
     [{ ...T, leader: 5 }, null],  // one with no aura
     [{ ...T, presence: 0, champions: [T.champions[0]] }, null],
-    [having(1, { skills: [[], []] }), null],
-    [having(1, { skills: [[{ skill: 'A3', on: 9 }], []] }), null],
+    [holding([{ order: [] }]), null],
+    [holding([{ order: ['A3'], starts: 'A3', on: 9 }]), null],  // its A3 isn't for an ally
+    [holding([{ order: [], starts: 'A1' }]), null],
+    [having(1, { morphs: false }), null],
     [having(1, { journal: 6, gems: 1 }), null],
     [having(1, { gems: 2 }), null],
-    [having(1, { name: 'Twin', speed2: 700, skills: picks(['A2', 'A2'], ['A3', 'A2']) }), null],
+    [having(1, { speed2: 700 }, twin('A3', 'Morph', 'A2')), null],
+    [having(1, { morphs: false }, twin('A3')), null],
     [gift(0), null],
-    [having(1, { name: 'Chief', skills: picks(['A3', 'A4']) }), null],  // neither can be used in this team
-    [having(1, { skills: manyPicks(150, 50) }), null],
+    [holding([{ order: ['A4', 'A3', 'A2'], starts: 'A3' }], 'Chief'), null],  // two of them can't be used in this team
+    [holding([{ order: [], on: 6 }], 'Gift'), null],            // whom it is used on doesn't matter, as it isn't used
 
     [[T], "This isn't a team"],
     [{ ...T, boss: 'Nightmare' }, 'The boss has to be one of Easy, Brutal'],
@@ -268,7 +327,7 @@ test('why a team cannot be played', () => {
     [having(1, { speed: 701 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
     [having(1, { speed: 330.5 }), 'Champion 2 (Hits): the speed has to be a whole number from 1 to 700'],
     [having(1, { speed2: 320 }), 'Champion 2 (Hits): it has no alt form for a second speed'],
-    ...[0, null].map(speed2 => [having(1, { name: 'Twin', speed2, skills: [[], []] }),
+    ...[0, null].map(speed2 => [having(1, { speed2 }, twin()),
       'Champion 2 (Twin): the speed in the alt form has to be a whole number from 1 to 700']),
     [having(1, { supersonic: 'yes' }), 'Champion 2 (Hits): Supersonic has to be true or false'],
     [having(1, { crit: undefined }), 'Champion 2 (Hits): 100% crit has to be true or false'],
@@ -276,18 +335,30 @@ test('why a team cannot be played', () => {
     [having(1, { gems: 3 }), 'Champion 2 (Hits): the Invigorated gems have to be a whole number from 0 to 2'],
     [having(1, { gems: 2, journal: 1 }), 'Champion 2 (Hits): beside a Journal there is room for 1 Invigorated gem, not 2'],
 
-    [having(1, { skills: [[]] }), 'Champion 2 (Hits): the skills have to be two lists, before the reset and after it'],
-    [having(1, { skills: [{ skill: 'A3' }, []] }),
-      'Champion 2 (Hits): the skills have to be two lists, before the reset and after it'],
-    [having(1, { skills: manyPicks(150, 51) }), 'Champion 2 (Hits): it can have at most 200 skills picked, not 201'],
-    [having(1, { skills: [[], [null]] }), 'Champion 2 (Hits): a pick has no skill'],
-    [having(1, { skills: picks(['A2']) }), 'Champion 2 (Hits): it has no skill "A2"'],
-    [twin('A3'), 'Champion 2 (Twin): it has no skill "A3" in its base form'],
-    [twin('A2', 'A2', 'A3', 'A3'), 'Champion 2 (Twin): it has no skill "A3" in its base form'],
-    [twin('A2', 'A4'), 'Champion 2 (Twin): it has no skill "A4" in its alt form'],
-    [gift(), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
-    [gift(6), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
-    [gift(1), 'Champion 2 (Gift): its A2 needs another ally to be used on'],  // itself
+    ...[undefined, 'A3', { order: ['A3'] }, [], [{ order: ['A3'] }, { order: [] }], [null], [['A3']], [{}], [{ order: 'A3' }],
+      [{ order: ['A3', null] }], [{ order: [{ skill: 'A3' }] }], [{ order: ['A3'], starts: null }],
+      [[{ skill: 'A3' }], [{ skill: 'A3' }]],
+    ].map(skills => [holding(skills), `Champion 2 (Hits): ${FORMLESS}`]),
+    ...[[{ order: ['A3'] }], [[{ skill: 'A2' }], []]].map(skills => [holding(skills, 'Twin'), `Champion 2 (Twin): ${FORMLESS}`]),
+    [holding([{ order: ['A3', 'A9'] }]), 'Champion 2 (Hits): it has no skill "A9"'],
+    [holding([{ order: ['A3'], starts: 'A9' }]), 'Champion 2 (Hits): it has no skill "A9"'],
+    [holding([{ order: [], starts: '\u001b[2J' }]), 'Champion 2 (Hits): it has no skill "?[2J"'],
+    [twin('A3', 'A9'), 'Champion 2 (Twin): it has no skill "A9" in its base form'],
+    [twin('A3', 'Morph', 'A9'), 'Champion 2 (Twin): it has no skill "A9" in its alt form'],
+    [holding([{ order: ['A3', 'A1'] }]), "Champion 2 (Hits): its A1 can't have a number"],
+    [twin('Morph', 'A1'), "Champion 2 (Twin): its A1 can't have a number"],
+    ...[[twin('A2'), 'A2'], [saying(1, { starts: 'A2' }, twin()), 'A2'], [twin('Morph', 'A3'), 'A3']].map(([given, slot]) =>
+      [given, `Champion 2 (Twin): its ${slot} can't have a number or the flag, as it is its Metamorph`]),
+    [holding([{ order: ['A3', 'A3'] }]), 'Champion 2 (Hits): its A3 has more than one number'],
+    [holding([{ order: Array(1e5).fill('A3') }]), 'Champion 2 (Hits): its A3 has more than one number'],
+    [holding([{ order: [] }, { order: ['A2'], starts: 'A2' }], 'Twin'),
+      'Champion 2 (Twin): only a skill of its base form can have the flag'],
+    ...[undefined, 6, 1, '0'].map(on =>                          // place 1 is its own
+      [gift(on), 'Champion 2 (Gift): its A2 needs another ally to be used on']),
+    [holding([{ order: [], starts: 'A2' }], 'Gift'), 'Champion 2 (Gift): its A2 needs another ally to be used on'],
+    [having(1, { morphs: true }), 'Champion 2 (Hits): it has no alt form to morph to'],
+    ...[null, 1, 'true'].map(morphs =>
+      [having(1, { morphs }, twin()), 'Champion 2 (Twin): whether it morphs has to be true or false']),
   ]) assert.equal(YABU.problem(DATA, given), line);
 
   const any = dataWith({ Gift: ({ forms: [{ skills }] }) => { skills[1].aim = 'ally'; } });
@@ -296,13 +367,10 @@ test('why a team cannot be played', () => {
 });
 
 test('whatever a link holds, it is either named as a problem or played', () => {
-  const whole = {
+  const whole = saying(0, { starts: 'A1' }, saying(1, { starts: 'A2', on: 0 }, {
     boss: 'Brutal', leader: 0, presence: 6,
-    champions: [
-      { ...own('Twin', 350, picks(['A2', 'A2'], ['A3'])), speed2: 340 },
-      own('Gift', 340, [[{ skill: 'A2', on: 0 }], []]),
-    ],
-  };
+    champions: [own('Twin', 350, ['A3', 'Morph', 'A2'], { speed2: 340 }), own('Gift', 340, ['A2'])],
+  }));
   const deep = JSON.parse('['.repeat(1e5) + ']'.repeat(1e5));
   const odd = [undefined, null, true, 0, -1, 1, 1.5, 7, Infinity, '', 'A1', '__proto__', [], [[], []], { length: 1 },
     JSON.parse('{"__proto__": 1}'), deep];

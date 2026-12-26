@@ -63,12 +63,7 @@ th { width: 1px; background: var(--bg-tertiary); }
 th:last-child, #ticks th { width: auto; }
 #ticks th:first-child, #ticks th.boss { width: 1px; }
 #ticks th:last-child { width: 18rem; }
-/* Room for a "then", so that nothing moves as one comes or goes, in a window wide enough for it: three skills twice, or with
-   a Metamorph in the team four twice, and after the reset the alt form's four with its name. */
-th.before { width: 16.5rem; }
-#team:has([id$="-Morph"]) th.before { width: 23.5rem; }
-#team:has([id$="-Morph"]) th.after { width: 14.6rem; }
-th:not(.boss) .speeds { display: inline-block; min-width: 9.2ch; }  /* likewise for "356 (380.1)" while one is typed */
+th:not(.boss) .speeds { display: inline-block; min-width: 9.2ch; }  /* room for "356 (380.1)" while a speed is typed */
 th b { font-weight: 600; }
 .l { text-align: left; }
 .c { text-align: center; }
@@ -120,28 +115,44 @@ input[data-do=speed2] { margin-left: .3rem; }
 .gem[aria-disabled=true] { cursor: not-allowed; }
 .gem[aria-disabled=true] img { opacity: .12; }
 
-.seg {
-  display: inline-flex; overflow: hidden; vertical-align: middle;
-  border: 1px solid var(--border); border-radius: 6px;
+/* A champion's skills, then its Morph. Each has one width, lit or not, so that nothing moves on a click. */
+.seg, .morph { border: 1px solid var(--border); border-radius: 6px; vertical-align: middle; }
+.seg { display: inline-flex; overflow: hidden; }
+.seg + select, .morph + select { vertical-align: middle; }
+.skill, .gap, .morph { width: 3.9rem; }
+.gap { display: inline-block; }
+.skill, .morph { background: var(--bg-primary); color: var(--text-secondary); }
+.skill { position: relative; display: flex; border-left: 1px solid var(--border); }
+.skill:first-child { border-left: 0; }
+.skill button, .morph { font: inherit; padding: .12rem 0; cursor: pointer; }
+.skill button { border: 0; background: none; color: inherit; }
+.skill button[aria-disabled=true] { cursor: not-allowed; }
+/* The room for the flag, then the skill's name with its number at the right. */
+.flag { flex: none; display: flex; align-items: center; justify-content: center; width: calc(14px + .32rem); }
+.skill .number {
+  flex: auto; display: flex; align-items: center; justify-content: space-between; padding: .12rem .3rem .12rem .2rem;
 }
-.seg button {
-  font: inherit; border: 0; border-left: 1px solid var(--border); padding: .12rem .5rem; cursor: pointer;
-  position: relative; background: var(--bg-primary); color: var(--text-secondary);
+.badge {
+  flex: none; width: 14px; height: 14px; border-radius: 50%;
+  font-size: 10.5px; line-height: 14px; font-weight: 700; text-align: center;
 }
-.seg button:first-child { border-left: 0; }
-.seg button[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }
-.seg button.out { opacity: .4; }     /* it can't be used */
-.seg button[aria-disabled=true] { cursor: not-allowed; }
+/* The flag is faint where a click would set it. */
+.flag .badge { opacity: 0; }
+.skill:not(.first, .out):hover .flag .badge, .flag:focus-visible .badge { opacity: .4; }
+.skill:not(.out) .flag:hover .badge { opacity: 1; box-shadow: inset 0 0 0 1px currentColor; }
+
+.skill.first { background: var(--selected-bg); color: var(--text-primary); }
+.skill.first .flag .badge { opacity: 1; background: var(--accent); color: #fff; }
+.skill.lit, .morph[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }
+.skill.lit .number .badge, .skill.lit.first .flag .badge { background: #fff; color: var(--accent); }
+.skill.out { opacity: .4; }          /* it can't be used */
 /* Something it does is down to luck: a dot in its corner, which takes no room. */
-.seg button.luck::after {
-  content: ''; position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%;
+.skill.luck::after {
+  content: ''; position: absolute; top: 2px; right: 1px; width: 5px; height: 5px; border-radius: 50%;
   background: var(--warning);
 }
-.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.seg button[aria-pressed=true]:focus-visible { outline-color: #fff; }
-.seg + select, .then { vertical-align: middle; }
-.then { color: var(--text-secondary); margin: 0 .35rem; }
-.then:first-child { margin-left: 0; }
+.skill :focus-visible, .morph:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.skill.lit :focus-visible, .morph[aria-pressed=true]:focus-visible { outline-color: #fff; }
 
 #verdict { margin: 1rem 0 .7rem; }
 .verdict { font-size: 1.1rem; font-weight: 600; margin-bottom: .1rem; }

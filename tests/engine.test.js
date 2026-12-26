@@ -2,14 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const YABU = require('../engine.js');
-const { DATA, near, team, having, dataWith, ALL_AT_ONCE } = require('./helpers.js');
+const { DATA, near, team, having, saying, dataWith, ALL_AT_ONCE } = require('./helpers.js');
 const CASES = require('./cases.json');
 
 const all = fight => fight.ticks.flatMap(tick => tick.turns);
 const teamOf = name => CASES.find(c => c.name === name).team;
 
-// A case's turns are [place or "boss", tick, turn meter]; its slots [place, form, slot, the planned one that waits], one a
-// turn, Extra Turns among them.
+// A case's turns are [place or "boss", tick, turn meter]; its slots [place, form, slot, the one on cooldown that it uses its A1
+// for], one a turn, Extra Turns among them.
 for (const { name, team: given, turns, slots, hits, uncounted } of CASES) {
   test(name, () => {
     const boss = given.champions.length;
@@ -81,8 +81,9 @@ test('Increase SPD made longer', () => {
 test('Increase SPD shared, with the turns it has left', () => {
   const shared = (data, ...second) => hasteOn(7, YABU.fight(data, team(['Long', 500, 'A3', 'A4'], second)));
   assert.deepEqual(shared(DATA, 'Hitter', 300), [[30, 1], [30, 2]]);  // on tick 6 Long had 2 left, and that turn took one
-  // A turn later Long has 1 left, which ends with that turn.
-  assert.deepEqual(hasteOn(10, YABU.fight(DATA, team(['Long', 500, 'A3', 'A1', 'A4'], ['Hitter', 300]))), [null, [30, 1]]);
+  // With a turn between the two, for a skill that does nothing, Long has 1 left, which ends with that turn.
+  const idle = dataWith({ Long: ({ forms: [{ skills }] }) => { skills[1].does = []; } });
+  assert.deepEqual(hasteOn(10, YABU.fight(idle, team(['Long', 500, 'A3', 'A2', 'A4'], ['Hitter', 300]))), [null, [30, 1]]);
   // One who placed its own on tick 4 keeps it where it lasts longer.
   for (const [turns, left] of [[3, 3], [1, 2]]) {
     const data = dataWith({ Lead: ({ forms: [{ skills }] }) => { Object.assign(skills[2].does[0], { turns, to: 'self' }); } });
@@ -93,23 +94,25 @@ test('Increase SPD shared, with the turns it has left', () => {
 });
 
 test('the hits add up, and the 18th tells how far ahead of the boss it lands', () => {
-  const fight = YABU.fight(DATA, team(['Hitter', 500, 'A2', 'A2', 'A2', 'A2', 'A2', 'A2', 'A2']));
+  // The boss acts on tick 143. Hitter has a turn every 3 ticks, 47 in all, and its A2 on every 4th, from the first on.
+  const fight = YABU.fight(DATA, team(['Hitter', 500, 'A2']));
   assert.deepEqual(all(fight).filter(t => t.hits).map(t => [t.hits, t.sum]),
-    [[3, 3], [3, 6], [3, 9], [3, 12], [3, 15], [3, 18], [3, 21]]);
+    [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36].map(sum => [3, sum]));
   assert.equal(all(fight)[1].sum, 3);
-  assert.equal(fight.hits, 21);
-  assert.deepEqual(fight.by, [21]);
-  near(fight.ahead, 105 - 44.1);
+  assert.equal(fight.hits, 36);
+  assert.deepEqual(fight.by, [36]);
+  near(fight.ahead, 105 - 44.1);  // on tick 63
 });
 
 test('the 18th hit in an Extra Turn counts from the turn meter of its tick', () => {
-  const fight = YABU.fight(DATA, team(['Hitter', 500, 'A2', 'A2', 'A2', 'A2', 'A2'], ['Twin', 26, 'A2', 'A2']));
-  assert.deepEqual([fight.hits, fight.by], [18, [15, 3]]);
+  // Hitter has landed 15 when Twin gets to its only turn, on tick 55.
+  const fight = YABU.fight(DATA, team(['Hitter', 500, 'A2'], ['Twin', 26, 'Morph', 'A2']));
+  assert.deepEqual([fight.hits, fight.by], [39, [36, 3]]);
   near(fight.ahead, 100.1 - 38.5);
 });
 
 test('with fewer than 18 hits there is no telling how far ahead', () => {
-  assert.equal(YABU.fight(DATA, teamOf('the alt form')).ahead, null);
+  assert.equal(YABU.fight(DATA, teamOf("the alt form's hits")).ahead, null);
 });
 
 test('champions who tie: the earlier in the list goes first, or the later', () => {
@@ -139,15 +142,33 @@ test('a second speed that is missing, and speeds in place of the listed ones', (
 });
 
 test('a cooldown that nothing resets', () => {
-  const fight = YABU.fight(DATA, team(['Reset', 500, 'A2', 'A2'], ['Clock', 490, 'A3']));
+  const fight = YABU.fight(DATA, team(['Reset', 500, 'A2'], ['Clock', 490, 'A3']));
   assert.deepEqual(all(fight).slice(0, 3).map(t => [t.who, t.slot, t.waits]),
     [[0, 'A2', null], [1, 'A3', null], [0, 'A1', 'A2']]);
 });
 
-test('a skill that cannot be used: the A1, and on to the next pick', () => {
-  const fight = YABU.fight(DATA, team(['Chief', 500, 'A3', 'A4', 'A2'], ['Hitter', 100]));
-  assert.deepEqual(all(fight).slice(0, 4).map(t => [t.slot, t.barred]),
-    [['A1', 'A3'], ['A1', 'A4'], ['A2', null], ['A1', null]]);
+test('a skill that cannot be used is passed over, and named only where nothing else says why it is the A1', () => {
+  // Chief's A3 never can, nor its A4 without a Dwarf. Its A2 is ready every 3rd turn.
+  const turns = (slots, starts) =>
+    all(YABU.fight(DATA, saying(0, starts && { starts }, team(['Chief', 500, ...slots], ['Hitter', 100]))))
+      .slice(0, 4).map(t => [t.slot, t.waits, t.barred]);
+  const ready = ['A2', null, null], waiting = ['A1', 'A2', null], plain = ['A1', null, null];
+  assert.deepEqual(turns(['A3', 'A4', 'A2']), [ready, waiting, waiting, ready]);
+  assert.deepEqual(turns(['A4', 'A3']), Array(4).fill(['A1', null, 'A4']));
+
+  // With the flag on it, it is named on the first turn, whatever comes instead.
+  assert.deepEqual(turns(['A2'], 'A3'), [['A2', null, 'A3'], waiting, waiting, ready]);
+  assert.deepEqual(turns(['A4'], 'A3'), [['A1', null, 'A3'], ...Array(3).fill(['A1', null, 'A4'])]);
+  assert.deepEqual(turns([], 'A3'), [['A1', null, 'A3'], plain, plain, plain]);
+});
+
+test("an A1 that joins isn't its owner's first turn", () => {
+  const after = ally => {
+    const [band, own] = all(YABU.fight(DATA, saying(1, { starts: 'A3' }, team(['Band', 510, 'A2'], ally))));
+    return [band.joined, own.who, own.slot];
+  };
+  assert.deepEqual(after(['Lead', 500, 'A2']), [[0, 1], 1, 'A3']);
+  assert.deepEqual(after(['Twin', 500, 'Morph', 'A2']), [[0, 1], 1, 'A2']);  // the Metamorph
 });
 
 test('a skill that is there with others in the team', () => {
@@ -163,51 +184,66 @@ test('a boost that is there with others in the team', () => {
   }
 });
 
-test("the first time a skill is used is that of its form, and one that stands in for another's counts", () => {
+test("the first time a skill is used is that of its form, and an A1 in another skill's place or one that joins counts", () => {
   const data = dataWith({ Twin: ({ forms }) => {
     for (const { skills: [hit] } of forms) hit.does = [{ do: 'fill', part: 0.2, to: 'self', first: true }];
   } });
-  const turnMeters = (...slots) => YABU.fight(data, team(['Twin', 500, ...slots])).ticks
-    .filter(({ who }) => who === 0).slice(0, 5).map(({ tm: [own] }) => own);
-  // The second A1 fills nothing. After the Metamorph on tick 9 the alt form's does, at 34.3 a tick, and then no more.
-  [105, 125, 105, 122.9, 102.9].forEach((tm, i) => near(turnMeters('A1', 'A1', 'A2')[i], tm));
-  // After the Metamorph on tick 3 A3 waits, with the A1 in its place, which fills in the Extra Turn alone.
-  [105, 122.9, 102.9].forEach((tm, i) => near(turnMeters('A2', 'A3')[i], tm));
+  // Twin's turn meter on each of its ticks, at 35 a tick, or 34.3 in the alt form.
+  function turnMeters(wanted, slots, ...others) {
+    const { ticks } = YABU.fight(data, team(['Twin', 500, ...slots], ...others));
+    const got = ticks.filter(({ who }) => who === 0).map(({ tm: [own] }) => own);
+    wanted.forEach((tm, i) => near(got[i], tm));
+  }
+  turnMeters([105, 125, 105], []);             // the second A1 fills nothing
+  turnMeters([105, 105, 125, 105], ['A3']);    // on the second turn the A1 takes the place of A3
+  turnMeters([105, 122.9, 102.9], ['Morph']);  // the alt form's fills in the Extra Turn
+  // Band has the A1 join on tick 3, and no more before tick 12. Twin's turn is on tick 4.
+  const band = ['Band', 510, 'A2'];
+  turnMeters([160, 105, 105], [], band);
+  turnMeters([160, 122.9, 102.9], ['Morph'], band);
 });
 
 test('a turn tells the ally its skill was used on, if it was used on one', () => {
-  const gift = having(0, { skills: [[{ skill: 'A2', on: 1 }], []] }, team(['Gift', 500], ['Lead', 100]));
+  const gift = saying(0, { on: 1 }, team(['Gift', 500, 'A2'], ['Lead', 100]));
   assert.deepEqual(all(YABU.fight(DATA, gift)).slice(0, 2).map(t => [t.slot, t.on]), [['A2', 1], ['A1', null]]);
+
+  // In each form it is that form's.
+  const data = dataWith({ Twin: ({ forms: [{ skills: [, , rest] }, { skills: [, bite] }] }) => {
+    for (const skill of [rest, bite]) skill.aim = 'other ally';
+  } });
+  const skills = [{ order: ['A3'], on: 1 }, { order: ['A2'], on: 2 }];
+  const on = morphs => all(YABU.fight(data, having(0, { skills, morphs }, team(['Twin', 500], ['Lead', 100], ['Lead', 100]))))
+    .slice(0, 2).map(t => [t.form, t.slot, t.on]);
+  assert.deepEqual([on(false), on(true)], [[[0, 'A3', 1], [0, 'A1', null]], [[0, 'A2', null], [1, 'A2', 2]]]);
 });
 
 test('a reset reaches the form a champion is in', () => {
-  const fight = YABU.fight(DATA, team(['Twin', 500, 'A2', 'A2', 'A2'], ['Reset', 350, 'A2']));
+  const fight = YABU.fight(DATA, team(['Twin', 500, 'Morph', 'A2'], ['Reset', 350, 'A2']));
   assert.deepEqual(all(fight).slice(0, 4).map(t => [t.who, t.form, t.slot, t.waits]),
     [[0, 0, 'A2', null], [0, 1, 'A2', null], [1, 0, 'A2', null], [0, 1, 'A2', null]]);
 });
 
-test('coming back to either form, its skills are ready, though they were on cooldown when it was left', () => {
-  const data = dataWith({
-    Twin: twin => twin.forms[0].skills.push({ slot: 'A3', name: 'Rest', cooldown: 5, aim: 'none', does: [] }),
-  });
-  const fight = YABU.fight(data, team(['Twin', 500, 'A3', 'A2', 'A1', 'A1', 'A2', 'A3', 'A3', 'A2', 'A2']));
-  assert.deepEqual(all(fight).slice(0, 11).map(t => [t.form, t.slot, t.waits]), [
-    [0, 'A3', null], [0, 'A2', null],                    // Rest has 4 turns left
-    [1, 'A1', null], [1, 'A1', null], [1, 'A2', null], [1, 'A3', null],  // Bite has 2
-    [0, 'A3', null], [0, 'A1', 'A2'], [0, 'A1', 'A2'], [0, 'A2', null],
-    [1, 'A2', null],
-  ]);
+test('once in the alt form, a champion stays there to the end of the fight', () => {
+  // The boss acts on tick 143. Twin's turns come on tick 3 and every 3 ticks from then on, 47 in all, and an Extra Turn.
+  const [first, ...later] = all(YABU.fight(DATA, team(['Twin', 500, 'Morph', 'A2'])));
+  assert.deepEqual([first.form, first.slot, later.length], [0, 'A2', 47]);
+  later.forEach(({ form, slot }, n) => assert.deepEqual([form, slot], [1, n % 3 ? 'A1' : 'A2'], `${n}`));
+});
+
+test('a first turn that an ally gives is the one of the Metamorph', () => {
+  const { turns } = YABU.fight(DATA, ushering(['Twin', 100, 'Morph', 'A2'])).ticks[2];
+  assert.deepEqual(turns.map(t => [t.who, t.form, t.slot]), [[0, 0, 'A2'], [1, 0, 'A2'], [1, 1, 'A2']]);
 });
 
 test("a turn that changes the form ends with the new form's passives", () => {
   const data = dataWith({ Twin: twin => twin.forms[1].passives.push({ at: 'turn end', part: 0.15, to: 'all' }) });
-  const { ticks } = YABU.fight(data, team(['Twin', 500, 'A2'], ['Hitter', 300]));
+  const { ticks } = YABU.fight(data, team(['Twin', 500, 'Morph'], ['Hitter', 300]));
   near(ticks[3].tm[1], 63 + 15 + 15 + 21);  // the second 15 as the Extra Turn ends
 });
 
 test('Increase SPD stays through a Metamorph, with its turns', () => {
   const data = dataWith({ Lead: lead => { lead.forms[0].skills.find(s => s.slot === 'A3').does[0].turns = 3; } });
-  const { ticks } = YABU.fight(data, team(['Lead', 500, 'A3'], ['Twin', 490, 'A2']));
+  const { ticks } = YABU.fight(data, team(['Lead', 500, 'A3'], ['Twin', 490, 'Morph']));
   assert.deepEqual(ticks[3].turns.map(t => [t.who, t.form, t.slot]), [[1, 0, 'A2'], [1, 1, 'A1']]);
   assert.deepEqual(ticks[4].haste[1], { percent: 30, turns: 1 });  // two of the three ran down in those turns
   near(ticks[4].tm[1], 480 * 1.3 * 0.07);
@@ -216,7 +252,7 @@ test('Increase SPD stays through a Metamorph, with its turns', () => {
 // The turn meters of Twin and Lead on tick 5, after a fill of 30 that Lead gives everyone on tick 4: with Twin in its base
 // form, then with Twin in the alt form, since tick 3. Twin's passive boosts fills by a half in the base form, and by a fifth
 // in the alt form.
-const boosted = boosts => [[], ['A2']].map(slots => {
+const boosted = boosts => [[], ['Morph']].map(slots => {
   const data = dataWith({ Twin: ({ forms: [base, other] }) => {
     base.passives.push({ boosts, part: 0.5 });
     other.passives.push({ boosts, part: 0.2 });
@@ -247,8 +283,7 @@ test('Extra Turns that wait together, and one that comes only where none does', 
 });
 
 // Usher with a skill used on the ally beside it, at 500, so that it has the turn of tick 3.
-const ushering = (ally, slot = 'A2') =>
-  having(0, { skills: [[{ skill: slot, on: 1 }], []] }, team(['Usher', 500], ally));
+const ushering = (ally, slot = 'A2') => saying(0, { on: 1 }, team(['Usher', 500, slot], ally));
 
 test("Extra Turns come in the order they were given, and one's own is none of another's", () => {
   const ally = { do: 'extra', to: 'target' }, own = { do: 'extra' }, once = { do: 'extra', once: true };
@@ -265,7 +300,7 @@ test("Extra Turns come in the order they were given, and one's own is none of an
 
 test("an ally's Extra Turn is a turn as any other, and nobody ties for it", () => {
   const data = dataWith({ Long: ({ forms: [{ passives }] }) => { passives.push({ at: 'turn end', part: 0.15, to: 'self' }); } });
-  const given = having(1, { skills: [[{ skill: 'A2', on: 0 }], []] }, team(['Long', 500, 'A3', 'A3'], ['Usher', 490]));
+  const given = saying(1, { on: 0 }, team(['Long', 500, 'A3'], ['Usher', 490, 'A2']));
   const { ticks, tied } = YABU.fight(data, given);
   assert.deepEqual([ticks[3].who, ticks[3].turns.map(t => [t.who, t.slot, t.waits])], [1, [[1, 'A2', null], [0, 'A1', 'A3']]]);
   // Its turn meter went from 60.5 to 0, and to 15 at the end. Its Increase SPD had 2 turns left, as its A3 has now.
@@ -285,7 +320,7 @@ const does = (name, slot, form = 0) => YABU.skillOf(YABU.champion(DATA, name).fo
 
 test('what came in a turn', () => {
   const did = (given, data = DATA) => all(YABU.fight(data, given)).map(turn => turn.did);
-  const [came, over] = did(team(['Shy', 500, 'A3', 'A3']));
+  const [came, over] = did(team(['Shy', 500, 'A3']));
   assert.deepEqual([came, over], [does('Shy', 'A3'), []]);
   const [toOthers, toHitter] = does('Usher', 'A3');
   for (const [ally, effect] of [['Hitter', toHitter], ['Reset', toOthers]]) {
@@ -295,7 +330,7 @@ test('what came in a turn', () => {
   assert.deepEqual(did(team(['Glad', 500]))[0], []);                          // a passive's fill is none of a skill's
 
   // An effect is there once, however many critical hits it came for, and not at all without the box.
-  const bite = crit => did(having(0, { crit }, team(['Twin', 500, 'A2', 'A2']))).slice(0, 2);
+  const bite = crit => did(having(0, { crit }, team(['Twin', 500, 'Morph', 'A2']))).slice(0, 2);
   const [hits, fill] = does('Twin', 'A2', 1);
   assert.deepEqual([bite(true), bite(false)], [[does('Twin', 'A2'), [hits, fill]], [does('Twin', 'A2'), [hits]]]);
 
@@ -324,18 +359,18 @@ test("a joined A1 is that of the form its owner is in", () => {
   const data = dataWith({ Twin: ({ forms: [, { skills: [hit] }] }) => { hit.does = [{ do: 'hits', count: 2, part: 0.1 }]; } });
   const hits = (...slots) => YABU.fight(data, { ...team(['Twin', 500, ...slots], ['Band', 490, 'A2']), boss: 'Brutal' }).ticks[3]
     .turns.map(t => [t.who, t.hits]);
-  assert.deepEqual([hits(), hits('A2')], [[[1, 0]], [[1, 2]]]);
+  assert.deepEqual([hits(), hits('Morph')], [[[1, 0]], [[1, 2]]]);
 });
 
 test('a joined A1 is no turn', () => {
-  // Nick holds Increase SPD, has a skill on cooldown and more picked, and is filled at the end of each turn of its own.
+  // Nick holds Increase SPD, has a skill on cooldown, and is filled at the end of each turn of its own.
   const data = dataWith({ Nick: ({ forms: [{ skills, passives }] }) => {
     skills.push({ slot: 'A2', name: 'Dash', cooldown: 3, aim: 'none', does: [{ do: 'haste', percent: 30, turns: 2, to: 'self' }] });
     passives.push({ at: 'turn end', part: 0.15, to: 'self' });
   } });
-  const played = slot => YABU.fight(data, team(['Nick', 500, 'A2', 'A2', 'A1', 'A2'], ['Band', 490, slot])).ticks
+  const played = (...slots) => YABU.fight(data, team(['Nick', 500, 'A2'], ['Band', 490, ...slots])).ticks
     .map(({ who, tm, haste, turns }) => [who, tm, haste, turns.filter(t => t.who === 0)]);
-  const [alone, together] = ['A1', 'A2'].map(played);
+  const [alone, together] = [played(), played('A2')];
   // Without crits its A1 only hits, so all that differs is the sum of the hits.
   const but = ticks => ticks.map(([who, tm, haste, turns]) => [who, tm, haste, turns.map(({ sum, ...turn }) => turn)]);
   assert.deepEqual(but(together), but(alone));
@@ -367,7 +402,7 @@ test('a joined A1 is named as if its owner had used it', () => {
 });
 
 test('Increase SPD made longer or shared came only where somebody held it', () => {
-  const did = (...picks) => all(YABU.fight(DATA, team(['Long', 500, ...picks], ['Hitter', 100]))).map(turn => turn.did);
+  const did = (...slots) => all(YABU.fight(DATA, team(['Long', 500, ...slots], ['Hitter', 100]))).map(turn => turn.did);
   const [haste, longer, shared] = ['A3', 'A2', 'A4'].map(slot => does('Long', slot));
   assert.deepEqual(did('A3', 'A2', 'A4').slice(0, 3), [haste, longer, shared]);
   assert.deepEqual(did('A2', 'A4').slice(0, 2), [[], []]);
@@ -385,19 +420,19 @@ test('what reaches nobody did not come', () => {
   assert.deepEqual([joins('A4', 'Hitter'), joins('A4', 'Band')], [[], does('Band', 'A4')]);
 
   // All but the ally it is used on is nobody, where that is its lone user.
-  const host = having(0, { skills: [[{ skill: 'A2', on: 0 }], []] }, team(['Host', 500]));
+  const host = saying(0, { on: 0 }, team(['Host', 500, 'A2']));
   assert.deepEqual(all(YABU.fight(DATA, host))[0].did, []);
 });
 
-test("an alt form's unsure passive is named only where a Morph is picked", () => {
+test("an alt form's unsure passive is named only for a champion that morphs", () => {
   const data = dataWith({ Twin: twin => twin.forms[1].passives.push({ unsure: 'Howl [P]', text: 'Might.' }) });
   assert.deepEqual(YABU.fight(data, team(['Twin', 500])).uncounted, []);
-  assert.deepEqual(YABU.fight(data, team(['Lead', 500], ['Twin', 490, 'A2'])).uncounted,
+  assert.deepEqual(YABU.fight(data, team(['Lead', 500], ['Twin', 490, 'Morph'])).uncounted,
     [{ who: 1, source: 'Howl [P]', text: 'Might.' }]);
 });
 
 test('what is not sure is named once, however often it is used', () => {
-  assert.equal(YABU.fight(DATA, team(['Luck', 500, 'A2', 'A2'])).uncounted.length, 2);
+  assert.equal(YABU.fight(DATA, team(['Luck', 500, 'A2'])).uncounted.length, 2);
 });
 
 test('what is down to luck, and what is left out on purpose', () => {

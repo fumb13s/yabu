@@ -9,7 +9,7 @@ const PAGE = require('../page.js');
 const { report } = require('../yabu.js');
 const GAME = require('../data.json');
 const TEAM = require('./team.json');
-const { DATA, picks, team, T, having, at, gift, TIE, dataWith, text } = require('./helpers.js');
+const { DATA, numbered, team, T, having, at, saying, gift, TIE, dataWith, text } = require('./helpers.js');
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yabu-'));
 test.after(() => fs.rmSync(folder, { recursive: true }));
@@ -78,20 +78,21 @@ test('the table, lined up, and the verdict of a team that nothing mends', () => 
     '   2 |          98.0 |          70.0 |  47.6 |',
     '   3 |         147.0 |         105.0 |  71.4 | Lead A3: Increase SPD',
     '   4 | +30% 2t  63.7 | +30% 2t 150.5 |  95.2 | Hits A3: 3 hits (3 of 18)',
-    '   5 | +30% 2t 127.4 | +30% 1t  45.5 | 119.0 | Lead A1',
+    '   5 | +30% 2t 127.4 | +30% 1t  45.5 | 119.0 | Lead A1 (A3 on cooldown)',
     "   6 | +30% 1t  63.7 | +30% 1t  91.0 | 142.8 | the boss's first turn",
     '+30% 2t: Increase SPD 30%, 2 more turns',
     '',
-    'Fails: 3 of 18 HP% hits before the boss moves: the skills picked have no more',
+    'Fails: 3 of 18 HP% hits before the boss moves (Hits lands 3 of 6)',
   ] });
 });
 
 test("the words are the page's", () => {
   const luck = team(['Luck', 500, 'A2'], ['Dice', 400], ['Luck', 400]);
-  const usher = having(1, { name: 'Usher', skills: [[{ skill: 'A2', on: 2 }], []] });
-  const [band, chief] = [['Band', 'A2'], ['Chief', 'A3']]
-    .map(([name, slot]) => having(1, { name, skills: picks([slot]) }));
-  for (const given of [T, at(1, 314), at(3, 300), TIE, luck, gift(3), usher, band, chief]) {
+  const [usher, band, chief, twin] = [['Usher', 'A2'], ['Band', 'A2'], ['Chief', 'A3'], ['Twin', 'Morph', 'A2']]
+    .map(([name, ...slots]) => having(1, { name, ...numbered(name, ...slots) }));
+  const flagged = saying(1, { starts: 'A4' }, chief);
+  for (const given of [T, at(1, 314), at(3, 300), TIE, luck, gift(3), saying(1, { on: 2 }, usher), band, chief, flagged,
+    having(1, { speed2: 320 }, twin)]) {
     const judged = YABU.judge(DATA, given), { works, lines: [aura, , ...lines] } = report(DATA, given);
     assert.equal(works, judged.works);
     const [, leader] = PAGE.fightHtml(DATA, given).match(/<select data-do="leader">.*? selected>([^<]*)</);
@@ -112,13 +113,13 @@ test("the words are the page's", () => {
 
 test('a second speed counts where it does on the page: only where the base speeds differ', () => {
   const same = dataWith({ Twin: ({ forms: [first, second] }) => { second.speed = first.speed; } });
-  const lines = (data, speed2) => report(data, having(0, { speed2 }, team(['Twin', 300, 'A2', 'A2']))).lines;
+  const lines = (data, speed2) => report(data, having(0, { speed2 }, team(['Twin', 300, 'Morph', 'A2']))).lines;
   assert.notDeepEqual(lines(DATA, 100), lines(DATA, 300));
   assert.deepEqual(lines(same, 100), lines(same, 300));
 });
 
 test('a leader without an aura gives way to one who has it, as on the page, and the first line says who leads', () => {
-  const says = leader => report(DATA, { ...having(5, { name: 'Lead', skills: picks() }), leader }).lines[0];
+  const says = leader => report(DATA, { ...having(5, { name: 'Lead', ...numbered('Lead') }), leader }).lines[0];
   assert.deepEqual([0, 5, 1, null].map(says), ['Aura: Fast 19%', 'Aura: Lead 20%', 'Aura: Lead 20%', 'Aura: none']);
   assert.deepEqual(report(DATA, { ...T, leader: 1 }), report(DATA, T));
   assert.notDeepEqual(report(DATA, { ...T, leader: null }), report(DATA, T));
