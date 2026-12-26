@@ -108,11 +108,11 @@ With [Node](https://nodejs.org) 22, a team in a file can be checked in the termi
 node yabu.js tests/team.json
 ```
 
-It prints whose aura leads, as "Aura: Nekmo Thaar 19%", then the page's table of ticks, the verdict, and the speeds that work
-or, in a team that fails, those that mend it, each as "fixed at 314". A cell with "+30% 2t" is a champion that holds a 30%
-Increase SPD for 2 more of its turns. With six champions the table is about 150 characters wide, or more. The exit code is 0
-for a team that works, 1 for one that fails, and 2 where there is no verdict, as for a file that can't be read or holds no
-team that can be played. Then a line says why.
+It prints whose aura leads, as "Aura: Nekmo Thaar 19%", then the page's table of ticks, the verdict, and the speeds around the
+present ones that work or, in a team that fails, those that mend it, each as "fixed at 314". A cell with "+30% 2t" is a
+champion that holds a 30% Increase SPD for 2 more of its turns. With six champions the table is about 150 characters wide, or
+more. The exit code is 0 for a team that works, 1 for one that fails, and 2 where there is no verdict, as for a file that
+can't be read or holds no team that can be played. Then a line says why.
 
 To write a file for your own team, of one to six champions, start from `tests/team.json`. It needs every field in there:
 
