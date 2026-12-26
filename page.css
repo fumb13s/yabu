@@ -186,8 +186,9 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 }
 .cell.apart { justify-content: space-between; }
 .cell.r { justify-content: flex-end; }
-/* An action too long for its column goes on in another line. */
-.cell.l { height: auto; min-height: var(--icon); line-height: 1.3; white-space: normal; }
+/* An action, cut short where it is too long for its column. Only a block can cut its text, so here the padding puts it level
+   with the numbers. */
+.cell.l { display: block; padding-top: calc((var(--icon) - 1em) / 2); overflow: hidden; text-overflow: ellipsis; }
 .haste { position: relative; display: block; flex: none; width: var(--icon); height: var(--icon); }
 .haste img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .haste b {

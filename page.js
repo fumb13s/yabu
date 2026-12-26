@@ -832,7 +832,7 @@ const PAGE = (function () {
         haste.map((held, i) =>
           cell(acts.includes(i) && 'goes', 'apart', hasteHtml(data, held) + tag('span', {}, tm[i]))),
         cell('boss', 'r', tm[boss]),
-        cell(isOff ? 'l off' : 'l', 'l', esc(act))));
+        cell(isOff ? 'l act off' : 'l act', 'l', tag('span', {}, esc(act)))));
     return tag('thead', {}, tag('tr', {}, ticksHead(data, team, heads))) + tag('tbody', {}, drawn);
   }
 
@@ -900,6 +900,18 @@ const PAGE = (function () {
     return { left, right, top: top - 6, bottom: bottom + 6 };
   }
 
+  // What holds the tooltip for a place on the page, if there is one. An action has one only where it is cut short, which can
+  // change with the window. Whole pixels, as `scrollWidth` has them, would miss one that is cut by less.
+  function tipHolder(place) {
+    const cell = place.closest('.act');
+    if (cell) {
+      const box = cell.firstChild, [room, width] = [box, box.firstChild].map(e => e.getBoundingClientRect().width);
+      if (width > room) cell.setAttribute('data-tip', cell.textContent);
+      else cell.removeAttribute('data-tip');
+    }
+    return place.closest('[data-tip]');
+  }
+
   // One box for the tooltip of whatever is under the mouse, was tapped last, or has the keyboard's focus. It returns what
   // brings the box up to date with what is drawn.
   function tooltips(document, window) {
@@ -917,7 +929,7 @@ const PAGE = (function () {
     // A tap on what was tapped last, as after a drag that hid the box, brings no `mouseover`.
     for (const type of ['mouseover', 'mousedown']) {
       document.addEventListener(type, event => {
-        show(event.target.closest('[data-tip]'));
+        show(tipHolder(event.target));
         placeBy(event);
       });
     }
@@ -936,7 +948,7 @@ const PAGE = (function () {
     document.addEventListener('input', ({ target }) => { if (target === shown && target.matches('input')) hide(); });
     document.addEventListener('touchmove', hide);
     document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') hide(); });
-    return () => show(shown?.isConnected && shown.hasAttribute('data-tip') ? shown : null);
+    return () => show(shown?.isConnected ? tipHolder(shown) : null);
   }
 
   function start(document, window, data) {

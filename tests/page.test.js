@@ -1578,6 +1578,60 @@ test('a tap on one thing after another shows what each says', () => {
   assert.equal(tipOf(page), null);
 });
 
+// A page with the mouse on an action that is so wide, in a column with so much room.
+function openedOnAction(width, room) {
+  const page = opened(DATA, { hash: linkTo(T) }), cell = page.part('ticks').all(isA('td.act'))[3], [box] = cell.childNodes;
+  const fits = (width, room) => {
+    box.getBoundingClientRect = () => ({ width: room });
+    box.firstChild.getBoundingClientRect = () => ({ width });
+  };
+  fits(width, room);
+  page.hover(cell);
+  return { page, cell, fits };
+}
+
+test('an action that is cut short has all of it in a tooltip, by the mouse and by a tap', () => {
+  const { page, cell, fits } = openedOnAction(424.2, 424), act = cell.textContent;
+  assert.equal(act, 'Fast A3, A2: fill, Increase SPD');
+  assert.equal(tipOf(page), act);
+  page.hover(page.part('verdict'));
+  assert.equal(tipOf(page), null);
+  const [box] = cell.childNodes;
+  for (const on of [cell, box, box.firstChild]) {
+    page.tap(on);
+    assert.equal(tipOf(page), act);
+    page.drag(on);
+    assert.equal(tipOf(page), null);
+  }
+
+  // It goes with what is typed while the mouse stays there.
+  page.click(page.find('speed', 0));
+  page.hover(cell);
+  page.fill('200');
+  assert.ok(cell.textContent !== act && tipOf(page) === cell.textContent, tipOf(page));
+
+  // In a wider window there is nothing more to say.
+  page.fill('333');
+  page.hover(page.part('verdict'));
+  fits(424.2, 500);
+  page.hover(cell);
+  assert.deepEqual([tipOf(page), cell.hasAttribute('data-tip')], [null, false]);
+});
+
+test('an action that fits has no tooltip', () => {
+  const { page, cell, fits } = openedOnAction(424, 424);
+  const now = () => [tipOf(page), cell.hasAttribute('data-tip')];  // the mouse shows by the second that there is one
+  assert.deepEqual(now(), [null, false]);
+  page.tap(cell);
+  assert.deepEqual(now(), [null, false]);
+
+  // Until the window is narrower.
+  page.hover(page.part('verdict'));
+  fits(424, 366);
+  page.hover(cell);
+  assert.deepEqual(now(), [cell.textContent, true]);
+});
+
 // Row 2 has all the gear there is. Another champion's skill is used on it, the first can lead, the last isn't sure.
 const FULL = saying(1, { on: 2 }, {
   boss: 'Brutal', leader: 0, presence: 0,
