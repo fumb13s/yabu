@@ -132,19 +132,19 @@ the tick gave its turn to less the boss's, also where the hit comes in an ally's
 HP% hits before the boss moves (Gnut 3 lands 3 of 6)", in the brackets each champion that lands fewer than two turns of it hold,
 its Extra Turns with them, if every skill is ready at the start of each: all HP% hits it lands, those of an A1 that joined among
 them, of those. The flag counts for the first of the two turns, and so does a Metamorph.
-Under it, what is down to luck, in amber, as "Down to luck, not counted: Ithos's A1 (20%)"; what else isn't counted; in a team that
-fails, the champions whose tie costs it hits; and in a team that works, the champions whose speed is the first or last that does.
-The game lists speeds without their fraction, so there the plan can go either way.
+Under it, what is down to luck, in amber, as "Down to luck, not counted: Ithos's A1 (20%)"; what else isn't counted; in a team
+that fails, the champions whose tie costs it hits; and in a team that works, the champions whose speed is the first or last that
+does. The game lists speeds without their fraction, so there the plan can go either way.
 
 **The ticks,** a row a tick up to the boss's first turn. A column a champion, headed "**Gnut 1**" with "330 (355.4)" under it, two
-of one champion numbered; then the boss, headed likewise; then the action, as "Gnut 1 A3: 3 hits (3 of 18)", with the ally where a skill is used on one,
-as "Fyna A2 on Gnut 1: reset", with those who join, as "Cardiel A3, with everyone's A1: 3 hits (3 of 18)", and with an ally's
-Extra Turn after it, as "Shu-Zhen A2 on Gnut 1: Extra Turn. Gnut 1 A3: 3 hits (6 of 18)". A cell gives the turn meter to one
-decimal, and the Increase SPD icon with its turns left where the champion holds it: at the cell's left edge, the number at its
-right, level with the icon's middle, with as much space under the turn count as over the icon. Rows alternate in shade, whoever
-acts is framed and bold, an ally with an Extra Turn too, and the boss's row is red. Where a champion uses its A1 because none of
-its numbers is ready, the action is red and names the first of them, as "Gnut 1 A1 (A3 on cooldown)", or, where none can be used at
-all, "(A3 can't be used)". So it is where the flag is on a skill that can't be used.
+of one champion numbered; then the boss, headed likewise; then the action, as "Gnut 1 A3: 3 hits (3 of 18)", with the ally where a
+skill is used on one, as "Fyna A2 on Gnut 1: reset", with those who join, as "Cardiel A3, with everyone's A1: 3 hits (3 of 18)",
+and with an ally's Extra Turn after it, as "Shu-Zhen A2 on Gnut 1: Extra Turn. Gnut 1 A3: 3 hits (6 of 18)". A cell gives the turn
+meter to one decimal, and the Increase SPD icon with its turns left where the champion holds it: at the cell's left edge, the
+number at its right, level with the icon's middle, with as much space under the turn count as over the icon. Rows alternate in
+shade, whoever acts is framed and bold, an ally with an Extra Turn too, and the boss's row is red. Where a champion uses its A1
+because none of its numbers is ready, the action is red and names the first of them that can be used, as "Gnut 1 A1 (A3 on
+cooldown)", or, where none can, the first, as "(A3 can't be used)". It says so too where the flag is on a skill that can't be used.
 
 **Tooltips.** Each column's header explains it, Speed's the hidden fraction too. A skill's gives its name, its Turn Meter fill,
 its MAX HP damage per hit with the number of hits, each "none" where it has none, then what else moves the turns. The numbers are
@@ -258,10 +258,11 @@ The same JSON in the page's storage, in the link, in the command's file and in t
                   "skills": [{"order": ["A3"]}]} ] }                                                    one to six
 ```
 
-`skills` holds one of these for each form: `{"order": ["A3", "A2"], "starts": "A2", "on": 1}`. `order` has the slots with a number,
-from 1 up, and is empty for none. `starts` is the slot with the flag, in the base form alone, and is left out for none. `on` is the
-place of the champion on whom the form's skill for one ally is used, and is needed where that skill has a number or the flag; no
-form has two such skills. A champion with an alt form can have `"morphs": true`, and `speed2`, the listed speed in that form.
+`skills` holds one of these for each form: `{"order": ["A3", "A2"], "starts": "A2", "on": 1}`. `order` has the slots with a
+number, from 1 up, and is empty for none. `starts` is the slot with the flag, in the base form alone, and is left out for none.
+`on` is the place of the champion on whom the form's skill for one ally is used, and is needed where that skill has a number or
+the flag; no form has two such skills. A champion with an alt form can have `"morphs": true`, and `speed2`, the listed speed in
+that form.
 
 ## The repo
 
