@@ -246,6 +246,25 @@ test('Increase SPD stays through a Metamorph, with its turns', () => {
   near(ticks[4].tm[1], 480 * 1.3 * 0.07);
 });
 
+test('a fill for one champion, by a skill or a passive, fills nobody else', () => {
+  // Host has the turn of tick 3. On tick 4 the three are at 35, 28 and 56, but for a fill of 20 that one of them got.
+  const check = (change, on, filled) => {
+    const data = dataWith({ Host: ({ forms: [form] }) => change(form) });
+    const { ticks } = YABU.fight(data, saying(0, { on }, team(['Host', 500, 'A2'], ['Lead', 100], ['Hitter', 200])));
+    [35, 28, 56].forEach((tm, i) => near(ticks[3].tm[i], i === filled ? tm + 20 : tm));
+  };
+  const bySkill = to => ({ skills: [, serve] }) => { serve.does = [{ do: 'fill', part: 0.2, to }]; };
+  const byPassive = ({ skills: [, serve], passives }) => {
+    serve.does = [];
+    passives.push({ at: 'turn end', part: 0.2, to: 'self' });
+  };
+  for (const on of [0, 1, 2]) {
+    check(bySkill('target'), on, on);
+    check(bySkill('self'), on, 0);
+    check(byPassive, on, 0);
+  }
+});
+
 // The turn meters of Twin and Lead on tick 5, after a fill of 30 that Lead gives everyone on tick 4: with Twin in its base
 // form, then with Twin in the alt form, since tick 3. Twin's passive boosts fills by a half in the base form, and by a fifth
 // in the alt form.
