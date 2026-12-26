@@ -623,8 +623,9 @@ const PAGE = (function () {
     { head: 'with aura', parts: ['aura'], kind: 'l', says: () =>
       "Speed in the fight: the speed listed plus the leader's aura." },
     { head: WORKS_AT, parts: ['works'], says: () =>
-      `The speeds, as listed, that still land all ${engine.HITS} HP% hits before the boss while everyone else stays ` +
-      "the same. When they don't land: the nearest speed that fixes it by itself, if there is one." },
+      `The speeds around the present one, as listed, that still land all ${engine.HITS} HP% hits before the boss while ` +
+      "everyone else stays the same. Speeds further off may work too: type one to see. When the hits don't land: the " +
+      'nearest speed that fixes it by itself, if there is one.' },
     { head: 'Supersonic', parts: ['supersonic'], kind: 'c', says: data =>
       `All 9 pieces of the set. Turn Meter fills this champion gives are ${percent(data.supersonic)} stronger.` },
     { head: 'Journal', parts: ['journal'], kind: 'c', says: data => {
