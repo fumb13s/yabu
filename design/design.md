@@ -163,7 +163,8 @@ data doesn't have, and gives the reason.
 swapped, a skill clicked or a speed typed. Both tables fill the box. Where the window is too narrow for it, the box and the last
 column of each table give way, down to what most of their rows need, and from there the tables scroll sideways. The Speed column
 has room for two fields and "with aura" for two speeds, though most champions have one. A name too long for its column of ticks is
-cut short there, and in full in its tooltip. Every row of the team is one line high.
+cut short there, but not the number after it, and in full in its tooltip. So is an action too long for its column, which has a
+tooltip only then. Every row of either table is one line high, whatever is in it.
 
 The page follows the system's light or dark theme. Its foot gives the game version its data is from, says whether its results
 were checked against a real fight, and that it isn't affiliated with the game's makers.
