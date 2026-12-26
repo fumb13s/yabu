@@ -293,6 +293,26 @@ test('the hits planned are those that come with the ally a skill is used on', ()
   assert.deepEqual([1, 2].map(planned), [6, 2]);
 });
 
+test('a skill used on its own user brings that what it has for the ally it is used on, and nothing it has for the rest', () => {
+  // Host with a hit on its A1, and an A2 that lands 3 and does something for an ally, or for all but that ally. The boss acts on
+  // tick 5, after one turn of Host's. That turn has 3 hits, or 4 where Host's A1 joins or it has an Extra Turn, for the A1.
+  const hits = (effect, on) => {
+    const data = dataWith({ Host: ({ forms: [{ skills: [hit, serve] }] }) => {
+      hit.does = [{ do: 'hits', count: 1, part: 0.1 }];
+      serve.does = [{ do: 'hits', count: 3, part: 0.1 }, effect];
+    } });
+    const given = saying(0, { on }, team(['Host', 500, 'A2'], ['Cut', 1]));
+    const [{ landed, planned }] = YABU.judge(data, { ...given, boss: 'Brutal' }).short;
+    return [landed, planned];
+  };
+  // Used on Host itself, then on Cut.
+  const both = effect => [0, 1].map(on => hits(effect, on));
+  assert.deepEqual({
+    joinTarget: both({ do: 'join', to: 'target' }), joinRest: both({ do: 'join', to: 'rest' }),
+    extraTarget: both({ do: 'extra', to: 'target' }),
+  }, { joinTarget: [[4, 8], [3, 6]], joinRest: [[3, 6], [4, 8]], extraTarget: [[4, 8], [3, 6]] });
+});
+
 test('who lands fewer hits than two turns hold, with every hit of an A1 counted', () => {
   // Nick acts on ticks 3 and 6, and the boss on tick 7, or as late as 10 or 13. Its A1 has 1 hit and its A2 has 3.
   const data = dataWith({ Nick: ({ forms: [{ skills }] }) => {

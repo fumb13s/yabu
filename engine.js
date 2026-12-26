@@ -41,9 +41,12 @@ const YABU = (function () {
     rest: (place, i, on) => place !== on,
   };
 
-  // The places of all whom `to` means, in the team's order. A list of names never means champion i itself.
-  const reached = (data, team, i, to, on) => Array.isArray(to) ? among(data, team, i, { names: to })
-    : [...team.champions.keys()].filter(place => REACHES[to](place, i, on));
+  // The places of all whom an effect of champion i's reaches, in the team's order. One without a `to` is for champion i alone,
+  // but Increase SPD to share is for all others. A list of names never means champion i itself.
+  function reached(data, team, i, { do: what, to = what === 'spread' ? 'others' : 'self' }, on) {
+    return Array.isArray(to) ? among(data, team, i, { names: to })
+      : [...team.champions.keys()].filter(place => REACHES[to](place, i, on));
+  }
 
   // Champion i's record as it is in its team: whether each skill is `usable`, what of it comes here in `does` and the rest in
   // `left`, and only the passives that are there.
@@ -191,8 +194,8 @@ const YABU = (function () {
     const passives = c => formOf(c).passives;
     const skillAt = (c, slot) => skillOf(formOf(c), slot);
 
-    // Those whom something that `c` does reaches. `target` is the one it uses its skill on, if any.
-    const reach = (to, c, target) => reached(data, team, c.who, to, target?.who).map(place => side[place]);
+    // Those whom an effect of `c`'s reaches. `target` is the one it uses its skill on, if any.
+    const reach = (e, c, target) => reached(data, team, c.who, e, target?.who).map(place => side[place]);
 
     // Notes, once, something of a champion's that isn't counted: a passive by its name, a skill by its form and slot.
     function note(named, { text, luck }) {
@@ -267,7 +270,7 @@ const YABU = (function () {
       const hasUse = (e, to) => to.length > 0 && (e.do !== 'spread' || c.haste) &&
         (e.do !== 'prolong' || to.some(other => other.haste));
       for (const e of skill.does) {
-        const to = reach(e.to ?? (e.do === 'spread' ? 'others' : 'self'), c, target);
+        const to = reach(e, c, target);
         if (!isMet(e, c.own, { isFirst, name, isWaiting: waiting.includes(c), joins }) || !hasUse(e, to)) continue;
         turn.did.push(e);
         for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c);
@@ -288,7 +291,7 @@ const YABU = (function () {
       tick.turns.push(turn);
       use(c, skill, { target: side[on] });
 
-      for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p.to, c), p.part);
+      for (const p of passives(c)) if (p.at === 'turn end') fill(c, reach(p, c), p.part);
       if (c.haste && c.haste.placed !== taken && --c.haste.turns === 0) c.haste = null;
     }
 
@@ -377,19 +380,19 @@ const YABU = (function () {
     let hits = 0;
     let left;                   // the turns still to come, the present one included
 
-    // Counts what a skill brings its user, in its turn, or as the A1 with which it `joins` there, which starts no cooldown.
-    function use(skill, { name, joins = false }) {
-      const isFirst = !known.includes(skill), isAgain = c.cooldowns[skill.slot] > 0;
+    // Counts what a skill used `on` a place, if on any, brings its user, in its turn, or as the A1 with which it `joins` there,
+    // which starts no cooldown.
+    function use(skill, { on, joins = false }) {
+      const isFirst = !known.includes(skill), isAgain = c.cooldowns[skill.slot] > 0, name = champions[on]?.record.name;
       known.push(skill);
       if (!joins) c.cooldowns[skill.slot] = 1;
       for (const e of skill.does) {
         if (!isMet(e, own, { isFirst, name, isWaiting: left > 1, joins })) continue;
+        if (!reached(data, team, who, e, on).includes(who)) continue;
         if (e.do === 'hits') hits += e.count;
-        if (e.do === 'join' && reached(data, team, who, e.to).includes(who)) {
-          use(skillOf(record.forms[c.form], 'A1'), { joins: true });
-        }
+        if (e.do === 'join') use(skillOf(record.forms[c.form], 'A1'), { joins: true });
         if (e.do === 'morph') morph(c);
-        if (e.do === 'morph' || (e.do === 'extra' && e.to !== 'target' && !isAgain)) left++;
+        if (e.do === 'morph' || (e.do === 'extra' && !isAgain)) left++;
       }
     }
 
@@ -398,7 +401,7 @@ const YABU = (function () {
       for (left = 1; left > 0; left--) {
         const { skill, on } = choose(c);
         c.turns++;
-        use(skill, { name: champions[on]?.record.name });
+        use(skill, { on });
       }
     }
     return hits;
