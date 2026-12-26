@@ -622,7 +622,7 @@ const PAGE = (function () {
       'fraction, so with the first or the last speed that works, the plan can go either way.' },
     { head: 'with aura', parts: ['aura'], kind: 'l', says: () =>
       "Speed in the fight: the speed listed plus the leader's aura." },
-    { head: WORKS_AT, parts: ['works'], kind: 'works-at', says: () =>
+    { head: WORKS_AT, parts: ['works'], says: () =>
       `The speeds, as listed, that still land all ${engine.HITS} HP% hits before the boss while everyone else stays ` +
       "the same. When they don't land: the nearest speed that fixes it by itself, if there is one." },
     { head: 'Supersonic', parts: ['supersonic'], kind: 'c', says: data =>
@@ -750,7 +750,7 @@ const PAGE = (function () {
       parts.speed2 = speed('speed2', 'speed in the alt form',
         'Speed in the alt form, as the game lists it. It moves with the first.');
       parts.aura = tag('span', {
-        class: 'dim what pair', 'data-tip': `${base} in the base form, ${alt} in the alt form.`,
+        class: 'dim what', 'data-tip': `${base} in the base form, ${alt} in the alt form.`,
       }, `${base} / ${alt}`);
     }
     return parts;
@@ -817,7 +817,8 @@ const PAGE = (function () {
     ];
     return heads.map(([label, speed], n) => {
       const { kind, says } = columns[n];
-      const html = speed ? `${tag('b', {}, esc(label))} ${tag('span', { class: 'speeds' }, speed)}` : label;
+      const [, name, number] = label.match(/^(.*?)( \d+)?$/);  // the number stays where the name is cut short
+      const html = speed ? `${tag('b', {}, tag('span', {}, esc(name)), number)} ${speed}` : label;
       return headCell(kind, says(label), html);
     });
   }

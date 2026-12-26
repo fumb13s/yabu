@@ -467,7 +467,9 @@ test('the speeds that work, or the one that mends', () => {
 test('the ticks', () => {
   const html = ticks(DATA, T), [head, ...rows] = rowsOf(html);
   assert.equal(rows.length, 14);
-  assert.ok(head.includes('<b>Hits 1</b>') && text(head).includes('Hits 1 330 (355.4)') && text(head).includes('Boss 340'));
+  assert.ok(text(head).includes('Hits 1 330 (355.4)') && text(head).includes('Boss 340'));
+  // A name can be cut short, but not the number after it.
+  assert.ok(head.includes('<b><span>Hits</span> 1</b>') && head.includes('<b><span>Fast</span></b>'));
   assert.equal(count(head, '<th'), 9);
   for (const row of rows) assert.equal(count(row, '<td'), 9);
   assert.equal(count(html, '<tr class="boss"'), 1);

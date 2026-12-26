@@ -30,14 +30,12 @@
 
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }  /* so that the page doesn't move aside as the ticks outgrow the window */
-/* The box is 84rem wide, which is this less the padding, and wider only where a row of a table needs it. A narrower window
-   makes it narrower, whatever a row needs. */
+/* The box is 84rem wide, which is this less the padding, or what the window has room for. */
 body {
-  width: fit-content; min-width: min(88rem, 100%); max-width: 100%; margin: 0 auto; padding: 2rem;
+  max-width: 88rem; margin: 0 auto; padding: 2rem;
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--bg-primary); color: var(--text-primary);
 }
-body > p, #verdict, .key, footer { contain: inline-size; }  /* text goes by the box's width, and never widens it */
 .banner {
   margin: 0; padding: .6rem 1.1rem; border: 1px solid var(--warning); border-radius: 10px;
   background: color-mix(in srgb, var(--warning) 15%, transparent);
@@ -52,19 +50,34 @@ main {
 footer { color: var(--text-secondary); font-size: .8rem; margin-top: 1rem; }
 
 .scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+/* Each column has its width below, whatever it holds, but the last, which takes the rest of the box. A narrower box makes it
+   narrower, down to what most rows need. From there the tables scroll. */
+table {
+  table-layout: fixed; width: 100%; min-width: 78rem;
+  border-collapse: collapse; font-variant-numeric: tabular-nums;
+}
 th, td {
   border: 1px solid var(--border); padding: .24rem .55rem;
   text-align: right; white-space: nowrap; font-weight: 400;
 }
-/* A column is as wide as what it holds. What is left over goes to the last, but among the ticks to the champions', and the
-   action has room for all but the longest, so that a click doesn't move the others. */
-th { width: 1px; background: var(--bg-tertiary); }
-th:last-child, #ticks th { width: auto; }
-#ticks th:first-child, #ticks th.boss { width: 1px; }
-#ticks th:last-child { width: 18rem; }
-th:not(.boss) .speeds { display: inline-block; min-width: 9.2ch; }  /* room for "356 (380.1)" while a speed is typed */
-th b { font-weight: 600; }
+th { background: var(--bg-tertiary); }
+#team th:nth-child(1) { width: 13.7rem; }  /* Champion */
+#team th:nth-child(2) { width: 7.7rem; }   /* Speed: two fields, though most champions have one */
+#team th:nth-child(3) { width: 6.2rem; }   /* with aura: "395.6 / 402.3" */
+#team th:nth-child(4) { width: 6.7rem; }   /* works at: "fixed at 314" */
+#team th:nth-child(5) { width: 5.4rem; }   /* Supersonic */
+#team th:nth-child(6) { width: 5.7rem; }   /* Journal */
+#team th:nth-child(7) { width: 5.5rem; }   /* Invigorated */
+#team th:nth-child(8) { width: 4.8rem; }   /* 100% crit */
+#ticks th { width: 7.9rem; vertical-align: bottom; }
+#ticks th:first-child { width: 2.7rem; }
+#ticks th.boss { width: 3.9rem; }
+#ticks th:last-child { width: auto; }
+/* A name over its speeds. One that is too long is cut short, but not the number after it, which tells two of a champion
+   apart. */
+#ticks th > span { display: inline-block; max-width: 100%; }
+#ticks th b { display: flex; justify-content: flex-end; font-weight: 600; white-space: pre; }
+#ticks th b span { overflow: hidden; text-overflow: ellipsis; }
 .l { text-align: left; }
 .c { text-align: center; }
 .dim { color: var(--text-secondary); }
@@ -105,9 +118,6 @@ input[type=number] { width: calc(3ch + .6rem + 2px + 16px); text-align: right; }
 input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--accent); }
 input[aria-invalid=true] { border-color: var(--error); outline: 2px solid var(--error); outline-offset: -1px; }
 input[data-do=speed2] { margin-left: .3rem; }
-/* Room for "fixed at 314" and for "395.6 / 402.3", so that nothing moves while a speed is typed. */
-.works-at { min-width: 6.6rem; }
-.pair { display: inline-block; min-width: 10.8ch; }
 
 .gem { border: 0; background: none; padding: 0 2px; cursor: pointer; vertical-align: middle; line-height: 0; }
 .gem img { width: 28px; height: 28px; filter: grayscale(1); opacity: .38; transition: filter .12s, opacity .12s; }
@@ -118,7 +128,7 @@ input[data-do=speed2] { margin-left: .3rem; }
 /* A champion's skills, then its Morph. Each has one width, lit or not, so that nothing moves on a click. */
 .seg, .morph { border: 1px solid var(--border); border-radius: 6px; vertical-align: middle; }
 .seg { display: inline-flex; overflow: hidden; }
-.seg + select, .morph + select { vertical-align: middle; }
+select[data-do=on] { width: 9rem; vertical-align: middle; text-overflow: ellipsis; }
 .skill, .gap, .morph { width: 3.9rem; }
 .gap { display: inline-block; }
 .skill, .morph { background: var(--bg-primary); color: var(--text-secondary); }
@@ -174,7 +184,8 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 }
 .cell.apart { justify-content: space-between; }
 .cell.r { justify-content: flex-end; }
-.cell.l { justify-content: flex-start; }
+/* An action too long for its column goes on in another line. */
+.cell.l { height: auto; min-height: var(--icon); line-height: 1.3; white-space: normal; }
 .haste { position: relative; display: block; flex: none; width: var(--icon); height: var(--icon); }
 .haste img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .haste b {
@@ -186,5 +197,4 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 @media (max-width: 600px) {
   body { padding: .8rem; }
   main { padding: .8rem; }
-  input[type=text] { width: 10rem; }
 }
