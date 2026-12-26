@@ -26,6 +26,7 @@ works it out tick by tick, again on every change.
 - Gear other than Supersonic, the Journal of Necrotos and Invigorated. Masteries, Battle Skills, blessings but Intimidating
   Presence and Commanding Presence.
 - Anything after the boss's first turn.
+- A skill of the base form before a Metamorph, or a Metamorph back. Next to no champion does something that counts in both forms.
 
 ## What counts
 
@@ -52,13 +53,14 @@ the turns it has left, by the same rule.
 Supersonic; the giver's Journal, for anyone but the giver itself; and 10% for each Invigorated the receiver holds, two at
 most, or one beside a Journal. A few champions' passives boost fills too. A passive's own fill is boosted like a skill's.
 
-**Skills.** Each champion is fully ascended, with all its skill books. It uses the skills picked for it, in order. One still on
-cooldown waits for the first turn it is ready, with the A1 in its place; with none left, it uses its A1. Cooldowns run down
-as their holder's turns start, Extra Turns among them.
+**Skills.** Each champion is fully ascended, with all its skill books. Its skills can have numbers, from 1 up, no two the same.
+Each turn, Extra Turns among them, it uses the one with the lowest number that isn't on cooldown, or its A1 where there is none.
+A skill without a number is never used, and the A1 can't have one. One skill, which can be the A1, can have the flag: the
+champion uses it on its first turn, with or without a number, and from then on the numbers decide. Cooldowns run down as their
+holder's turns start, Extra Turns among them.
 
 **Skills that can't be used.** Some have nothing to be used on before the boss's first turn, as those that revive, and some are
-there only with a certain champion in the team. One picked all the same isn't waited for: the A1 takes its place, and the next
-turn goes on to the next pick.
+there only with a certain champion in the team. One that has a number or the flag all the same is passed over.
 
 **Attacking together.** Some skills have others join with their A1: everyone, everyone else, or certain champions. A joined A1
 does what it does in its owner's own turn, with its owner's gear and 100% crit, and its HP% hits are among the 18. But it is no
@@ -74,10 +76,9 @@ on which ally a skill is used on, and a fill can grow with the number of champio
 a debuff until its turn. With anyone else in the team who can place the same debuff, it isn't counted at all. A debuff that isn't
 down to luck is taken to land. The boss holds 10 debuffs at most, which isn't looked at.
 
-**The alt form.** Everyone starts in the base form. Metamorph takes a turn and gives an Extra Turn, in the alt form, or back in
-the base form. Buffs stay, and the speed becomes that form's. Whichever form a champion comes to, its skills are ready, whatever
-cooldown they were left on, and only its Metamorph is on its full cooldown. Everything else applies to the form a champion is in
-at that moment.
+**The alt form.** Everyone starts in the base form. A champion that is set to morph uses its Metamorph on its first turn, which
+gives it an Extra Turn in the alt form, and stays there. Buffs stay, the speed becomes that form's, and all its skills are ready.
+Everything else applies to the form a champion is in at that moment.
 
 **Critical hits.** With 100% crit checked, every hit is critical, so what a skill does "for each critical hit" is counted, for the
 boss alone where the attack is on all enemies. Unchecked, it is named as not counted.
@@ -88,8 +89,8 @@ boss alone where the attack is on all enemies. Unchecked, it is named as not cou
 
 **Not counted,** of three kinds:
 
-- *What can't be worked out,* and could change the turns. A passive's is always named, an alt form's only where a Metamorph is
-  picked, and one that needs others in the team only with them. A skill's is named where the skill is used before the boss's first
+- *What can't be worked out,* and could change the turns. A passive's is always named, an alt form's only for a champion that
+  morphs, and one that needs others in the team only with them. A skill's is named where the skill is used before the boss's first
   turn, also as a joined A1.
 - *What is down to luck,* a chance under 100% with every skill book. It is named likewise, but apart from the rest and more
   plainly.
@@ -118,28 +119,32 @@ where the user chose it.
 | Journal | none, or level 1 to 6 |
 | Invigorated | two gems, which light up or grey out on a click; the second blocked beside a Journal |
 | 100% crit | a checkbox, on by default for champions with HP% hits |
-| Before the reset, After the reset | a button a skill, "Morph" for Metamorph. A click on the lit one clears it. One that gives its user an Extra Turn opens the next set, "then"; one used on an ally, a menu of whom. A lit skill with something down to luck has an amber dot. A skill that can't be used is grey, its tooltip says why, and it can't be picked; one that was picked before a teammate was swapped out stays lit, until it is clicked |
+| Skills | one set of buttons, one a skill. A click gives the skill the next number, and a click on one that has a number takes it away, with those after it moving up. The A1 has no number to click for. Left of its name each skill has room for the flag, faint while the mouse is on the skill: a click sets it there, whichever skill had it, or clears it. Number and flag are round badges of one size. A mythical has "Morph" beside its skills, a switch: while it is lit, the champion morphs on its first turn, and the buttons are those of the alt form, without room for a flag. Each form keeps its numbers, and the base form its flag, while the other shows. Beside a skill for one ally that has a number or the flag, a menu of whom. A skill in use with something down to luck has an amber dot. A skill that can't be used is grey, its tooltip says why, and it can't get a number or the flag; one that had them before a teammate was swapped out keeps them, until it is clicked |
 
 The list has three groups: champions sure to fill the whole team's turn meters, those with HP% hits, and those who cut or reset
 allies' cooldowns.
 
+A champion comes into the team with a 1 on its last skill that does one of these there, or none where that is its A1. Where only
+its alt form has such a skill, it comes with Morph lit.
+
 **The verdict:** "Works: all 18 HP% hits land before the boss moves, the last one 5.5 ahead of it", the turn meter of the champion
 the tick gave its turn to less the boss's, also where the hit comes in an ally's Extra Turn or a joined A1; or "Fails: 15 of 18
-HP% hits before the boss moves (Gnut 3 lands 3 of 6)", in the brackets each champion that lands fewer than its picks hold, at a
-turn a pick: all HP% hits it lands, an A1's that joined or wasn't picked among them, of those of its picks. Where all picks with
-such hits were used and it still fails, it says ": the skills picked have no more" instead.
+HP% hits before the boss moves (Gnut 3 lands 3 of 6)", in the brackets each champion that lands fewer than two turns of it hold,
+its Extra Turns with them, if every skill is ready at the start of each: all HP% hits it lands, those of an A1 that joined among
+them, of those. The flag counts for the first of the two turns, and so does a Metamorph.
 Under it, what is down to luck, in amber, as "Down to luck, not counted: Ithos's A1 (20%)"; what else isn't counted; in a team that
 fails, the champions whose tie costs it hits; and in a team that works, the champions whose speed is the first or last that does.
 The game lists speeds without their fraction, so there the plan can go either way.
 
-**The ticks,** a row a tick up to the boss's first turn. A column a champion, headed "**Gnut 1** 330 (355.4)", two of one
-champion numbered; then the boss; then the action, as "Gnut 1 A3: 3 hits (3 of 18)", with the ally where a skill is used on one,
+**The ticks,** a row a tick up to the boss's first turn. A column a champion, headed "**Gnut 1**" with "330 (355.4)" under it, two
+of one champion numbered; then the boss, headed likewise; then the action, as "Gnut 1 A3: 3 hits (3 of 18)", with the ally where a skill is used on one,
 as "Fyna A2 on Gnut 1: reset", with those who join, as "Cardiel A3, with everyone's A1: 3 hits (3 of 18)", and with an ally's
 Extra Turn after it, as "Shu-Zhen A2 on Gnut 1: Extra Turn. Gnut 1 A3: 3 hits (6 of 18)". A cell gives the turn meter to one
 decimal, and the Increase SPD icon with its turns left where the champion holds it: at the cell's left edge, the number at its
 right, level with the icon's middle, with as much space under the turn count as over the icon. Rows alternate in shade, whoever
-acts is framed and bold, an ally with an Extra Turn too, and the boss's row is red. A planned skill still on cooldown, or one that
-can't be used, is named in the action, in red.
+acts is framed and bold, an ally with an Extra Turn too, and the boss's row is red. Where a champion uses its A1 because none of
+its numbers is ready, the action is red and names the first of them, as "Gnut 1 A1 (A3 on cooldown)", or, where none can be used at
+all, "(A3 can't be used)". So it is where the flag is on a skill that can't be used.
 
 **Tooltips.** Each column's header explains it, Speed's the hidden fraction too. A skill's gives its name, its Turn Meter fill,
 its MAX HP damage per hit with the number of hits, each "none" where it has none, then what else moves the turns. The numbers are
@@ -154,12 +159,11 @@ The page opens with the team in the link, else the last one typed in this browse
 a note says so until the user closes it. So it does where the link's team or the last one can't be played, as with a champion the
 data doesn't have, and gives the reason.
 
-**The width.** Both tables fill the box they stand in, which has one width for most teams, whatever is clicked. It is wider only
-where a row needs it, as with a Metamorph in the team, whose buttons have their room from the start. In a narrower window the
-box is as wide as that allows, and the tables scroll sideways in it. The columns of skills have room for a second set of
-buttons, the action for all but the longest, and neither for much more: what is left over among the ticks goes to the
-champions' columns. Every row of the team is one line high: the Speed column is as wide as one field, or as two where a champion
-of the team has two speeds.
+**The width.** The box and every column of both tables have one width, whatever they hold, so nothing moves aside as a champion is
+swapped, a skill clicked or a speed typed. Both tables fill the box. Where the window is too narrow for it, the box and the last
+column of each table give way, down to what most of their rows need, and from there the tables scroll sideways. The Speed column
+has room for two fields and "with aura" for two speeds, though most champions have one. A name too long for its column of ticks is
+cut short there, and in full in its tooltip. Every row of the team is one line high.
 
 The page follows the system's light or dark theme. Its foot gives the game version its data is from, says whether its results
 were checked against a real fight, and that it isn't affiliated with the game's makers.
@@ -251,11 +255,13 @@ The same JSON in the page's storage, in the link, in the command's file and in t
 ```
 { "boss": "Brutal", "leader": 0, "presence": 6,                   leader: a champion's place, or null; presence: 0 for none
   "champions": [ {"name": "Gnut", "speed": 330, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
-                  "skills": [[{"skill": "A3"}], [{"skill": "A3"}]]} ] }                                 one to six
+                  "skills": [{"order": ["A3"]}]} ] }                                                    one to six
 ```
 
-`skills` holds what is picked before the reset, then after it. A pick is `{"skill": slot}`, with `"on"`, a champion's place, for
-one used on an ally. `speed2` is the listed speed in the alt form.
+`skills` holds one of these for each form: `{"order": ["A3", "A2"], "starts": "A2", "on": 1}`. `order` has the slots with a number,
+from 1 up, and is empty for none. `starts` is the slot with the flag, in the base form alone, and is left out for none. `on` is the
+place of the champion on whom the form's skill for one ally is used, and is needed where that skill has a number or the flag; no
+form has two such skills. A champion with an alt form can have `"morphs": true`, and `speed2`, the listed speed in that form.
 
 ## The repo
 
