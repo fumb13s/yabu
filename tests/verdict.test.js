@@ -239,6 +239,30 @@ test('the hits planned count an Extra Turn as often as it comes in a fight', () 
   assert.equal(plannedIn(endless, []), 4);
 });
 
+test("the hits planned count the champion's own A1 where its own skill has that join", () => {
+  // Band with a hit on its A1, and what more that does, and an A2 that has some join.
+  const banding = (to, ...more) => dataWith({ Band: ({ forms: [{ skills: [hit, together] }] }) => {
+    hit.does = [{ do: 'hits', count: 1, part: 0.1 }, ...more];
+    together.does = [{ do: 'join', to }];
+  } });
+  // The boss acts on tick 5, after one turn of Band's.
+  assert.deepEqual(YABU.judge(banding('all'), { ...team(['Band', 500, 'A2']), boss: 'Brutal' }).short,
+    [{ who: 0, landed: 1, planned: 2 }]);
+
+  const planned = (...given) => plannedIn(banding(...given), ['A2'], undefined, 'Band');
+  assert.deepEqual(['all', 'self', 'others', ['Band', 'Cut']].map(to => planned(to)), [2, 2, 0, 0]);
+  assert.equal(planned('all', { do: 'join', to: 'all' }), 2);                          // it has nobody join in turn
+  assert.equal(planned('all', { do: 'hits', count: 5, part: 0.1, first: true }), 7);   // that it joins is a use of it
+  // It starts no cooldown: the A1 of the Extra Turn it gives is none that comes again yet, and gives one more.
+  assert.equal(planned('all', { do: 'extra' }), 6);
+
+  const twin = dataWith({ Twin: ({ forms: [, { skills: [hit, bite] }] }) => {
+    hit.does = [{ do: 'hits', count: 2, part: 0.1 }];
+    bite.does = [{ do: 'join', to: 'all' }];
+  } });
+  assert.equal(plannedIn(twin, ['Morph', 'A2'], undefined, 'Twin'), 4);
+});
+
 test('the hits planned of a champion that morphs are those of its alt form, from its first turn on', () => {
   assert.equal(plannedIn(DATA, ['Morph', 'A2'], undefined, 'Twin'), 6);
   assert.equal(plannedIn(DATA, ['Morph'], undefined, 'Twin'), 0);
