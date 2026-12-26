@@ -14,7 +14,8 @@ works it out tick by tick, again on every change.
 
 - Pick six champions, type their speeds, set the gear that touches turn meters, number their skills, and see at once whether
   18 hits land.
-- For each champion, the speeds that work with the others as they are, or the nearest one that mends a failing team.
+- For each champion, the speeds around its own that work with the others as they are, or the nearest one that mends a failing
+  team.
 - Every mythical and legendary champion, alt forms included, and those epics and rares that are of use here.
 - Whatever could change the turns and isn't counted is said on the page, never left out in silence: as a warning, or in a tooltip
   where it is left out on purpose.
@@ -114,7 +115,7 @@ where the user chose it.
 | Champion | a field with a list to pick from, and any other champion of the data by typing, with names suggested. The champion changes on Enter or on a click in the list; a field left otherwise shows the old one again. For a name that isn't there: "YABU doesn't have this champion at the moment. It has every mythical and legendary, as of 12.00.0, and some epics and rares.", with the version from the data |
 | Speed | as the game lists it, a whole number from 1 to 700; a second one beside it for the alt form, where its base speed differs, filled in by the difference. It moves with the first, also where other speeds are tried for "works at". Their tooltips say which is for the base form and which for the alt form. A field is no wider than three digits need |
 | with aura | the two added up, for each form where there are two speeds |
-| works at | "314–456", the speeds that work with the others as they are, "314+" where even 700 does; in a failing team "fixed at 314", the nearest that mends it alone, or nothing |
+| works at | "314–456", the speeds around the present one that work with the others as they are, "314+" where even 700 does. Speeds further off may work too, and its tooltip says so. In a failing team "fixed at 314", the nearest that mends it alone, or nothing |
 | Supersonic | a checkbox |
 | Journal | none, or level 1 to 6 |
 | Invigorated | two gems, which light up or grey out on a click; the second blocked beside a Journal |
