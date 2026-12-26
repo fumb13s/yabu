@@ -863,8 +863,8 @@ const isA = selector => element => element.matches(selector);
 // is "stuck" where a click gives it no number, and "flagless" where none gives it the flag.
 function skillsOn(page, i = 0) {
   return page.part(`skills-${i}`).all(isA('span.skill')).map(skill => {
-    const [flag, number] = skill.childNodes, [, ...looks] = skill.getAttribute('class').split(' ');
-    const is = (element, name) => element.getAttribute(name) === 'true';
+    const [number, flag] = skill.childNodes.toReversed(), [, ...looks] = skill.getAttribute('class').split(' ');
+    const is = (element, name) => element?.getAttribute(name) === 'true';
     // A screen reader is told the same.
     assert.deepEqual([is(number, 'aria-pressed'), is(flag, 'aria-pressed')], [looks.includes('lit'), looks.includes('first')]);
     return [...number.childNodes.map(node => node.textContent), ...looks,
@@ -899,7 +899,9 @@ test('a champion with an alt form has a Morph, which shows the skills of the for
   assert.deepEqual(now(), base);
   page.click(morph);
   assert.deepEqual(now(), [['A1', 'A2'], 0, 'true', 'Twin: skills of the alt form']);
-  assert.equal(cell.all(isA('span.flag')).length, 2);  // the room is there, empty
+  // Without a flag the name is all there is of a skill, so a click or the mouse anywhere on it finds the name.
+  assert.deepEqual(cell.all(isA('span.skill')).map(skill => skill.childNodes.map(node => node.getAttribute('class'))),
+    [['number'], ['number']]);
   assert.equal(inUse(page), morph);
   page.click(page.find('number', 0, { slot: 'A2' }));
   page.click(morph);

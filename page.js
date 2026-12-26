@@ -666,9 +666,9 @@ const PAGE = (function () {
     tag('path', { d: 'M2.6 1.2v7.9', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.1, 'stroke-linecap': 'round' }),
     tag('path', { d: 'M3.1 1.4 8.6 3.4 3.1 5.6z', fill: 'currentColor' }));
 
-  // One of champion i's skills, as from `engine.member`, in a form: the room for its flag, which the alt form has no use for,
-  // its name, and its number. The A1 can't have one, so its name is no button. A skill that can't be used can still lose what
-  // it has. `renew` knows it again by its id.
+  // One of champion i's skills, as from `engine.member`, in a form: its flag, which the alt form has no use for, its name, and
+  // its number. The A1 can't have one, so its name is no button. A skill that can't be used can still lose what it has.
+  // `renew` knows it again by its id.
   function skillHtml(data, team, who, i, form, skill) {
     const { slot, luck } = skill, { order, starts } = team.champions[i].skills[form], tip = skillTip(data, team, i, skill);
     const number = order.indexOf(slot) + 1, isFirst = starts === slot, isOut = !canUse(skill, i, team.champions.length);
@@ -679,7 +679,7 @@ const PAGE = (function () {
 
     const when = isFirst ? `Starts with ${slot}, on its first turn. After that, the numbers decide.`
       : `Click to start with ${slot}, on its first turn.`;
-    const flag = form ? tag('span', { class: 'flag' })
+    const flag = form ? ''
       : button('flag', isFirst, { 'aria-label': `${who} starts with ${slot}`, ...(!isOut && { 'data-tip': when }) }, FLAG);
     const name = slot === 'A1' ? tag('span', { class: 'number', tabindex: 0, 'data-tip': tip }, slot)
       : button('number', number > 0, { 'aria-label': `${who}: ${slot}${number ? `, number ${number}` : ''}` },
