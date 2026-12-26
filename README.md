@@ -27,6 +27,8 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
      the champion uses that skill on its first turn, whether it has a number or not. After that, the numbers decide.
    - **Morph** stands beside the skills of a champion with an alt form. Click it, and the champion morphs on its first turn. The
      skills beside it are then those of the alt form, with numbers of their own. Click it again for the base form.
+   - **A menu of whom** stands beside a skill that is used on one ally, once that skill has a number or the flag. It starts on the
+     first ally the skill can go to. Choose another if that isn't your plan.
 
 A faded skill can't be used before the boss's first turn, as one that revives, or it needs a champion who isn't in the team.
 It can't get a number or the flag. One it had before that champion left stays until you click it, but the skill is passed over.

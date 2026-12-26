@@ -975,6 +975,15 @@ test('a skill for one ally that has a number or the flag has a menu of whom', ()
   assert.deepEqual([menuOf(data, twin()), menuOf(data, twin('Morph', 'A2'))], [[true, ['Twin'], '0'], undefined]);
 });
 
+test('the tooltip of a menu of whom says which skill it is for, and who is chosen, also as that changes under it', () => {
+  const giver = saying(0, { starts: 'A2', on: 1 }, team(['Gift', 300], ['Hits', 300], ['Hits', 300]));
+  const page = opened(DATA, { hash: linkTo(giver) });
+  page.click(page.find('on', 0));
+  assert.equal(tipOf(page), 'Whom A2 is used on: Hits 1.');
+  page.fill('2');
+  assert.equal(tipOf(page), 'Whom A2 is used on: Hits 2.');
+});
+
 test('a skill that cannot be used is grey, and a click only takes from it what it has', () => {
   const page = opened(DATA, { hash: linkTo(team(['Chief', 300], ['Kin', 300])) });
   const click = (what, slot) => {

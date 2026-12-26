@@ -714,7 +714,8 @@ const PAGE = (function () {
     if (forOne) {
       parts.push(tag('select', {
         ...control('on', { i }), id: `on-${i}`,
-        'aria-label': `${who}: whom ${forOne.slot} is used on`, 'data-tip': 'Whom the skill is used on.',
+        'aria-label': `${who}: whom ${forOne.slot} is used on`,
+        'data-tip': `Whom ${forOne.slot} is used on: ${names[held.on]}.`,
       }, engine.allies(forOne, i, size).map(place => option(place, names[place], held.on))));
     }
     return parts.join(' ');
