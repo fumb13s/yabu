@@ -38,13 +38,14 @@
 
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }  /* so that the page doesn't move aside as the ticks outgrow the window */
-/* The box is 110rem wide, which is this less the padding, or as wide as a narrower window allows. It holds a champion with
-   two speeds, four skills in each form and an Extra Turn on both sides of the reset. */
+/* The box is 84rem wide, which is this less the padding, and wider only where a row of a table needs it. A narrower window
+   makes it narrower, whatever a row needs. */
 body {
-  max-width: 114rem; margin: 0 auto; padding: 2rem;
+  width: fit-content; min-width: min(88rem, 100%); max-width: 100%; margin: 0 auto; padding: 2rem;
   font: 16px/1.5 system-ui, sans-serif;
   background: var(--bg-primary); color: var(--text-primary);
 }
+body > p, #verdict, .key, footer { contain: inline-size; }  /* text goes by the box's width, and never widens it */
 .banner {
   margin: 0; padding: .6rem 1.1rem; border: 1px solid var(--warning); border-radius: 10px;
   background: color-mix(in srgb, var(--warning) 15%, transparent);
@@ -64,11 +65,17 @@ th, td {
   border: 1px solid var(--border); padding: .24rem .55rem;
   text-align: right; white-space: nowrap; font-weight: 400;
 }
-/* A column is as wide as what it holds, and the last takes what is left over. */
+/* A column is as wide as what it holds. What is left over goes to the last, but among the ticks to the champions', and the
+   action has room for all but the longest, so that a click doesn't move the others. */
 th { width: 1px; background: var(--bg-tertiary); }
-th:last-child { width: auto; }
-/* Room for the skills of both forms, so that nothing moves as a "then" comes or goes, in a window wide enough for it. */
-th.before { width: 23.5rem; }
+th:last-child, #ticks th { width: auto; }
+#ticks th:first-child, #ticks th.boss { width: 1px; }
+#ticks th:last-child { width: 18rem; }
+/* Room for a "then", so that nothing moves as one comes or goes, in a window wide enough for it: three skills twice, or with
+   a Metamorph in the team four twice, and after the reset the alt form's four with its name. */
+th.before { width: 16.5rem; }
+#team:has([id$="-Morph"]) th.before { width: 23.5rem; }
+#team:has([id$="-Morph"]) th.after { width: 14.6rem; }
 th:not(.boss) .speeds { display: inline-block; min-width: 9.2ch; }  /* likewise for "356 (380.1)" while one is typed */
 th b { font-weight: 600; }
 .l { text-align: left; }
@@ -1855,7 +1862,7 @@ const PAGE = (function () {
     { head: 'Before the reset', parts: ['before'], kind: 'l before', says: () =>
       'The first skill this champion uses. A skill that gives an Extra Turn asks for a second one. Click the lit ' +
       'skill again for none. With nothing lit here, the skill lit after the reset is used first.' },
-    { head: 'After the reset', parts: ['after'], kind: 'l', says: () =>
+    { head: 'After the reset', parts: ['after'], kind: 'l after', says: () =>
       'The next skill this champion uses, or its first, with nothing lit before the reset. While it is still on ' +
       'cooldown, the champion uses A1 and keeps it for the turn it is ready. Nothing lit: A1.' },
   ];

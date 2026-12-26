@@ -831,6 +831,12 @@ test("the team's table", () => {
   assert.ok(!PAGE.teamHtml(GAME, same).includes('data-do="speed2"'));
 });
 
+test('the columns of skills, and a Metamorph in the team, go by the names page.css sizes them by', () => {
+  const [plain, morphs] = [T, team(['Twin', 300])].map(given => PAGE.teamHtml(DATA, given));
+  for (const html of [plain, morphs]) assert.match(html, /<th class="l before".*<th class="l after"/s);
+  assert.deepEqual([plain, morphs].map(html => count(html, '-Morph"')), [0, 2]);  // the ids of its buttons, one a set
+});
+
 test('each form goes by its name, before the reset and after it, there and back', () => {
   // What stands between a champion's groups of buttons, what the groups are called, where the Extra Turn after one leads, and
   // where the Morph in each does.

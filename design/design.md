@@ -154,9 +154,12 @@ The page opens with the team in the link, else the last one typed in this browse
 a note says so until the user closes it. So it does where the link's team or the last one can't be played, as with a champion the
 data doesn't have, and gives the reason.
 
-**The width.** Both tables fill the box they stand in, which has one width for every team, with room for the widest usual row on
-one line. In a narrower window the box is as wide as that allows, and the tables scroll sideways in it. Every row of the team is
-one line high: the Speed column is as wide as one field, or as two where a champion of the team has two speeds.
+**The width.** Both tables fill the box they stand in, which has one width for most teams, whatever is clicked. It is wider only
+where a row needs it, as with a Metamorph in the team, whose buttons have their room from the start. In a narrower window the
+box is as wide as that allows, and the tables scroll sideways in it. The columns of skills have room for a second set of
+buttons, the action for all but the longest, and neither for much more: what is left over among the ticks goes to the
+champions' columns. Every row of the team is one line high: the Speed column is as wide as one field, or as two where a champion
+of the team has two speeds.
 
 The page follows the system's light or dark theme. Its foot gives the game version its data is from, says whether its results
 were checked against a real fight, and that it isn't affiliated with the game's makers.

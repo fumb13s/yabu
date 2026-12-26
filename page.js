@@ -660,7 +660,7 @@ const PAGE = (function () {
     { head: 'Before the reset', parts: ['before'], kind: 'l before', says: () =>
       'The first skill this champion uses. A skill that gives an Extra Turn asks for a second one. Click the lit ' +
       'skill again for none. With nothing lit here, the skill lit after the reset is used first.' },
-    { head: 'After the reset', parts: ['after'], kind: 'l', says: () =>
+    { head: 'After the reset', parts: ['after'], kind: 'l after', says: () =>
       'The next skill this champion uses, or its first, with nothing lit before the reset. While it is still on ' +
       'cooldown, the champion uses A1 and keeps it for the turn it is ready. Nothing lit: A1.' },
   ];
