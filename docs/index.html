@@ -1259,8 +1259,8 @@ const YABU = (function () {
         const skill = skillOf(record.forms[form], slot);
         if (!skill) return `it has no skill ${quoted(slot)}${where}`;
         if (isMorph(skill)) return `its ${slot} can't have a number or the flag, as it is its Metamorph`;
-        const reached = allies(skill, i, size);
-        if (reached && !reached.includes(on)) {
+        const places = allies(skill, i, size);
+        if (places && !places.includes(on)) {
           return `its ${slot} needs ${skill.aim === 'ally' ? 'an' : 'another'} ally to be used on`;
         }
       }
