@@ -118,6 +118,8 @@ input[type=number] { width: calc(3ch + .6rem + 2px + 16px); text-align: right; }
 input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; accent-color: var(--accent); }
 input[aria-invalid=true] { border-color: var(--error); outline: 2px solid var(--error); outline-offset: -1px; }
 input[data-do=speed2] { margin-left: .3rem; }
+/* Room for the longest name with its aura, so that what stands beside it doesn't move with the team. */
+select[data-do=leader] { width: 14rem; }
 
 .gem { border: 0; background: none; padding: 0 2px; cursor: pointer; vertical-align: middle; line-height: 0; }
 .gem img { width: 28px; height: 28px; filter: grayscale(1); opacity: .38; transition: filter .12s, opacity .12s; }
