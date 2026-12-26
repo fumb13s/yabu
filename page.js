@@ -1108,7 +1108,7 @@ const PAGE = (function () {
     });
     document.addEventListener('click', ({ target }) => {
       const button = target.closest('button[data-do]');
-      if (!button) return;
+      if (!button || button.getAttribute('aria-disabled') === 'true') return;
       const { do: what, i, n } = button.dataset;
       if (what !== 'gem') return take(change(data, team, button.dataset));
       const clicked = gemClick(team.champions[i], Number(n), lone[i]);

@@ -1409,10 +1409,10 @@ test('a click on a skill or a gem, which keeps the focus', () => {
   assert.deepEqual([0, 1].map(n => page.find('gem', 1, { n }).getAttribute('aria-checked')), ['false', 'true']);
 });
 
-test('a gem that a Journal blocks can be lit once the Journal is off', () => {
+test('a click on a gem that a Journal blocks does nothing at all, and lights it once the Journal is off', () => {
   const page = opened(DATA, { hash: linkTo(having(1, { journal: 4 })) }), gem = page.find('gem', 1, { n: 1 });
   const lit = () => (page.click(gem), gem.getAttribute('aria-checked'));
-  assert.equal(lit(), 'false');
+  assert.deepEqual([lit(), page.kept()], ['false', null]);  // nor is the link's team taken for one typed here
   page.click(page.find('journal', 1));
   page.fill('0');
   assert.equal(lit(), 'true');
