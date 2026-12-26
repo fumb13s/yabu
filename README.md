@@ -50,7 +50,8 @@ Where that team can't be shown, as when a champion in it is no longer in YABU, a
 
 - Every champion is fully ascended and has all its skill books.
 - You use the skills as the numbers say: on each turn the lowest one that isn't on cooldown, and the A1 only where there is none.
-  On the first turn the flag comes before the numbers, and Morph before both.
+  On the first turn the flag comes before the numbers. A champion set to morph does that on its first turn, and from then on the
+  numbers of its alt form decide, whatever its base form has.
 - A champion with "100% crit" checked never fails to land a critical hit.
 - Where a skill does something only as it places a debuff, the debuff lands. However high your accuracy, the game lets the
   boss resist about 3 in 100. And the boss holds 10 debuffs at most, after which no other lands. As the boss keeps a debuff,
@@ -85,6 +86,7 @@ a failing team hits, a line under the verdict says so, and whether 1 more or 1 l
 - Hits that deal a part of MAX HP, or a bigger part of it, only because of something in the fight, as for each Poison on the
   target. They aren't among the 18.
 - How much damage the hits do, and whether it is enough.
+- A skill of the base form before a Morph, or a change back to the base form.
 - Anything after the boss's first turn.
 
 **Leave some room.** The game lists speeds without their fraction, so with a champion at the first or the last speed that
