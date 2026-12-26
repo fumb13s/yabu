@@ -300,6 +300,8 @@ test('why a team cannot be played', () => {
   const twin = (...slots) => having(1, { name: 'Twin', ...numbered('Twin', ...slots) });
   const holding = (skills, name = 'Hits') => having(1, { name, skills });
   const FORMLESS = 'the skills have to be a list, with one entry for each of its forms';
+  const ORDERLESS = 'each entry of its skills needs "order", a list of those with a number, as ["A3", "A2"], or [] for none';
+  const STARTLESS = '"starts" has to be the skill with the flag, as "A3". Leave it out for none';
   for (const [given, line] of [
     [T, null],
     [{ ...T, leader: null }, null],
@@ -344,11 +346,15 @@ test('why a team cannot be played', () => {
     [having(1, { gems: 3 }), 'Champion 2 (Hits): the Invigorated gems have to be a whole number from 0 to 2'],
     [having(1, { gems: 2, journal: 1 }), 'Champion 2 (Hits): beside a Journal there is room for 1 Invigorated gem, not 2'],
 
-    ...[undefined, 'A3', { order: ['A3'] }, [], [{ order: ['A3'] }, { order: [] }], [null], [['A3']], [{}], [{ order: 'A3' }],
-      [{ order: ['A3', null] }], [{ order: [{ skill: 'A3' }] }], [{ order: ['A3'], starts: null }],
-      [[{ skill: 'A3' }], [{ skill: 'A3' }]],
+    ...[undefined, 'A3', { order: ['A3'] }, [], [{ order: ['A3'] }, { order: [] }], [[{ skill: 'A3' }], [{ skill: 'A3' }]],
     ].map(skills => [holding(skills), `Champion 2 (Hits): ${FORMLESS}`]),
-    ...[[{ order: ['A3'] }], [[{ skill: 'A2' }], []]].map(skills => [holding(skills, 'Twin'), `Champion 2 (Twin): ${FORMLESS}`]),
+    [holding([{ order: ['A3'] }], 'Twin'), `Champion 2 (Twin): ${FORMLESS}`],
+    ...[[null], [['A3']], [{}], [{ starts: 'A3' }], [{ order: 'A3' }], [{ order: ['A3', null] }], [{ order: [{ skill: 'A3' }] }],
+    ].map(skills => [holding(skills), `Champion 2 (Hits): ${ORDERLESS}`]),
+    ...[[{ order: ['A3'] }, {}], [[{ skill: 'A2' }], []]].map(skills =>
+      [holding(skills, 'Twin'), `Champion 2 (Twin): ${ORDERLESS}`]),
+    ...[null, 3, ['A3']].map(starts => [holding([{ order: ['A3'], starts }]), `Champion 2 (Hits): ${STARTLESS}`]),
+    [holding([{ order: [] }, { order: ['A2'], starts: null }], 'Twin'), `Champion 2 (Twin): ${STARTLESS}`],
     [holding([{ order: ['A3', 'A9'] }]), 'Champion 2 (Hits): it has no skill "A9"'],
     [holding([{ order: ['A3'], starts: 'A9' }]), 'Champion 2 (Hits): it has no skill "A9"'],
     [holding([{ order: [], starts: '\u001b[2J' }]), 'Champion 2 (Hits): it has no skill "?[2J"'],

@@ -128,7 +128,7 @@ To write a file for your own team, of one to six champions, start from `tests/te
 | `crit` | `true` for 100% crit, else `false` |
 | `skills` | a list with one entry, or, for a champion with an alt form, two: the base form's, then the alt form's |
 
-An entry of `skills`, as `{"order": ["A3", "A2"], "starts": "A2", "on": 1}`, can hold these:
+An entry of `skills`, as `{"order": ["A3", "A2"], "starts": "A2", "on": 1}`, needs `order`, and can have the other two:
 
 - `order`: the skills with a number, from 1 up, or `[]` for none. The A1 can't be one of them.
 - `starts`: the skill with the flag, which can be the A1. Leave it out for none, and always for the alt form.

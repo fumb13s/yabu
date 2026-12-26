@@ -1224,10 +1224,14 @@ const YABU = (function () {
 
   function problemOfSkills({ skills, morphs }, record, i, size) {
     const isText = value => typeof value === 'string';
-    const isEntry = entry => isObject(entry) && Array.isArray(entry.order) && entry.order.every(isText) &&
-      (entry.starts === undefined || isText(entry.starts));
-    if (!Array.isArray(skills) || skills.length !== record.forms.length || !skills.every(isEntry)) {
+    if (!Array.isArray(skills) || skills.length !== record.forms.length) {
       return 'the skills have to be a list, with one entry for each of its forms';
+    }
+    if (!skills.every(entry => isObject(entry) && Array.isArray(entry.order) && entry.order.every(isText))) {
+      return 'each entry of its skills needs "order", a list of those with a number, as ["A3", "A2"], or [] for none';
+    }
+    if (!skills.every(({ starts }) => starts === undefined || isText(starts))) {
+      return '"starts" has to be the skill with the flag, as "A3". Leave it out for none';
     }
     for (const [form, { order, starts, on }] of skills.entries()) {
       const where = record.forms.length > 1 ? ` in its ${form ? 'alt' : 'base'} form` : '';
