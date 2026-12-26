@@ -12,7 +12,7 @@ works it out tick by tick, again on every change.
 
 ## Goals
 
-- Pick six champions, type their speeds, set the gear that touches turn meters, pick their skills, and see at once whether
+- Pick six champions, type their speeds, set the gear that touches turn meters, number their skills, and see at once whether
   18 hits land.
 - For each champion, the speeds that work with the others as they are, or the nearest one that mends a failing team.
 - Every mythical and legendary champion, alt forms included, and those epics and rares that are of use here.
@@ -119,7 +119,7 @@ where the user chose it.
 | Journal | none, or level 1 to 6 |
 | Invigorated | two gems, which light up or grey out on a click; the second blocked beside a Journal |
 | 100% crit | a checkbox, on by default for champions with HP% hits |
-| Skills | one set of buttons, one a skill. A click gives the skill the next number, and a click on one that has a number takes it away, with those after it moving up. The A1 has no number to click for. Left of its name each skill has room for the flag, faint while the mouse is on the skill: a click sets it there, whichever skill had it, or clears it. Number and flag are round badges of one size. A mythical has "Morph" beside its skills, a switch: while it is lit, the champion morphs on its first turn, and the buttons are those of the alt form, without room for a flag. Each form keeps its numbers, and the base form its flag, while the other shows. Beside a skill for one ally that has a number or the flag, a menu of whom. A skill in use with something down to luck has an amber dot. A skill that can't be used is grey, its tooltip says why, and it can't get a number or the flag; one that had them before a teammate was swapped out keeps them, until it is clicked |
+| Skills | one set of buttons, one a skill. A click gives the skill the next number, and a click on one that has a number takes it away, with those after it moving up. The A1 has no number to click for. Left of its name each skill has room for the flag, faint while the mouse is on the skill: a click sets it there, whichever skill had it, or clears it. Number and flag are round badges of one size. A mythical has "Morph" beside its skills, a switch: while it is lit, the champion morphs on its first turn, and the buttons are those of the alt form, without room for a flag. Each form keeps its numbers, and the base form its flag, while the other shows. Beside a skill for one ally that has a number or the flag, a menu of whom, its tooltip naming the skill and the ally chosen. A skill in use with something down to luck has an amber dot. A skill that can't be used is grey, its tooltip says why, and it can't get a number or the flag; one that had them before a teammate was swapped out keeps them, until it is clicked |
 
 The list has three groups: champions sure to fill the whole team's turn meters, those with HP% hits, and those who cut or reset
 allies' cooldowns.
