@@ -260,6 +260,15 @@ test('the hits planned are those that come in this team', () => {
   assert.equal(plannedIn(chief, ['A3', 'A4'], 'A4', 'Chief'), 0);
 });
 
+test('the hits planned are those that come with the ally a skill is used on', () => {
+  const data = dataWith({ Usher: ({ forms: [{ skills }] }) => {
+    skills[2].does = [{ do: 'hits', count: 3, part: 0.1, on: 'Hitter' }, { do: 'hits', count: 1, part: 0.1, notOn: 'Hitter' }];
+  } });
+  const planned = on => YABU.judge(data,
+    { ...saying(0, { on }, team(['Usher', 1, 'A3'], ['Hitter', 1], ['Cut', 1])), boss: 'Brutal' }).short[0].planned;
+  assert.deepEqual([1, 2].map(planned), [6, 2]);
+});
+
 test('who lands fewer hits than two turns hold, with every hit of an A1 counted', () => {
   // Nick acts on ticks 3 and 6, and the boss on tick 7, or as late as 10 or 13. Its A1 has 1 hit and its A2 has 3.
   const data = dataWith({ Nick: ({ forms: [{ skills }] }) => {
@@ -367,14 +376,16 @@ test('why a team cannot be played', () => {
 });
 
 test('whatever a link holds, it is either named as a problem or played', () => {
-  const whole = saying(0, { starts: 'A1' }, saying(1, { starts: 'A2', on: 0 }, {
+  // No skill of the first one's base form is for an ally, so its `on` can hold anything.
+  const loose = 'champions,0,skills,0,on';
+  const whole = saying(0, { starts: 'A1', on: 1 }, saying(1, { starts: 'A2', on: 0 }, {
     boss: 'Brutal', leader: 0, presence: 6,
     champions: [own('Twin', 350, ['A3', 'Morph', 'A2'], { speed2: 340 }), own('Gift', 340, ['A2'])],
   }));
   const deep = JSON.parse('['.repeat(1e5) + ']'.repeat(1e5));
   const odd = [undefined, null, true, 0, -1, 1, 1.5, 7, Infinity, '', 'A1', '__proto__', [], [[], []], { length: 1 },
     JSON.parse('{"__proto__": 1}'), deep];
-  const wrong = ['constructor', {}];  // these fit nowhere
+  const wrong = ['constructor', {}];  // these fit nowhere but there
 
   function check(given, misfit) {
     const line = YABU.problem(DATA, given);
@@ -398,6 +409,6 @@ test('whatever a link holds, it is either named as a problem or played', () => {
   assert.equal(YABU.problem(DATA, whole), null);
   for (const path of places(whole)) {
     for (const value of odd) check(withAt(path, value, whole), false);
-    for (const value of wrong) check(withAt(path, value, whole), true);
+    for (const value of wrong) check(withAt(path, value, whole), path.join() !== loose);
   }
 });

@@ -763,19 +763,25 @@ const YABU = (function () {
   // The cooldowns in a form, by slot, with every skill ready.
   const allReady = ({ skills }) => Object.fromEntries(skills.map(s => [s.slot, 0]));
 
+  // Puts a champion in its alt form.
+  function morph(c) {
+    c.form = 1;
+    c.cooldowns = allReady(c.record.forms[1]);
+  }
+
   // What a skill does for each critical hit comes only where its user has 100% crit.
   const comes = (effect, own) => !effect.crits || own.crit;
 
-  // Whether what the data asks of an effect is so: critical hits, the first use of the skill, one ally or any other (`on` is
-  // the name of the one it is used on), no Extra Turn waiting for its user.
-  const isMet = (e, own, { isFirst, on, isWaiting }) => comes(e, own) && (!e.first || isFirst) &&
-    (!e.on || e.on === on) && (!e.notOn || e.notOn !== on) && (!e.once || !isWaiting);
+  // Whether what the data asks of an effect is so: critical hits, the first use of the skill, one ally or any other (`name` is
+  // that of the one it is used on), no Extra Turn waiting for its user.
+  const isMet = (e, own, { isFirst, name, isWaiting }) => comes(e, own) && (!e.first || isFirst) &&
+    (!e.on || e.on === name) && (!e.notOn || e.notOn !== name) && (!e.once || !isWaiting);
+
+  const isForOne = ({ aim }) => aim === 'ally' || aim === 'other ally';
 
   // The places in a team of `size` that champion i's skill can be used on, or null where it isn't used on one ally.
-  function allies(skill, i, size) {
-    if (skill.aim !== 'ally' && skill.aim !== 'other ally') return null;
-    return [...Array(size).keys()].filter(place => place !== i || skill.aim === 'ally');
-  }
+  const allies = (skill, i, size) => isForOne(skill)
+    ? [...Array(size).keys()].filter(place => place !== i || skill.aim === 'ally') : null;
 
   // What the game lists for the alt form of a champion with this listed speed.
   const otherSpeed = ({ forms: [base, other] }, speed) => speed + other.speed - base.speed;
@@ -801,18 +807,20 @@ const YABU = (function () {
   const formsSeen = (record, own) => own.morphs ? record.forms : record.forms.slice(0, 1);
 
   // The skill a champion uses on its next turn, after so many `turns`: on its first the Metamorph, where it morphs, or else the
-  // one with the flag; then the one with the lowest number that is ready; and the A1 where there is none. Beside it stands the
-  // skill that gave way, if any did: `barred`, one that can't be used, or `waits`, one on cooldown.
+  // one with the flag; then the one with the lowest number that is ready; and the A1 where there is none. Beside it stand the
+  // place of the ally it is used `on`, or null, and the skill that gave way, if any did: `barred`, one that can't be used, or
+  // `waits`, one on cooldown.
   function choose({ own, record, form, turns, cooldowns }) {
-    const { order, starts } = own.skills[form], skillAt = slot => skillOf(record.forms[form], slot);
+    const { order, starts, on: chosen } = own.skills[form], skillAt = slot => skillOf(record.forms[form], slot);
     const canUse = slot => skillAt(slot).usable;
     const opener = turns === 0 ? (own.morphs ? morphOf(record).slot : starts) : undefined;
     const wanted = opener ? [opener, ...order] : order;
-    const slot = wanted.find(slot => canUse(slot) && cooldowns[slot] === 0) ?? 'A1', skill = skillAt(slot);
+    const slot = wanted.find(slot => canUse(slot) && cooldowns[slot] === 0) ?? 'A1';
+    const skill = skillAt(slot), on = isForOne(skill) ? chosen : null;
     // On a first turn nothing is on cooldown yet.
-    if (opener) return { skill, waits: null, barred: slot === opener ? null : opener };
+    if (opener) return { skill, on, waits: null, barred: slot === opener ? null : opener };
     const waits = slot === 'A1' ? order.find(canUse) ?? null : null;
-    return { skill, waits, barred: slot === 'A1' && !waits ? order[0] ?? null : null };
+    return { skill, on, waits, barred: slot === 'A1' && !waits ? order[0] ?? null : null };
   }
 
   // The places of those level with the highest turn meter, each at 100 itself, not only level with one who is.
@@ -918,11 +926,6 @@ const YABU = (function () {
       c.haste = { percent, turns, placed: taken };
     }
 
-    function morph(c) {
-      c.form = 1;
-      c.cooldowns = allReady(formOf(c));
-    }
-
     // What each effect does to those it reaches, `to`, where `c` uses the skill, or joins with it.
     const effects = {
       fill: ({ part, each = 0 }, to, c) => fill(c, to, part + each * side.length),
@@ -956,7 +959,7 @@ const YABU = (function () {
       if (skill.unsure || skill.luck || !skill.does.every(e => comes(e, c.own))) {
         note({ who: c.who, form: c.form, slot: skill.slot }, skill);
       }
-      const isFirst = !c.known.includes(skill), on = target?.record.name;
+      const isFirst = !c.known.includes(skill), name = target?.record.name;
       if (isFirst) c.known.push(skill);
       // Whether there is anything for it to do: not where it reaches nobody, where its user has no Increase SPD to share, where
       // nobody has one to make longer, or where a joined A1 would have others join.
@@ -964,7 +967,7 @@ const YABU = (function () {
         (e.do !== 'prolong' || to.some(other => other.haste)) && (e.do !== 'join' || !joins);
       for (const e of skill.does) {
         const to = reach(e.to ?? (e.do === 'spread' ? 'others' : 'self'), c, target);
-        if (!isMet(e, c.own, { isFirst, on, isWaiting: waiting.includes(c) }) || !hasUse(e, to)) continue;
+        if (!isMet(e, c.own, { isFirst, name, isWaiting: waiting.includes(c) }) || !hasUse(e, to)) continue;
         turn.did.push(e);
         for (let n = e.crits ?? 1; n > 0; n--) effects[e.do](e, to, c);
       }
@@ -977,8 +980,7 @@ const YABU = (function () {
       c.perSpeed = 0;
       for (const slot in cooldowns) cooldowns[slot] = Math.max(0, cooldowns[slot] - 1);
 
-      const { skill, waits, barred } = choose(c);
-      const on = allies(skill, c.who, side.length) && c.own.skills[form].on;
+      const { skill, on, waits, barred } = choose(c);
       c.turns++;
       cooldowns[skill.slot] = skill.cooldown;
       turn = { who: c.who, form, slot: skill.slot, on, waits, barred, joined: [], did: [], hits: 0, sum: hits };
@@ -1075,18 +1077,15 @@ const YABU = (function () {
     for (let nth = 0; nth < 2; nth++) {
       c.cooldowns = allReady(record.forms[c.form]);
       for (let left = 1; left > 0; left--) {
-        const { skill } = choose(c), on = champions[own.skills[c.form].on]?.record.name;
+        const { skill, on } = choose(c), name = champions[on]?.record.name;
         const isFirst = !known.includes(skill), isAgain = c.cooldowns[skill.slot] > 0;
         c.turns++;
         c.cooldowns[skill.slot] = 1;
         known.push(skill);
         for (const e of skill.does) {
-          if (!isMet(e, own, { isFirst, on, isWaiting: left > 1 })) continue;
+          if (!isMet(e, own, { isFirst, name, isWaiting: left > 1 })) continue;
           if (e.do === 'hits') hits += e.count;
-          if (e.do === 'morph') {
-            c.form = 1;
-            c.cooldowns = allReady(record.forms[1]);
-          }
+          if (e.do === 'morph') morph(c);
           if (e.do === 'morph' || (e.do === 'extra' && e.to !== 'target' && !isAgain)) left++;
         }
       }

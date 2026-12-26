@@ -5,7 +5,7 @@ const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const {
   DATA, numbered, own, team, T, having, at, paced, saying, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
-  plain, text,
+  FOR_ONE_EACH, plain, text,
 } = require('./helpers.js');
 const { browser } = require('./browser.js');
 
@@ -151,11 +151,9 @@ test('a skill for one ally goes to the first it can go to, or to the one chosen 
     [{ order: ['A2'], starts: 'A2', on: 2 }]);
 
   // Each form has its own.
-  const both = dataWith({ Twin: ({ forms: [{ skills: [, , rest] }, { skills: [, bite] }] }) => {
-    for (const skill of [rest, bite]) skill.aim = 'other ally';
-  } });
-  const twin = clicked(both, team(['Twin', 300], ['Hits', 300], ['Hits', 300]), ['number', 'A3'], ['morph'], ['number', 'A2']);
-  assert.deepEqual(PAGE.change(both, twin, { do: 'on', i: '0' }, '2').champions[0].skills,
+  const twin = clicked(FOR_ONE_EACH, team(['Twin', 300], ['Hits', 300], ['Hits', 300]),
+    ['number', 'A3'], ['morph'], ['number', 'A2']);
+  assert.deepEqual(PAGE.change(FOR_ONE_EACH, twin, { do: 'on', i: '0' }, '2').champions[0].skills,
     [{ order: ['A3'], on: 1 }, { order: ['A2'], on: 2 }]);
 });
 

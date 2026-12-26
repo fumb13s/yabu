@@ -63,6 +63,10 @@ function dataWith(changes, of = DATA) {
 // The made-up data with a Hitter whose A2 lands that many hits at once.
 const hitting = count => dataWith({ Hitter: ({ forms: [{ skills }] }) => { skills[1].does[0].count = count; } });
 const ALL_AT_ONCE = hitting(18);
+// The made-up data with a skill for another ally in each of Twin's forms, its A3 and its A2.
+const FOR_ONE_EACH = dataWith({ Twin: ({ forms: [{ skills: [, , rest] }, { skills: [, bite] }] }) => {
+  for (const skill of [rest, bite]) skill.aim = 'other ally';
+} });
 
 // What a reader sees of some HTML.
 const plain = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
@@ -71,5 +75,5 @@ const text = html => plain(html.replace(/<[^>]*>/g, ''));
 
 module.exports = {
   DATA, near, numbered, own, team, T, having, at, paced, saying, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
-  plain, text,
+  FOR_ONE_EACH, plain, text,
 };

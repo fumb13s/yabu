@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const YABU = require('../engine.js');
-const { DATA, near, team, having, saying, dataWith, ALL_AT_ONCE } = require('./helpers.js');
+const { DATA, near, team, having, saying, dataWith, ALL_AT_ONCE, FOR_ONE_EACH } = require('./helpers.js');
 const CASES = require('./cases.json');
 
 const all = fight => fight.ticks.flatMap(tick => tick.turns);
@@ -208,11 +208,8 @@ test('a turn tells the ally its skill was used on, if it was used on one', () =>
   assert.deepEqual(all(YABU.fight(DATA, gift)).slice(0, 2).map(t => [t.slot, t.on]), [['A2', 1], ['A1', null]]);
 
   // In each form it is that form's.
-  const data = dataWith({ Twin: ({ forms: [{ skills: [, , rest] }, { skills: [, bite] }] }) => {
-    for (const skill of [rest, bite]) skill.aim = 'other ally';
-  } });
-  const skills = [{ order: ['A3'], on: 1 }, { order: ['A2'], on: 2 }];
-  const on = morphs => all(YABU.fight(data, having(0, { skills, morphs }, team(['Twin', 500], ['Lead', 100], ['Lead', 100]))))
+  const skills = [{ order: ['A3'], on: 1 }, { order: ['A2'], on: 2 }], three = team(['Twin', 500], ['Lead', 100], ['Lead', 100]);
+  const on = morphs => all(YABU.fight(FOR_ONE_EACH, having(0, { skills, morphs }, three)))
     .slice(0, 2).map(t => [t.form, t.slot, t.on]);
   assert.deepEqual([on(false), on(true)], [[[0, 'A3', 1], [0, 'A1', null]], [[0, 'A2', null], [1, 'A2', 2]]]);
 });
