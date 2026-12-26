@@ -36,10 +36,13 @@ It can't get a number or the flag. One it had before that champion left stays un
 An amber dot on a skill with a number or the flag says that it does something by chance.
 
 The verdict follows every change. In a team that works, "24.8 ahead of it" says how close it was: the champion whose turn
-brought the last hit had 24.8 more Turn Meter than the boss. "Works at" gives the speeds each champion can have while the
-others stay as they are. In a team that fails it gives the nearest speed that mends the team by itself, as "fixed at 314", if
-there is one. The table at the bottom shows every tick. Point at a column's head, a skill or anything with a dotted line under
-it, and the page explains it.
+brought the last hit had 24.8 more Turn Meter than the boss. In a team that fails, "Gnut 3 lands 3 of 6" names a champion that
+lands fewer HP% hits than two of its turns hold. For the 6, every skill counts as ready at the start of each of the two, and
+the champion's Extra Turns count too.
+
+"Works at" gives the speeds each champion can have while the others stay as they are. In a team that fails it gives the nearest
+speed that mends the team by itself, as "fixed at 314", if there is one. The table at the bottom shows every tick. Point at a
+column's head, a skill or anything with a dotted line under it, and the page explains it.
 
 The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team for anyone.
 Where that team can't be shown, as when a champion in it is no longer in YABU, a note says why.
