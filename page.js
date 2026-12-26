@@ -641,11 +641,11 @@ const PAGE = (function () {
     { head: 'Skills', parts: ['skills'], kind: 'l', says: () =>
       'Click a skill to give it the next number. Click it again to take the number away, and those after it move up.\n' +
       "On each turn, Extra Turns too, the champion uses the lowest number that isn't on cooldown, or A1 where there is " +
-      'none. A skill without a number is never used.\n' +
-      'Point at a skill for its flag, and click the flag to set it or clear it. The champion starts with that skill, ' +
-      'on its first turn, whether it has a number or not. After that, the numbers decide.\n' +
+      "none. A1 needs no number and can't have one. Any other skill is used only with a number or the flag.\n" +
+      'Point at a skill, A1 too, for its flag, and click the flag to set it or clear it. The champion starts with that ' +
+      'skill, on its first turn, whether it has a number or not. After that, the numbers decide.\n' +
       'Morph is for a champion with an alt form. While it is lit, the champion morphs on its first turn, and the ' +
-      'skills beside it are those of the alt form. Each form keeps its numbers.' },
+      'skills beside it are those of the alt form, without a flag. Each form keeps its numbers.' },
   ];
 
   function gemsHtml(data, team, names, i, lone) {

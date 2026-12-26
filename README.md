@@ -21,12 +21,13 @@ Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anyw
    another. Then say whether the champion wears Supersonic, a Journal of Necrotos or Invigorated gems, and whether it has
    100% crit, that is, whether all its hits are critical.
 4. Number the skills each champion uses. A click on a skill gives it the next number, and another click takes the number away.
-   On each turn, Extra Turns too, the champion uses the lowest number that isn't on cooldown, or its A1 if there is none. It
-   never uses a skill without a number.
-   - **The flag** says which skill the champion starts with. Point at a skill, and the flag shows left of its name. Click it, and
-     the champion uses that skill on its first turn, whether it has a number or not. After that, the numbers decide.
+   On each turn, Extra Turns too, the champion uses the lowest number that isn't on cooldown, or its A1 if there is none. The A1
+   needs no number and can't have one. Any other skill is used only with a number or the flag.
+   - **The flag** says which skill the champion starts with. Point at a skill, the A1 too, and the flag shows left of its name.
+     Click it, and the champion uses that skill on its first turn, whether it has a number or not. After that, the numbers
+     decide.
    - **Morph** stands beside the skills of a champion with an alt form. Click it, and the champion morphs on its first turn. The
-     skills beside it are then those of the alt form, with numbers of their own. Click it again for the base form.
+     skills beside it are then those of the alt form, with numbers of their own but no flag. Click it again for the base form.
    - **A menu of whom** stands beside a skill that is used on one ally, once that skill has a number or the flag. It starts on the
      first ally the skill can go to. Choose another if that isn't your plan.
 
