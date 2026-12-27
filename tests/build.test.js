@@ -45,7 +45,7 @@ test('the one file is enough to draw the page', () => {
   for (const script of scripts) vm.runInContext(script, context);
   assert.ok(page.says('verdict').startsWith('Works: all 18'));
   assert.equal(page.part('game').textContent, GAME.game);
-  assert.equal(page.window.location.hash, `#${PAGE.encode(LYSSANDRA)}`);
+  assert.equal(page.window.location.hash, '#fast-lyssandra');
 });
 
 // The part of the page that fits a pattern, on one line.

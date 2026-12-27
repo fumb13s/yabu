@@ -3,7 +3,7 @@
 // "The document", where `start` wires it to one.
 const PAGE = (function () {
   const engine = typeof module === 'undefined' ? YABU : require('./engine.js');
-  const LINK = '1';             // what the text of a team's link starts with
+  const LINK = '1';             // what the text of a link with a whole team starts with, as no preset's name does
   const STORED_AS = 'yabu';
   const FIRST = 'fast-lyssandra';  // the preset a first visit opens
   const TYPED = ['name', 'speed', 'speed2'];  // the fields a user types in, each named as what it holds
@@ -206,6 +206,13 @@ const PAGE = (function () {
     return led(data, { boss, leader, presence, champions });
   }
 
+  // Whether two teams are one, in whatever order their fields are, and whatever says nothing in them.
+  const isSame = (data, team, other) => JSON.stringify(tidy(data, team)) === JSON.stringify(tidy(data, other));
+
+  // What stands after "#" for a team: the name of the preset with that team, or else the whole team.
+  const address = (data, presets, team) =>
+    Object.keys(presets).find(name => isSame(data, presets[name], team)) ?? encode(team);
+
   // The `team` a JSON text holds or, for one that can't be played, the `reason`. Neither where it holds no team at all.
   function read(data, json) {
     let held;
@@ -233,10 +240,11 @@ const PAGE = (function () {
   const UNREAD = "The link couldn't be read. It may have been cut short. The team below isn't the one it was for.";
   const notShown = (which, reason) => `${which} can't be shown. ${reason.replace(/\.?$/, '.')}`;
 
-  // The team to open with: the link's, else the one stored, else the fallback. The note says why it isn't the link's
-  // or, without a link, the stored one.
-  function open(data, hash, stored, fallback) {
-    const link = hash.replace(/^#/, ''), linked = decode(data, link), last = read(data, stored);
+  // The team to open with: the link's, which can name a preset, else the one stored, else the fallback. The note says why it
+  // isn't the link's or, without a link, the stored one.
+  function open(data, presets, hash, stored, fallback = presets[FIRST]) {
+    const link = hash.replace(/^#/, ''), last = read(data, stored);
+    const linked = Object.hasOwn(presets, link) ? { team: presets[link] } : decode(data, link);
     let note = null;
     if (link && !linked.team) note = linked.reason ? notShown('The team in the link', linked.reason) : UNREAD;
     if (!link && last.reason) note = notShown('Your last team', last.reason);
@@ -967,7 +975,7 @@ const PAGE = (function () {
       for (const id in parts) put(id, parts[id]);
       renewTip();
       try {
-        window.history.replaceState(null, '', `#${encode(team)}`);
+        window.history.replaceState(null, '', `#${address(data, presets, team)}`);
       } catch { /* the address stays as it is */ }
     }
 
@@ -1102,7 +1110,7 @@ const PAGE = (function () {
       lone[i] = clicked.lone;
       take(having(team, Number(i), { gems: clicked.gems }));
     });
-    window.addEventListener('hashchange', () => begin(open(data, window.location.hash, null, team)));
+    window.addEventListener('hashchange', () => begin(open(data, presets, window.location.hash, null, team)));
 
     let stored = null;
     try {
@@ -1111,11 +1119,11 @@ const PAGE = (function () {
     $('lists').innerHTML = listsHtml(data, window.navigator.userAgent.includes('Firefox'));
     $('key').innerHTML = hasteHtml(data, { percent: 30, turns: 2 });
     $('game').textContent = data.game;
-    begin(open(data, window.location.hash, stored, presets[FIRST]));
+    begin(open(data, presets, window.location.hash, stored));
   }
 
   return {
-    labels, named, fresh, change, gemClick, tidy, encode, decode, open,
+    labels, named, fresh, change, gemClick, tidy, encode, address, decode, open,
     leaderText, speedsOf, speedsText, verdictLines, hasteText, ticksTable,
     skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };

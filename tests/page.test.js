@@ -4,7 +4,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const {
-  PRESETS, LYSSANDRA,
+  PRESETS, LYSSANDRA, NEKMO,
   DATA, numbered, own, team, T, having, at, paced, saying, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
   FOR_ONE_EACH, plain, text,
 } = require('./helpers.js');
@@ -1162,12 +1162,14 @@ test('a link brings only what a team has', () => {
 
 test('the team the page opens with, and what is said where it is another than asked for', () => {
   const [linked, stored] = [at(1, 340), at(1, 341)], [gone, slow] = [having(1, { name: 'Hitz' }), at(1, 0)];
-  const link = '#' + PAGE.encode(linked);
-  const open = (hash, kept) => {
-    const { team, note } = PAGE.open(DATA, hash, typeof kept === 'object' && kept ? JSON.stringify(kept) : kept, T);
+  const link = '#' + PAGE.encode(linked), presets = { 'fast-lyssandra': T, 'one-more': at(1, 342) };
+  const open = (hash, kept, ...fallback) => {
+    const json = typeof kept === 'object' && kept ? JSON.stringify(kept) : kept;
+    const { team, note } = PAGE.open(DATA, presets, hash, json, ...fallback);
     return [team, note];
   };
   assert.deepEqual([open(link, stored), open(link, gone), open(link, null)], Array(3).fill([linked, null]));
+  assert.deepEqual([open('#one-more', stored), open('#one-more', null)], Array(2).fill([at(1, 342), null]));
   assert.deepEqual([open('', stored), open('', null)], [[stored, null], [T, null]]);
   for (const nothing of ['', '{"boss"', 'null', '7', '[]']) assert.deepEqual(open('', nothing), [T, null], nothing);
 
@@ -1181,10 +1183,28 @@ test('the team the page opens with, and what is said where it is another than as
   // A link has the say, whatever the stored team is.
   const unread = "The link couldn't be read. It may have been cut short. The team below isn't the one it was for.";
   for (const [bad, note] of [[link.slice(0, 50), unread], ['#x', unread], ['#' + PAGE.encode(null), unread],
+    ['#one', unread], ['#One-More', unread], ['#constructor', unread],
     ['#' + PAGE.encode(gone), `The team in the link can't be shown. ${reason}`],
     ['#' + PAGE.encode(slow), `The team in the link can't be shown. ${isSlow}`]]) {
     assert.deepEqual([stored, gone, null].map(kept => open(bad, kept)), [stored, T, T].map(team => [team, note]));
+    assert.deepEqual(open(bad, null, linked), [linked, note]);  // the team that is there already stays
   }
+});
+
+test('the address of a team is the name of the preset that has it, or else all of the team', () => {
+  for (const name in PRESETS) assert.equal(PAGE.address(GAME, PRESETS, PRESETS[name]), name);
+  const twin = { name: 'Twin', speed2: 320, ...numbered('Twin', 'Morph', 'A2') };
+  const presets = { one: T, two: having(1, twin), three: gift(3) };
+  const address = given => PAGE.address(DATA, presets, given);
+  for (const given of [at(1, 331), having(1, { ...twin, speed2: 319 }), gift(4), { ...T, leader: null }]) {
+    assert.equal(address(given), PAGE.encode(given));
+  }
+  // Neither the order of the fields nor what says nothing makes it another team, in the team or in the preset.
+  const turned = held => typeof held !== 'object' || !held ? held : Array.isArray(held) ? held.map(turned)
+    : Object.fromEntries(Object.entries(held).toReversed().map(([key, value]) => [key, turned(value)]));
+  const idle = saying(1, { on: 2 }, having(1, { morphs: false }));
+  assert.deepEqual([...Object.values(presets).map(turned), idle].map(address), ['one', 'two', 'three', 'one']);
+  assert.equal(PAGE.address(DATA, { idle: turned(idle) }, T), 'idle');
 });
 
 test('each preset can be played, holds what a team has and no more, works, and has a name fit for a link', () => {
@@ -1218,9 +1238,46 @@ test('the page opens drawn, with its team in the address', () => {
   assert.equal(page.says('works-1'), '314–456');
   assert.equal(page.kept(), null);  // a link opened isn't yet a team typed here
   const own = opened(GAME);
-  assert.equal(own.window.location.hash, linkTo(LYSSANDRA));
+  assert.equal(own.window.location.hash, '#fast-lyssandra');
   const last = at(1, 340, LYSSANDRA), again = opened(GAME, { stored: JSON.stringify(last) });
   assert.equal(again.window.location.hash, linkTo(last));
+});
+
+test('the short link of a preset opens it, and a link with the whole team ends up as the short one', () => {
+  for (const hash of ['#slow-nekmo', linkTo(NEKMO)]) {
+    const page = opened(GAME, { hash, stored: JSON.stringify(LYSSANDRA) });
+    assert.deepEqual([page.find('name', 0).value, page.says('note')], ['Nekmo Thaar', '']);
+    assert.equal(page.window.location.hash, '#slow-nekmo');
+    assert.deepEqual(page.kept(), LYSSANDRA);  // the last one typed is still remembered
+  }
+  for (const hash of ['#constructor', '#Slow-Nekmo', '#slow']) {
+    const page = opened(GAME, { hash });
+    assert.match(page.says('note'), /^The link couldn't be read\./);
+    assert.equal(page.window.location.hash, '#fast-lyssandra');
+  }
+});
+
+test("a change to a preset's team makes the address that of the whole team, and the change taken back the short one", () => {
+  const given = PAGE.tidy(DATA, team(['Gift', 300], ['Twin', 300], ['Hits', 300]));
+  const page = opened(DATA, { hash: '#some-team', presets: { 'some-team': given } });
+  const now = () => page.window.location.hash;
+  assert.equal(now(), '#some-team');
+  // Each of these adds a field that the team didn't have, or sets one, and takes it away again.
+  for (const [what, i, more] of [['gem', 2, { n: 1 }], ['flag', 2, { slot: 'A1' }], ['number', 0, { slot: 'A2' }],
+    ['flag', 0, { slot: 'A2' }], ['morph', 1]]) {
+    page.click(page.find(what, i, more));
+    assert.equal(now(), linkTo(page.kept()), what);
+    assert.notDeepEqual(PAGE.tidy(DATA, page.kept()), given, what);
+    page.click(page.find(what, i, more));
+    assert.equal(now(), '#some-team', what);
+  }
+  page.click(page.find('speed', 1));
+  for (const again of ['', '300']) {
+    page.fill('3');
+    assert.equal(now(), linkTo(page.kept()));
+    page.fill(again);
+    assert.equal(now(), '#some-team');
+  }
 });
 
 test('a speed typed digit by digit: what is typed stays, all else follows', () => {
@@ -1785,20 +1842,20 @@ test('why a team cannot be shown is said over the one that is, until the user cl
   assert.match(page.says('note'), /^Your last team can't be shown\. Champion 1: YABU doesn't have "Hitz" /);
   assert.ok(page.says('verdict').startsWith('Works: all 18'));  // the default team
   page.click(page.part('close'));
-  assert.deepEqual(left(page), ['', linkTo(LYSSANDRA)]);
+  assert.deepEqual(left(page), ['', '#fast-lyssandra']);
 
   page.goTo(linkTo(gone));
   assert.match(page.says('note'), /^The team in the link can't be shown\. Champion 1: /);
   page.goTo(linkTo(LYSSANDRA));
-  assert.deepEqual(left(page), ['', linkTo(LYSSANDRA)]);
+  assert.deepEqual(left(page), ['', '#fast-lyssandra']);
 
   // So it goes for a team that holds its skills in another shape, as in two lists.
   const lists = having(1, { skills: [[{ skill: 'A3' }], [{ skill: 'A3' }]] }, LYSSANDRA);
   const why = 'Champion 2 (Gnut): the skills have to be a list, with one entry for each of its forms.';
   page.goTo(linkTo(lists));
-  assert.deepEqual(left(page), [`The team in the link can't be shown. ${why}`, linkTo(LYSSANDRA)]);
+  assert.deepEqual(left(page), [`The team in the link can't be shown. ${why}`, '#fast-lyssandra']);
   assert.deepEqual(left(opened(GAME, { stored: JSON.stringify(lists) })),
-    [`Your last team can't be shown. ${why}`, linkTo(LYSSANDRA)]);
+    [`Your last team can't be shown. ${why}`, '#fast-lyssandra']);
 });
 
 test('a link pasted into the open page opens its team', () => {
