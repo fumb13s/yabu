@@ -1,23 +1,37 @@
-/* The colours, each for the light look and, where it differs, for the dark one. */
+/* The colours of the light look, then those that differ in the dark one. look.js says on the root element which look counts. On
+   paper it is always the light one. */
 :root {
-  color-scheme: light dark;
-  --bg-primary: light-dark(#f5f5f7, #1d1d1f);
-  --bg-secondary: light-dark(#ffffff, #2d2d2f);
-  --bg-tertiary: light-dark(#e5e5e7, #3d3d3f);
-  --border: light-dark(#d1d1d6, #424245);
-  --text-primary: light-dark(#1d1d1f, #f5f5f7);
-  --text-secondary: light-dark(#86868b, #a1a1a6);
-  --text-tertiary: light-dark(#aeaeb2, #636366);
-  --accent: light-dark(#0071e3, #0a84ff);
-  --link: light-dark(var(--accent), #4da3ff);
+  color-scheme: light;
+  --bg-primary: #f5f5f7;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #e5e5e7;
+  --border: #d1d1d6;
+  --text-primary: #1d1d1f;
+  --text-secondary: #86868b;
+  --text-tertiary: #aeaeb2;
+  --accent: #0071e3;
+  --link: var(--accent);
   --success: #34c759;
   --warning: #ff9f0a;
   --error: #ff3b30;
-  --selected-bg: light-dark(#e8f4fd, rgba(10, 132, 255, 0.15));
+  --selected-bg: #e8f4fd;
   --selected-border: var(--accent);
 }
-:root[data-look=light] { color-scheme: light; }
-:root[data-look=dark] { color-scheme: dark; }
+@media screen {
+  :root[data-look=dark] {
+    color-scheme: dark;
+    --bg-primary: #1d1d1f;
+    --bg-secondary: #2d2d2f;
+    --bg-tertiary: #3d3d3f;
+    --border: #424245;
+    --text-primary: #f5f5f7;
+    --text-secondary: #a1a1a6;
+    --text-tertiary: #636366;
+    --accent: #0a84ff;
+    --link: #4da3ff;
+    --selected-bg: rgba(10, 132, 255, 0.15);
+  }
+}
 
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }  /* so that the page doesn't move aside as the ticks outgrow the window */

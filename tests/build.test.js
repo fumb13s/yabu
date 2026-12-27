@@ -61,10 +61,13 @@ test('the one file is enough to draw the page', () => {
   assert.equal(page.document.querySelectorAll('button[data-look]')[0].getAttribute('aria-pressed'), 'true');
 });
 
-test('the head alone gives the page the look remembered, and the switch is made to work right after its place', () => {
-  const { document: { documentElement }, window } = browser({ look: 'dark' });
-  run(scriptsOf(headOf(BUILT)), { document: { documentElement }, window });  // nothing else of the document is there yet
-  assert.equal(documentElement.getAttribute('data-look'), 'dark');
+test('the head alone gives the page its look, and the switch is made to work right after its place', () => {
+  for (const [look, system, wanted] of [['dark', 'light', 'dark'], ['light', 'dark', 'light'], [null, 'light', 'light'],
+    [null, 'dark', 'dark']]) {
+    const { document: { documentElement }, window } = browser({ look, system });
+    run(scriptsOf(headOf(BUILT)), { document: { documentElement }, window });  // nothing else of the document is there yet
+    assert.equal(documentElement.getAttribute('data-look'), wanted);
+  }
   // Not only after all the data, or on a slow line it would stand there with no button lit.
   assert.match(BUILT, /<div id="look"(?:(?!<\/div>).)*<\/div>\s*<script>LOOK\.wire\(/s);
 });

@@ -172,8 +172,11 @@ class Element extends Node {
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0 }; }
 }
 
-// What is remembered from before: the team as `stored`, and the look.
-function browser({ hash = '', stored = null, look = null, blocked = false, agent = '', tellsOfLoss = true } = {}) {
+// What is remembered from before: the team as `stored`, and the look. The `system` is set to light or dark, or null in a browser
+// that can't say.
+function browser({
+  hash = '', stored = null, look = null, system = 'light', blocked = false, agent = '', tellsOfLoss = true,
+} = {}) {
   const heard = {}, store = new Map([['yabu', stored], ['yabu-look', look]].filter(([, value]) => value !== null));
   const refuse = () => { throw new Error('blocked'); };
   const listen = (type, listener) => (heard[type] ??= []).push(listener);
@@ -203,7 +206,20 @@ function browser({ hash = '', stored = null, look = null, blocked = false, agent
   document.documentElement.insertBefore(document.body, null);
   document.body.innerHTML = source('page.html').match(/<body>(.*)<\/body>/s)[1];
 
+  const onSystem = [];          // what hears of a change of the system's setting
+  function matchMedia(query) {
+    assert.equal(query, '(prefers-color-scheme: dark)');
+    return {
+      get matches() { return system === 'dark'; },
+      addEventListener(type, listener) {
+        assert.equal(type, 'change');
+        onSystem.push(listener);
+      },
+    };
+  }
+
   const window = {
+    ...(system && { matchMedia }),
     location: { hash }, navigator: { userAgent: agent }, innerWidth: 1400, innerHeight: 900, addEventListener: listen,
     history: { replaceState: (state, title, url) => blocked ? refuse() : void (window.location.hash = url) },
     get localStorage() {
@@ -296,6 +312,11 @@ function browser({ hash = '', stored = null, look = null, blocked = false, agent
     },
     scroll() { document.fire('scroll', document); },
     resize() { document.fire('resize', window); },
+    setSystem(to) {
+      if (to === system) return;
+      system = to;
+      for (const listener of onSystem) listener({ type: 'change', matches: to === 'dark' });
+    },
     click,
     // The finger is up before anything of the mouse comes. After a drag nothing of it does.
     tap(on, place) {

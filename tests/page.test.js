@@ -870,13 +870,22 @@ test("page.css has a width for each column of the team's table but the last, whi
   assert.match(css, /^table \{[^}]*\btable-layout: fixed;/m);  // or what a column holds could widen it
 });
 
-test('page.css says each of its colours in one place, has all that it uses, and uses all that it has', () => {
+test('page.css has all colours for the light look, and those that differ for the dark one, which is for the screen alone', () => {
   const css = source('page.css');
-  const namesBy = pattern => [...css.matchAll(pattern)].map(([, name]) => name);
-  const said = namesBy(/(--[\w-]+):/g), used = namesBy(/var\((--[\w-]+)/g);
-  assert.ok(used.length > 40);
-  assert.deepEqual(said.filter((name, n) => said.indexOf(name) < n), []);
+  const [lists, light, dark] = css.match(/^:root \{(.*?)^\}\n@media screen \{\n  :root\[data-look=dark\] \{(.*?)^  \}\n\}/ms);
+  const rest = css.replace(lists, ''), namesBy = (pattern, text) => [...text.matchAll(pattern)].map(([, name]) => name);
+  // The rest has a few names of its own, for sizes.
+  const [inLight, inDark, inRest] = [light, dark, rest].map(text => namesBy(/(--[\w-]+):/g, text));
+  const said = [...inLight, ...inRest], used = namesBy(/var\((--[\w-]+)/g, css);
+  assert.ok(used.length > 40 && inDark.length > 5);
+  for (const names of [said, inDark]) assert.deepEqual(names.filter((name, n) => names.indexOf(name) < n), []);
   assert.deepEqual([used.filter(name => !said.includes(name)), said.filter(name => !used.includes(name))], [[], []]);
+  assert.deepEqual(inDark.filter(name => !inLight.includes(name)), []);
+
+  // What the browser draws goes with them: scrollbars, menus. Not every browser knows light-dark(), and the system's setting
+  // reaches the page by look.js alone, or the switch couldn't overrule it.
+  assert.deepEqual([light, dark, rest].map(text => namesBy(/color-scheme: ([^;]*)/g, text)), [['light'], ['dark'], []]);
+  assert.doesNotMatch(css, /light-dark\(|prefers-color-scheme/);
 });
 
 const isA = selector => element => element.matches(selector);
@@ -1984,46 +1993,84 @@ test('a link opened from a marked field leaves nothing of the mark', () => {
 
 // The buttons of the switch for the page's look: Auto, the sun, the moon.
 const lookButtons = page => page.part('look').all(isA('button'));
-// What the root element says of the look, what is remembered of it, and which of the buttons are lit.
+// The look that counts, by what the root element says, the one remembered, and which of the buttons are lit.
 const lookOn = page => [page.document.documentElement.getAttribute('data-look'), page.lookKept(),
   lookButtons(page).map(button => button.getAttribute('aria-pressed')).join(' ')];
 const [AUTO, SUN, MOON] = ['true false false', 'false true false', 'false false true'];
+const [LIGHT, DARK] = [['light', 'light', SUN], ['dark', 'dark', MOON]];  // each as it is once chosen
+const SYSTEMS = ['light', 'dark'];
 
 test('a first visit has the look the system is set to, and each button of the switch sets the look it is for', () => {
-  for (const press of [byMouse, byKeys]) {
-    const page = opened(GAME), [auto, sun, moon] = lookButtons(page);
-    assert.deepEqual(lookOn(page), [null, null, AUTO]);
-    for (const [button, wanted] of [[moon, ['dark', 'dark', MOON]], [moon, ['dark', 'dark', MOON]],
-      [sun, ['light', 'light', SUN]], [auto, [null, null, AUTO]], [auto, [null, null, AUTO]], [sun, ['light', 'light', SUN]]]) {
-      press(page, button);
-      assert.deepEqual([lookOn(page), inUse(page) === button], [wanted, true]);
+  for (const system of SYSTEMS) {
+    const onAuto = [system, null, AUTO];
+    for (const press of [byMouse, byKeys]) {
+      const page = opened(GAME, { system }), [auto, sun, moon] = lookButtons(page);
+      assert.deepEqual(lookOn(page), onAuto);
+      for (const [button, wanted] of [[moon, DARK], [moon, DARK], [sun, LIGHT], [auto, onAuto], [auto, onAuto], [sun, LIGHT],
+        [moon, DARK], [auto, onAuto]]) {
+        press(page, button);
+        assert.deepEqual([lookOn(page), inUse(page) === button], [wanted, true]);
+      }
     }
   }
   const page = opened(GAME), [, , moon] = lookButtons(page);
   page.click(moon.first(isA('path')));  // a click on what is drawn on a button is one on the button
-  assert.deepEqual([lookOn(page), inUse(page)], [['dark', 'dark', MOON], moon]);
+  assert.deepEqual([lookOn(page), inUse(page)], [DARK, moon]);
 });
 
 test('a page opens with the look remembered, and with the one the system is set to for a word that is none', () => {
-  assert.deepEqual(lookOn(opened(GAME, { look: 'dark' })), ['dark', 'dark', MOON]);
-  assert.deepEqual(lookOn(opened(GAME, { look: 'light' })), ['light', 'light', SUN]);
-  for (const look of ['blue', 'Dark', 'constructor', '']) {
-    const page = opened(GAME, { look }), [auto, sun] = lookButtons(page);
-    assert.deepEqual(lookOn(page), [null, look, AUTO]);
-    page.click(sun);
-    assert.deepEqual(lookOn(page), ['light', 'light', SUN]);
-    page.click(auto);
-    assert.deepEqual(lookOn(page), [null, null, AUTO]);
+  for (const system of SYSTEMS) {
+    assert.deepEqual(lookOn(opened(GAME, { system, look: 'dark' })), DARK);
+    assert.deepEqual(lookOn(opened(GAME, { system, look: 'light' })), LIGHT);
+    for (const look of ['blue', 'Dark', 'constructor', '']) {
+      const page = opened(GAME, { system, look }), [auto, sun] = lookButtons(page);
+      assert.deepEqual(lookOn(page), [system, look, AUTO]);
+      page.click(sun);
+      assert.deepEqual(lookOn(page), LIGHT);
+      page.click(auto);
+      assert.deepEqual(lookOn(page), [system, null, AUTO]);
+    }
   }
 });
 
+test('as the system changes under the open page, the look follows on Auto, and one that was chosen stays', () => {
+  // The system turns dark, then light again.
+  const changed = page => ['dark', 'light'].map(system => (page.setSystem(system), lookOn(page).toSpliced(1, 1)));
+  const follows = [['dark', AUTO], ['light', AUTO]];
+  const [light, dark] = [['light', SUN], ['dark', MOON]].map(stays => [stays, stays]);
+  for (const blocked of [false, true]) {  // also where nothing can be remembered
+    const page = opened(GAME, { blocked }), [auto, sun, moon] = lookButtons(page);
+    assert.deepEqual(changed(page), follows);
+    page.click(moon);
+    assert.deepEqual(changed(page), dark);
+    page.click(auto);
+    assert.equal(lookOn(page)[0], 'light');  // at once, not only as the system changes
+    page.click(sun);
+    assert.deepEqual(changed(page), light);
+    page.click(auto);
+    assert.deepEqual(changed(page), follows);
+  }
+  for (const [look, wanted] of [['light', light], ['dark', dark]]) assert.deepEqual(changed(opened(GAME, { look })), wanted);
+});
+
+test('where the browser cannot say what the system is set to, Auto is light, and the switch works', () => {
+  const page = opened(GAME, { system: null }), [auto, , moon] = lookButtons(page);
+  assert.deepEqual(lookOn(page), ['light', null, AUTO]);
+  page.click(moon);
+  assert.deepEqual(lookOn(page), DARK);
+  page.click(auto);
+  assert.deepEqual(lookOn(page), ['light', null, AUTO]);
+});
+
 test('with the storage blocked, the switch works for as long as the page is open', () => {
-  const page = opened(GAME, { blocked: true, look: 'dark' }), [auto, sun, moon] = lookButtons(page);
-  const now = () => lookOn(page).toSpliced(1, 1);
-  assert.deepEqual(now(), [null, AUTO]);
-  for (const [button, ...wanted] of [[moon, 'dark', MOON], [sun, 'light', SUN], [auto, null, AUTO]]) {
-    page.click(button);
-    assert.deepEqual(now(), wanted);
+  for (const system of SYSTEMS) {
+    const page = opened(GAME, { system, blocked: true, look: 'dark' }), [auto, sun, moon] = lookButtons(page);
+    const now = () => lookOn(page).toSpliced(1, 1);
+    assert.deepEqual(now(), [system, AUTO]);
+    for (const [button, ...wanted] of [[moon, 'dark', MOON], [sun, 'light', SUN], [auto, system, AUTO]]) {
+      page.click(button);
+      assert.deepEqual(now(), wanted);
+    }
   }
 });
 
@@ -2037,10 +2084,10 @@ test('the look and the team have nothing to do with each other', () => {
       page.click(button);
       assert.deepEqual(now(), before);
     }
-    assert.deepEqual(lookOn(page), ['dark', 'dark', MOON]);
+    assert.deepEqual(lookOn(page), DARK);
   }
   assert.deepEqual([page.kept(), page.window.location.hash], [at(3, 300), linkTo(at(3, 300))]);
-  assert.deepEqual(lookOn(opened(DATA, { hash: page.window.location.hash })), [null, null, AUTO]);
+  assert.deepEqual(lookOn(opened(DATA, { hash: page.window.location.hash })), ['light', null, AUTO]);
 });
 
 test('each button of the switch says what it is for, in its tooltip and to a screen reader', () => {
@@ -2057,11 +2104,4 @@ test('each button of the switch says what it is for, in its tooltip and to a scr
     page.tab();
     assert.equal(tipOf(page), said);
   }
-});
-
-test('page.css goes by what the switch says, and by the system alone without that', () => {
-  const css = source('page.css');
-  assert.deepEqual([...css.matchAll(/^(.*) \{\s*color-scheme: ([a-z ]+);/gm)].map(([, of, scheme]) => [of, scheme]),
-    [[':root', 'light dark'], [':root[data-look=light]', 'light'], [':root[data-look=dark]', 'dark']]);
-  assert.doesNotMatch(css, /prefers-color-scheme/);
 });
