@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <g id="stalks" fill="none" stroke-linecap="round">
+      <path d="M16 18 Q8.2 13.7 4.4 9.4"/>
+      <path d="M16 18 Q12.5 10.9 11 3.8"/>
+      <path d="M16 18 Q19.5 10.9 21 3.8"/>
+      <path d="M16 18 Q23.8 13.7 27.6 9.4"/>
+    </g>
+    <!-- A dot at the end of each stalk: a line of no length with round ends, so its stroke-width is how wide the dot is. -->
+    <g id="dots" stroke-linecap="round">
+      <path d="M4.4 9.4 h0"/>
+      <path d="M11 3.8 h0"/>
+      <path d="M21 3.8 h0"/>
+      <path d="M27.6 9.4 h0"/>
+    </g>
+  </defs>
+
+  <!-- The light edge: stalks, dots and body, each 0.7 larger on every side than the dark ones that come over them. -->
+  <g fill="#b794f6" stroke="#b794f6">
+    <use href="#stalks" stroke-width="4.2"/>
+    <use href="#dots" stroke-width="7.6"/>
+    <circle cx="16" cy="19.2" r="12.7" stroke="none"/>
+  </g>
+  <g fill="#4c1d95" stroke="#4c1d95">
+    <use href="#stalks" stroke-width="2.8"/>
+    <use href="#dots" stroke-width="6.2"/>
+    <circle cx="16" cy="19.2" r="12" stroke="none"/>
+  </g>
+
+  <!-- The eyes on the stalks, then the one that glows. -->
+  <use href="#dots" stroke="#ffb224" stroke-width="3.8"/>
+  <circle cx="16" cy="15.6" r="7.6" fill="#ff7a1a"/>
+  <circle cx="16" cy="15.6" r="6.2" fill="#ffb224"/>
+  <ellipse cx="16" cy="15.6" rx="1.612" ry="4.836" fill="#1e0b36"/>
+
+  <!-- The mouth, and three teeth in it. -->
+  <path d="M6.8 23.6 Q16 27.4 25.2 23.6 Q22 30.6 16 30.6 Q10 30.6 6.8 23.6 Z" fill="#1e0b36"/>
+  <path d="M8.6 24.3 l2.2 3.4 2.4 -2.6 z M13.5 25.2 l2.5 3.8 2.5 -3.8 z M18.8 25.1 l2.4 2.6 2.2 -3.4 z" fill="#ffffff"/>
+</svg>

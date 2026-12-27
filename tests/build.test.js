@@ -26,6 +26,8 @@ test('each part is in it, whole', () => {
   assert.deepEqual([data, teams].map(JSON.parse), [GAME, PRESETS]);
   assert.ok(engine.trim() === source('engine.js').trim() && page.trim() === source('page.js').trim());
   assert.ok(BUILT.includes(source('page.css')));
+  const [, icon] = BUILT.match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,([^"]*)">/);
+  assert.equal(Buffer.from(icon, 'base64').toString(), source('icon.svg'));
 });
 
 test('a file more in the folder of presets is a preset more, by its name and in the order of the names', () => {
@@ -85,11 +87,21 @@ test('nothing in it loads from anywhere, or sends anything', () => {
   assert.deepEqual([...scripts.join('').matchAll(sending)].map(String), []);
 });
 
-test('a page.html with one of the five places missing, or there twice, is not built', () => {
-  for (const place of ['href="page.css"', 'id="data"', 'id="preset-teams"', 'src="engine.js"', 'src="page.js"']) {
-    assert.throws(() => build(withSource('page.html', html => html.replace(place, 'id="x"'))), /page\.html/, place);
+test('a page.html with the place of a part missing, or there twice, is not built', () => {
+  for (const place of ['href="icon.svg"', 'href="page.css"', 'id="data"', 'id="preset-teams"', 'src="engine.js"',
+    'src="page.js"']) {
+    const line = source('page.html').split('\n').find(line => line.includes(place));
+    for (const changed of [line.replace(place, 'id="x"'), `${line}\n${line}`]) {
+      assert.throws(() => build(withSource('page.html', html => html.replace(line, changed))), /page\.html/, changed);
+    }
   }
-  assert.throws(() => build(withSource('page.html', html => html + html)), /page\.html/);
+});
+
+test('a page with a part that is not there is not built', () => {
+  for (const name of ['icon.svg', 'page.css', 'engine.js']) {
+    const read = wanted => source(wanted === name ? `no-${name}` : wanted);
+    assert.throws(() => build(read), { code: 'ENOENT' }, name);
+  }
 });
 
 test('a part that would end its element early is not built in', () => {
