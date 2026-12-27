@@ -2,17 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const { report } = require('../yabu.js');
 const GAME = require('../data.json');
-const TEAM = require('./team.json');
-const { DATA, numbered, team, T, having, at, saying, gift, TIE, dataWith, text } = require('./helpers.js');
+const { NEKMO, scratch, DATA, numbered, team, T, having, at, saying, gift, TIE, dataWith, text } = require('./helpers.js');
 
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yabu-'));
-test.after(() => fs.rmSync(folder, { recursive: true }));
+const { folder, written } = scratch();
 
 const inRepo = name => path.join(__dirname, '..', name);
 
@@ -23,18 +20,12 @@ function runScript(script, ...files) {
 }
 const run = (...files) => runScript(inRepo('yabu.js'), ...files);
 
-// A file in that folder, by its name.
-function written(name, content) {
-  fs.writeFileSync(path.join(folder, name), content);
-  return name;
-}
-
 const cellsOf = line => `${line} `.split(' | ').map(cell => cell.trim());
 // What heads the columns, which is over two lines: a name, then its speeds.
 const headsOf = ([names, speeds]) => cellsOf(names).map((name, n) => `${name} ${cellsOf(speeds)[n]}`.trim());
 
 test('a team that works', () => {
-  const { status, stdout, stderr } = run(path.join(__dirname, 'team.json'));
+  const { status, stdout, stderr } = run(inRepo('presets/slow-nekmo.json'));
   assert.deepEqual([status, stderr], [0, '']);
   const [aura, blank, ...lines] = stdout.split('\n');
   assert.deepEqual([aura, blank], ['Aura: Nekmo Thaar 19%', '']);
@@ -56,14 +47,14 @@ test('a team that works', () => {
 });
 
 test('a team that fails, and the one speed that mends it', () => {
-  const { status, stdout, stderr } = run(written('slow.json', JSON.stringify(having(3, { speed: 300 }, TEAM))));
+  const { status, stdout, stderr } = run(written('slow.json', JSON.stringify(having(3, { speed: 300 }, NEKMO))));
   assert.deepEqual([status, stderr], [1, '']);
   assert.ok(stdout.includes('\nFails: 15 of 18 HP% hits before the boss moves (Gnut 3 lands 3 of 6)\n'));
   assert.ok(stdout.endsWith('\n\nGnut 3: fixed at 314\n'));
 });
 
 test('a byte order mark at the start of a file changes nothing', () => {
-  const json = JSON.stringify(TEAM);
+  const json = JSON.stringify(NEKMO);
   assert.deepEqual(run(written('marked.json', `\ufeff${json}`)), run(written('plain.json', json)));
 });
 
@@ -137,14 +128,14 @@ test('no control character gets to the terminal', () => {
 });
 
 test('what cannot be played: one line on why, and nothing else', () => {
-  const slow = having(1, { speed: 0 }, TEAM), nobody = having(1, { name: '\u001b[2J\n' }, TEAM);
+  const slow = having(1, { speed: 0 }, NEKMO), nobody = having(1, { name: '\u001b[2J\n' }, NEKMO);
   for (const [files, says] of [
     [[], 'Usage: node yabu.js <team file>'],
     [['a.json', 'b.json'], 'Usage: node yabu.js <team file>'],
     [['missing.json'], "missing.json can't be read"],
     [['.'], ". can't be read"],
     [[written('empty.json', '')], "empty.json isn't JSON"],
-    [[written('cut.json', JSON.stringify(TEAM, null, 2).slice(0, -20))], "cut.json isn't JSON"],
+    [[written('cut.json', JSON.stringify(NEKMO, null, 2).slice(0, -20))], "cut.json isn't JSON"],
     [[written('odd.json', '\u001b[2J\n{')], "odd.json isn't JSON"],
     [[written('null.json', 'null')], "null.json: This isn't a team"],
     [[written('slow.json', JSON.stringify(slow))],
@@ -161,7 +152,7 @@ test('what cannot be played: one line on why, and nothing else', () => {
 
 test("an error in the command itself isn't taken for a team that fails", () => {
   const copied = name => written(name, fs.readFileSync(inRepo(name)));
-  const command = copied('yabu.js'), file = written('team.json', JSON.stringify(TEAM));
+  const command = copied('yabu.js'), file = written('team.json', JSON.stringify(NEKMO));
   const alone = runScript(command, file);
   assert.deepEqual([alone.status, alone.stdout], [2, '']);
   assert.match(alone.stderr, /Cannot find module '\.\/engine\.js'/);

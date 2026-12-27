@@ -1,0 +1,31 @@
+{
+  "boss": "Brutal",
+  "leader": 0,
+  "presence": 6,
+  "champions": [
+    {
+      "name": "Lyssandra", "speed": 478, "supersonic": false, "journal": 5, "gems": 0, "crit": false,
+      "skills": [{"order": ["A3"]}]
+    },
+    {
+      "name": "Gnut", "speed": 356, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
+      "skills": [{"order": ["A3"]}]
+    },
+    {
+      "name": "Gnut", "speed": 353, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
+      "skills": [{"order": ["A3"]}]
+    },
+    {
+      "name": "Marius the Gallant", "speed": 350, "supersonic": false, "journal": 0, "gems": 0, "crit": true,
+      "skills": [{"order": ["A2"]}]
+    },
+    {
+      "name": "Arbiter", "speed": 345, "supersonic": false, "journal": 4, "gems": 0, "crit": false,
+      "skills": [{"order": ["A3"]}]
+    },
+    {
+      "name": "Prince Kymar", "speed": 340, "supersonic": false, "journal": 4, "gems": 0, "crit": false,
+      "skills": [{"order": ["A3"]}]
+    }
+  ]
+}

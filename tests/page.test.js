@@ -4,6 +4,7 @@ const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
 const {
+  PRESETS, LYSSANDRA,
   DATA, numbered, own, team, T, having, at, paced, saying, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
   FOR_ONE_EACH, plain, text,
 } = require('./helpers.js');
@@ -220,7 +221,7 @@ test('whatever is clicked, the team can be played', () => {
     return () => names[next++ % names.length];
   }
   const isOdd = ({ forms }) => forms.length > 1 || forms[0].skills.some(s => /ally/.test(s.aim) || s.never || s.needs);
-  for (const [data, start, wanted] of [[GAME, PAGE.DEFAULT, isOdd], [DATA, T, () => true]]) {
+  for (const [data, start, wanted] of [[GAME, LYSSANDRA, isOdd], [DATA, T, () => true]]) {
     const comes = inTurn(data.champions.map(({ name }) => name));
     for (const champion of data.champions.filter(wanted)) clickAbout(data, start, champion, comes);
   }
@@ -426,7 +427,7 @@ test('a tie that costs a failing team hits: who ties, who goes first, and what a
 
 test('the line on a tie names only changes of speed that bring more hits', () => {
   // At 340 Prince Kymar is level with the boss on tick 6, which then goes first.
-  const six = paced([332, 341, 332, 331, 331, 341], { ...PAGE.DEFAULT, leader: null });
+  const six = paced([332, 341, 332, 331, 331, 341], { ...LYSSANDRA, leader: null });
   const harmed = [{ journal: 0 }, { gems: 1 }, {}, {}, { journal: 3 }, { supersonic: true }]
     .reduce((of, gear, i) => having(i, gear, of), six);
   const hits = (data, ...teams) => teams.map(given => YABU.judge(data, given).hits);
@@ -1186,17 +1187,25 @@ test('the team the page opens with, and what is said where it is another than as
   }
 });
 
-test('the default team works', () => {
-  assert.equal(YABU.problem(GAME, PAGE.DEFAULT), null);
-  const { champions, leader, presence } = PAGE.DEFAULT, judged = YABU.judge(GAME, PAGE.DEFAULT);
-  assert.deepEqual([champions[leader]?.name, presence], ['Lyssandra', 6]);
-  assert.ok(judged.works && judged.hits === 18 && judged.ahead.toFixed(1) === '24.8');
-  assert.deepEqual(relayed(GAME, PAGE.DEFAULT), PAGE.DEFAULT);
+test('each preset can be played, holds what a team has and no more, works, and has a name fit for a link', () => {
+  for (const [name, preset] of Object.entries(PRESETS)) {
+    assert.match(name, /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
+    assert.equal(YABU.problem(GAME, preset), null, name);
+    assert.deepEqual(PAGE.tidy(GAME, preset), preset, name);
+    assert.ok(YABU.judge(GAME, preset).works, name);
+  }
 });
 
-function opened(data, options) {
+test('the default team', () => {
+  const { champions, leader, presence } = LYSSANDRA, judged = YABU.judge(GAME, LYSSANDRA);
+  assert.deepEqual([champions[leader]?.name, presence], ['Lyssandra', 6]);
+  assert.deepEqual([judged.hits, judged.ahead.toFixed(1)], [18, '24.8']);
+});
+
+// A page of the game's data comes with the presets, one of made-up data with none but those given.
+function opened(data, { presets = data === GAME ? PRESETS : {}, ...options } = {}) {
   const page = browser(options);
-  PAGE.start(page.document, page.window, data);
+  PAGE.start(page.document, page.window, data, presets);
   return page;
 }
 const linkTo = given => '#' + PAGE.encode(given);
@@ -1209,8 +1218,8 @@ test('the page opens drawn, with its team in the address', () => {
   assert.equal(page.says('works-1'), '314–456');
   assert.equal(page.kept(), null);  // a link opened isn't yet a team typed here
   const own = opened(GAME);
-  assert.equal(own.window.location.hash, linkTo(PAGE.DEFAULT));
-  const last = at(1, 340, PAGE.DEFAULT), again = opened(GAME, { stored: JSON.stringify(last) });
+  assert.equal(own.window.location.hash, linkTo(LYSSANDRA));
+  const last = at(1, 340, LYSSANDRA), again = opened(GAME, { stored: JSON.stringify(last) });
   assert.equal(again.window.location.hash, linkTo(last));
 });
 
@@ -1751,7 +1760,7 @@ test('whatever a typed name is left for gets it, as if nothing had been typed', 
 
 test('a link that cannot be read is said, until the user closes the note', () => {
   for (const close of [page => page.click(page.part('close')), page => (page.tab(), page.enter())]) {
-    const page = opened(GAME, { hash: linkTo(T).slice(0, 50), stored: JSON.stringify(PAGE.DEFAULT) });
+    const page = opened(GAME, { hash: linkTo(T).slice(0, 50), stored: JSON.stringify(LYSSANDRA) });
     page.click(page.find('boss'));
     page.fill('Hard');
     assert.equal(page.kept().boss, 'Hard');
@@ -1771,25 +1780,25 @@ test('a link that cannot be read is said, until the user closes the note', () =>
 });
 
 test('why a team cannot be shown is said over the one that is, until the user closes the note', () => {
-  const gone = having(0, { name: 'Hitz' }, PAGE.DEFAULT), left = page => [page.says('note'), page.window.location.hash];
+  const gone = having(0, { name: 'Hitz' }, LYSSANDRA), left = page => [page.says('note'), page.window.location.hash];
   const page = opened(GAME, { stored: JSON.stringify(gone) });
   assert.match(page.says('note'), /^Your last team can't be shown\. Champion 1: YABU doesn't have "Hitz" /);
   assert.ok(page.says('verdict').startsWith('Works: all 18'));  // the default team
   page.click(page.part('close'));
-  assert.deepEqual(left(page), ['', linkTo(PAGE.DEFAULT)]);
+  assert.deepEqual(left(page), ['', linkTo(LYSSANDRA)]);
 
   page.goTo(linkTo(gone));
   assert.match(page.says('note'), /^The team in the link can't be shown\. Champion 1: /);
-  page.goTo(linkTo(PAGE.DEFAULT));
-  assert.deepEqual(left(page), ['', linkTo(PAGE.DEFAULT)]);
+  page.goTo(linkTo(LYSSANDRA));
+  assert.deepEqual(left(page), ['', linkTo(LYSSANDRA)]);
 
   // So it goes for a team that holds its skills in another shape, as in two lists.
-  const lists = having(1, { skills: [[{ skill: 'A3' }], [{ skill: 'A3' }]] }, PAGE.DEFAULT);
+  const lists = having(1, { skills: [[{ skill: 'A3' }], [{ skill: 'A3' }]] }, LYSSANDRA);
   const why = 'Champion 2 (Gnut): the skills have to be a list, with one entry for each of its forms.';
   page.goTo(linkTo(lists));
-  assert.deepEqual(left(page), [`The team in the link can't be shown. ${why}`, linkTo(PAGE.DEFAULT)]);
+  assert.deepEqual(left(page), [`The team in the link can't be shown. ${why}`, linkTo(LYSSANDRA)]);
   assert.deepEqual(left(opened(GAME, { stored: JSON.stringify(lists) })),
-    [`Your last team can't be shown. ${why}`, linkTo(PAGE.DEFAULT)]);
+    [`Your last team can't be shown. ${why}`, linkTo(LYSSANDRA)]);
 });
 
 test('a link pasted into the open page opens its team', () => {

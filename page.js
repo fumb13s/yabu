@@ -5,6 +5,7 @@ const PAGE = (function () {
   const engine = typeof module === 'undefined' ? YABU : require('./engine.js');
   const LINK = '1';             // what the text of a team's link starts with
   const STORED_AS = 'yabu';
+  const FIRST = 'fast-lyssandra';  // the preset a first visit opens
   const TYPED = ['name', 'speed', 'speed2'];  // the fields a user types in, each named as what it holds
   const GROUPS = [
     { key: 'fills', label: 'fills Turn Meters' },
@@ -241,20 +242,6 @@ const PAGE = (function () {
     if (!link && last.reason) note = notShown('Your last team', last.reason);
     return { team: linked.team ?? last.team ?? fallback, note };
   }
-
-  const starter = (name, speed, journal, crit, slot) =>
-    ({ name, speed, ...NO_GEAR, journal, crit, skills: [entry({ order: [slot] })] });
-  const DEFAULT = {
-    boss: 'Brutal', leader: 0, presence: 6,
-    champions: [
-      starter('Lyssandra', 478, 5, false, 'A3'),
-      starter('Gnut', 356, 0, true, 'A3'),
-      starter('Gnut', 353, 0, true, 'A3'),
-      starter('Marius the Gallant', 350, 0, true, 'A2'),
-      starter('Arbiter', 345, 4, false, 'A3'),
-      starter('Prince Kymar', 340, 4, false, 'A3'),
-    ],
-  };
 
   // ---- A skill in words
 
@@ -953,7 +940,7 @@ const PAGE = (function () {
     return () => show(shown?.isConnected ? tipHolder(shown) : null);
   }
 
-  function start(document, window, data) {
+  function start(document, window, data, presets) {
     const $ = id => document.getElementById(id), renewTip = tooltips(document, window);
     let team;
     let entered;                // the team as it was when the field in use was entered, for typing to start from
@@ -1124,11 +1111,11 @@ const PAGE = (function () {
     $('lists').innerHTML = listsHtml(data, window.navigator.userAgent.includes('Firefox'));
     $('key').innerHTML = hasteHtml(data, { percent: 30, turns: 2 });
     $('game').textContent = data.game;
-    begin(open(data, window.location.hash, stored, DEFAULT));
+    begin(open(data, window.location.hash, stored, presets[FIRST]));
   }
 
   return {
-    labels, named, fresh, change, gemClick, tidy, encode, decode, open, DEFAULT,
+    labels, named, fresh, change, gemClick, tidy, encode, decode, open,
     leaderText, speedsOf, speedsText, verdictLines, hasteText, ticksTable,
     skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };

@@ -4,10 +4,12 @@ const vm = require('node:vm');
 const YABU = require('../engine.js');
 const PAGE = require('../page.js');
 const GAME = require('../data.json');
-const { build, source } = require('../build.js');
+const { build, presets, source } = require('../build.js');
+const { PRESETS, LYSSANDRA, scratch, T } = require('./helpers.js');
 const { browser } = require('./browser.js');
 
 const BUILT = build();
+const { folder, written } = scratch();
 
 // The scripts of a page as a browser finds them, each ending at the first "</script".
 const scriptsOf = html => [...html.matchAll(/<script\b[^>]*>(.*?)<\/script/gis)].map(([, script]) => script);
@@ -20,20 +22,30 @@ test('docs/index.html is what the sources give', () => {
 });
 
 test('each part is in it, whole', () => {
-  const [data, engine, page] = scriptsOf(BUILT);
-  assert.deepEqual(JSON.parse(data), GAME);
+  const [data, teams, engine, page] = scriptsOf(BUILT);
+  assert.deepEqual([data, teams].map(JSON.parse), [GAME, PRESETS]);
   assert.ok(engine.trim() === source('engine.js').trim() && page.trim() === source('page.js').trim());
   assert.ok(BUILT.includes(source('page.css')));
 });
 
+test('a file more in the folder of presets is a preset more, by its name and in the order of the names', () => {
+  // With the ".json" at its end "fast-too" would come before "fast".
+  for (const name of ['two-words', 'fast-too', 'fast']) written(`${name}.json`, JSON.stringify({ ...T, boss: name }));
+  written('notes.txt', 'no preset');
+  const [, teams] = scriptsOf(build(source, presets(folder)));
+  assert.deepEqual(Object.entries(JSON.parse(teams)),
+    ['fast', 'fast-too', 'two-words'].map(name => [name, { ...T, boss: name }]));
+});
+
 test('the one file is enough to draw the page', () => {
-  const page = browser(), [data, ...scripts] = scriptsOf(BUILT);
+  const page = browser(), [data, teams, ...scripts] = scriptsOf(BUILT);
   page.part('data').textContent = data;
+  page.part('preset-teams').textContent = teams;
   const context = vm.createContext({ document: page.document, window: page.window, TextEncoder, btoa });
   for (const script of scripts) vm.runInContext(script, context);
   assert.ok(page.says('verdict').startsWith('Works: all 18'));
   assert.equal(page.part('game').textContent, GAME.game);
-  assert.equal(page.window.location.hash, `#${PAGE.encode(PAGE.DEFAULT)}`);
+  assert.equal(page.window.location.hash, `#${PAGE.encode(LYSSANDRA)}`);
 });
 
 // The part of the page that fits a pattern, on one line.
@@ -55,7 +67,7 @@ test("its foot names what isn't counted, and what else of its kind is", () => {
 });
 
 test('nothing in it loads from anywhere, or sends anything', () => {
-  const team = PAGE.DEFAULT, judged = YABU.judge(GAME, team);
+  const team = LYSSANDRA, judged = YABU.judge(GAME, team);
   const drawn = [PAGE.fightHtml(GAME, team), PAGE.teamHtml(GAME, team), PAGE.verdictHtml(GAME, team, judged),
     PAGE.ticksHtml(GAME, team, judged), PAGE.listsHtml(GAME)].join('');
   const markup = BUILT.replace(/(<(script|style)\b[^>]*>).*?(?=<\/\2)/gis, '$1') + drawn;
@@ -67,13 +79,13 @@ test('nothing in it loads from anywhere, or sends anything', () => {
   assert.doesNotMatch(markup, /http-equiv|<base\b/i);
 
   assert.deepEqual([...BUILT.matchAll(/@import|url\(\s*["']?(?!data:).{0,40}/gi)].map(String), []);
-  const [, ...scripts] = scriptsOf(BUILT);
+  const [, , ...scripts] = scriptsOf(BUILT);
   const sending = /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|EventSource|RTCPeerConnection|Worker|import)\b|https?:/g;
   assert.deepEqual([...scripts.join('').matchAll(sending)].map(String), []);
 });
 
-test('a page.html with one of the four places missing, or there twice, is not built', () => {
-  for (const place of ['href="page.css"', 'id="data"', 'src="engine.js"', 'src="page.js"']) {
+test('a page.html with one of the five places missing, or there twice, is not built', () => {
+  for (const place of ['href="page.css"', 'id="data"', 'id="preset-teams"', 'src="engine.js"', 'src="page.js"']) {
     assert.throws(() => build(withSource('page.html', html => html.replace(place, 'id="x"'))), /page\.html/, place);
   }
   assert.throws(() => build(withSource('page.html', html => html + html)), /page\.html/);
@@ -84,8 +96,8 @@ test('a part that would end its element early is not built in', () => {
     ['page.css', '</style>']]) {
     assert.throws(() => build(withSource(name, whole => `${whole}/* ${text} */`)), new RegExp(name.replace('.', '\\.')));
   }
-  const text = "</script><!-- <script>&amp; $$ $' $`";  // the last three mean something to `replace`
-  const [data] = scriptsOf(build(withSource('data.json', () => JSON.stringify({ text }))));
-  assert.doesNotMatch(data, /[<>&]/);
-  assert.deepEqual(JSON.parse(data), { text });
+  const odd = { text: "</script><!-- <script>&amp; $$ $' $`" };  // the last three mean something to `replace`
+  const [data, teams] = scriptsOf(build(withSource('data.json', () => JSON.stringify(odd)), { odd }));
+  assert.doesNotMatch(data + teams, /[<>&]/);
+  assert.deepEqual([data, teams].map(JSON.parse), [odd, { odd }]);
 });

@@ -43,8 +43,12 @@
 <div id="wrong" role="alert"></div>
 
 <script type="application/json" id="data"></script>
+<script type="application/json" id="preset-teams"></script>
 <script src="engine.js"></script>
 <script src="page.js"></script>
-<script>PAGE.start(document, window, JSON.parse(document.getElementById('data').textContent));</script>
+<script>
+  const held = id => JSON.parse(document.getElementById(id).textContent);
+  PAGE.start(document, window, held('data'), held('preset-teams'));
+</script>
 </body>
 </html>

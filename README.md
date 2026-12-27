@@ -105,7 +105,7 @@ YABU's results haven't been checked against a real fight yet. A verdict is what 
 With [Node](https://nodejs.org) 22, a team in a file can be checked in the terminal:
 
 ```
-node yabu.js tests/team.json
+node yabu.js presets/slow-nekmo.json
 ```
 
 It prints whose aura leads, as "Aura: Nekmo Thaar 19%", then the page's table of ticks, the verdict, and the speeds around the
@@ -114,7 +114,8 @@ champion that holds a 30% Increase SPD for 2 more of its turns. With six champio
 more. The exit code is 0 for a team that works, 1 for one that fails, and 2 where there is no verdict, as for a file that
 can't be read or holds no team that can be played. Then a line says why.
 
-To write a file for your own team, of one to six champions, start from `tests/team.json`. It needs every field in there:
+To write a file for your own team, of one to six champions, start from `presets/slow-nekmo.json`. It needs every field in
+there:
 
 | Field | What it holds |
 |---|---|
@@ -150,8 +151,9 @@ node build.js
 node --test "tests/*.test.js"
 ```
 
-The first puts `page.html`, `page.css`, `page.js`, `engine.js` and `data.json` together into `docs/index.html`, which GitHub
-Pages serves. Run it after changing any of them, and commit the result with the change: a test checks that the two agree.
+The first puts `page.html`, `page.css`, `page.js`, `engine.js`, `data.json` and the teams in `presets/` together into
+`docs/index.html`, which GitHub Pages serves. Run it after changing any of them, and commit the result with the change: a test
+checks that the two agree.
 
 [design/design.md](design/design.md) says what the tool does and why, with the exact rules of the fight.
 

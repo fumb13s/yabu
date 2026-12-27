@@ -1,7 +1,25 @@
+const { after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const YABU = require('../engine.js');
 const GAME = require('../data.json');
+const { presets } = require('../build.js');
 const DATA = require('./made_up.json');
+
+const PRESETS = presets(), { 'fast-lyssandra': LYSSANDRA, 'slow-nekmo': NEKMO } = PRESETS;
+
+// A folder for the files of a test, which is gone after the tests, and what puts one there and gives its name.
+function scratch() {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yabu-'));
+  after(() => fs.rmSync(folder, { recursive: true }));
+  function written(name, content) {
+    fs.writeFileSync(path.join(folder, name), content);
+    return name;
+  }
+  return { folder, written };
+}
 
 const near = (got, want, within = 1e-6) => assert.ok(Math.abs(got - want) < within, `${got}, not ${want}`);
 
@@ -74,6 +92,7 @@ const plain = text => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/
 const text = html => plain(html.replace(/<[^>]*>/g, ''));
 
 module.exports = {
+  PRESETS, LYSSANDRA, NEKMO, scratch,
   DATA, near, numbered, own, team, T, having, at, paced, saying, gift, TIE, TIE_OF_THREE, dataWith, hitting, ALL_AT_ONCE,
   FOR_ONE_EACH, plain, text,
 };

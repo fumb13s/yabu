@@ -720,6 +720,8 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 {"name": "Zinogre Blademaster", "short": "Z. Blademaster", "affinity": "Magic", "faction": "Samurai", "groups": [], "aura": null, "forms": [{"speed": 104, "skills": [{"slot": "A1", "name": "Blade Combo", "cooldown": 0, "aim": "enemy", "does": []}, {"slot": "A2", "name": "Blade Strike", "cooldown": 3, "aim": "enemy", "does": [{"do": "fill", "part": 0.2, "to": "self"}, {"do": "haste", "percent": 30, "turns": 2, "to": "all"}]}, {"slot": "A3", "name": "Blade Spin", "cooldown": 3, "aim": "enemy", "does": []}], "passives": []}]}
 ]}
 </script>
+<script type="application/json" id="preset-teams">
+{"fast-lyssandra":{"boss":"Brutal","leader":0,"presence":6,"champions":[{"name":"Lyssandra","speed":478,"supersonic":false,"journal":5,"gems":0,"crit":false,"skills":[{"order":["A3"]}]},{"name":"Gnut","speed":356,"supersonic":false,"journal":0,"gems":0,"crit":true,"skills":[{"order":["A3"]}]},{"name":"Gnut","speed":353,"supersonic":false,"journal":0,"gems":0,"crit":true,"skills":[{"order":["A3"]}]},{"name":"Marius the Gallant","speed":350,"supersonic":false,"journal":0,"gems":0,"crit":true,"skills":[{"order":["A2"]}]},{"name":"Arbiter","speed":345,"supersonic":false,"journal":4,"gems":0,"crit":false,"skills":[{"order":["A3"]}]},{"name":"Prince Kymar","speed":340,"supersonic":false,"journal":4,"gems":0,"crit":false,"skills":[{"order":["A3"]}]}]},"slow-nekmo":{"boss":"Brutal","leader":0,"presence":6,"champions":[{"name":"Nekmo Thaar","speed":333,"supersonic":true,"journal":5,"gems":1,"crit":false,"skills":[{"order":["A3","A2"]}]},{"name":"Gnut","speed":330,"supersonic":false,"journal":0,"gems":0,"crit":true,"skills":[{"order":["A3"]}]},{"name":"Gnut","speed":327,"supersonic":false,"journal":0,"gems":0,"crit":true,"skills":[{"order":["A3"]}]},{"name":"Gnut","speed":324,"supersonic":false,"journal":0,"gems":0,"crit":true,"skills":[{"order":["A3"]}]},{"name":"Arbiter","speed":304,"supersonic":true,"journal":4,"gems":1,"crit":false,"skills":[{"order":["A3"]}]},{"name":"Prince Kymar","speed":289,"supersonic":true,"journal":4,"gems":1,"crit":false,"skills":[{"order":["A3"]}]}]}}</script>
 <script>
 // The fight against the Abyss Devourer, tick by tick, up to the boss's first turn, and what it says of a team. No
 // dependencies: it runs as it is in a browser and in Node.
@@ -1289,6 +1291,7 @@ const PAGE = (function () {
   const engine = typeof module === 'undefined' ? YABU : require('./engine.js');
   const LINK = '1';             // what the text of a team's link starts with
   const STORED_AS = 'yabu';
+  const FIRST = 'fast-lyssandra';  // the preset a first visit opens
   const TYPED = ['name', 'speed', 'speed2'];  // the fields a user types in, each named as what it holds
   const GROUPS = [
     { key: 'fills', label: 'fills Turn Meters' },
@@ -1525,20 +1528,6 @@ const PAGE = (function () {
     if (!link && last.reason) note = notShown('Your last team', last.reason);
     return { team: linked.team ?? last.team ?? fallback, note };
   }
-
-  const starter = (name, speed, journal, crit, slot) =>
-    ({ name, speed, ...NO_GEAR, journal, crit, skills: [entry({ order: [slot] })] });
-  const DEFAULT = {
-    boss: 'Brutal', leader: 0, presence: 6,
-    champions: [
-      starter('Lyssandra', 478, 5, false, 'A3'),
-      starter('Gnut', 356, 0, true, 'A3'),
-      starter('Gnut', 353, 0, true, 'A3'),
-      starter('Marius the Gallant', 350, 0, true, 'A2'),
-      starter('Arbiter', 345, 4, false, 'A3'),
-      starter('Prince Kymar', 340, 4, false, 'A3'),
-    ],
-  };
 
   // ---- A skill in words
 
@@ -2237,7 +2226,7 @@ const PAGE = (function () {
     return () => show(shown?.isConnected ? tipHolder(shown) : null);
   }
 
-  function start(document, window, data) {
+  function start(document, window, data, presets) {
     const $ = id => document.getElementById(id), renewTip = tooltips(document, window);
     let team;
     let entered;                // the team as it was when the field in use was entered, for typing to start from
@@ -2408,17 +2397,20 @@ const PAGE = (function () {
     $('lists').innerHTML = listsHtml(data, window.navigator.userAgent.includes('Firefox'));
     $('key').innerHTML = hasteHtml(data, { percent: 30, turns: 2 });
     $('game').textContent = data.game;
-    begin(open(data, window.location.hash, stored, DEFAULT));
+    begin(open(data, window.location.hash, stored, presets[FIRST]));
   }
 
   return {
-    labels, named, fresh, change, gemClick, tidy, encode, decode, open, DEFAULT,
+    labels, named, fresh, change, gemClick, tidy, encode, decode, open,
     leaderText, speedsOf, speedsText, verdictLines, hasteText, ticksTable,
     skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };
 })();
 if (typeof module !== 'undefined') module.exports = PAGE;
 </script>
-<script>PAGE.start(document, window, JSON.parse(document.getElementById('data').textContent));</script>
+<script>
+  const held = id => JSON.parse(document.getElementById(id).textContent);
+  PAGE.start(document, window, held('data'), held('preset-teams'));
+</script>
 </body>
 </html>
