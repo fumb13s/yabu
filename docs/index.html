@@ -24,6 +24,8 @@
   --selected-bg: light-dark(#e8f4fd, rgba(10, 132, 255, 0.15));
   --selected-border: var(--accent);
 }
+:root[data-look=light] { color-scheme: light; }
+:root[data-look=dark] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }  /* so that the page doesn't move aside as the ticks outgrow the window */
@@ -37,7 +39,14 @@ body {
   margin: 0; padding: .6rem 1.1rem; border: 1px solid var(--warning); border-radius: 10px;
   background: color-mix(in srgb, var(--warning) 15%, transparent);
 }
-h1 { font-size: 1.5em; margin: .83em 0; }
+/* The title, with the switch for the look at its right, or under it where there is no room. The space over and under the title is
+   its own margin and the box's, or the gap: .83em of it in all. */
+.top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .7055rem 1.4rem; margin: .7055rem 0;
+}
+.top + p { margin-top: 0; }
+h1 { font-size: 1.5em; margin: .36em 0; }
 main {
   --icon: 22px;
   --hang: 3px;                  /* how far a turn count hangs under its icon */
@@ -131,20 +140,28 @@ select[data-do=leader] { width: 14rem; }
 .gem[aria-disabled=true] { cursor: not-allowed; }
 .gem[aria-disabled=true] img { opacity: .12; }
 
-/* A champion's skills, then its Morph. Each has one width, lit or not, so that nothing moves on a click. */
-.seg, .morph { border: 1px solid var(--border); border-radius: 6px; vertical-align: middle; }
+/* Buttons in a row: a champion's skills, before its Morph, and the switch for the look. Each has one width, lit or not, so that
+   nothing moves on a click. */
+.seg, .morph {
+  border: 1px solid var(--border); border-radius: 6px; color: var(--text-secondary); vertical-align: middle;
+}
 .seg { display: inline-flex; overflow: hidden; }
+.seg > * { border: 0 solid var(--border); border-left-width: 1px; }
+.seg > :first-child { border-left-width: 0; }
+.seg button, .morph { font: inherit; padding: .12rem 0; cursor: pointer; }
+.seg button { color: inherit; }
+#look { font-size: .85rem; }
+#look button { display: flex; align-items: center; justify-content: center; width: 3rem; background: var(--bg-secondary); }
+
 select[data-do=on] { width: 9rem; vertical-align: middle; text-overflow: ellipsis; }
 .skill, .gap, .morph { width: 3.9rem; }
 .gap { display: inline-block; }
-.skill, .morph { background: var(--bg-primary); color: var(--text-secondary); }
+.skill, .morph { background: var(--bg-primary); }
 .skill {
   --flag: calc(14px + .32rem);  /* the room for the flag */
-  position: relative; display: flex; border-left: 1px solid var(--border);
+  position: relative; display: flex;
 }
-.skill:first-child { border-left: 0; }
-.skill button, .morph { font: inherit; padding: .12rem 0; cursor: pointer; }
-.skill button { border: 0; background: none; color: inherit; }
+.skill button { border: 0; background: none; }
 .skill button[aria-disabled=true] { cursor: not-allowed; }
 /* The flag, then the skill's name with its number at the right. In the alt form, where no skill has a flag, a click anywhere
    on the skill is for the name, which an indent keeps in its place. */
@@ -164,7 +181,9 @@ select[data-do=on] { width: 9rem; vertical-align: middle; text-overflow: ellipsi
 
 .skill.first { background: var(--selected-bg); color: var(--text-primary); }
 .skill.first .flag .badge { opacity: 1; background: var(--accent); color: #fff; }
-.skill.lit, .morph[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 600; }
+.skill.lit, .morph[aria-pressed=true], #look [aria-pressed=true] {
+  background: var(--accent); color: #fff; font-weight: 600;
+}
 .skill.lit .number .badge, .skill.lit.first .flag .badge { background: #fff; color: var(--accent); }
 .skill.out { opacity: .4; }          /* it can't be used */
 /* Something it does is down to luck: a dot in its corner, which takes no room. */
@@ -172,8 +191,10 @@ select[data-do=on] { width: 9rem; vertical-align: middle; text-overflow: ellipsi
   content: ''; position: absolute; top: 2px; right: 1px; width: 5px; height: 5px; border-radius: 50%;
   background: var(--warning);
 }
-.skill :focus-visible, .morph:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.skill.lit :focus-visible, .morph[aria-pressed=true]:focus-visible { outline-color: #fff; }
+.seg :focus-visible, .morph:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.skill.lit :focus-visible, .morph[aria-pressed=true]:focus-visible, #look [aria-pressed=true]:focus-visible {
+  outline-color: #fff;
+}
 
 #verdict { margin: 1rem 0 .7rem; }
 .verdict { font-size: 1.1rem; font-weight: 600; margin-bottom: .1rem; }
@@ -211,13 +232,75 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
   main { padding: .8rem; }
 }
 </style>
+<script>
+// The page's look: light, dark, or as the system is set. The root element has `data-look="light"` or "dark", which page.css goes
+// by, or nothing for Auto. The switch has a button for each, with a `data-look` of its own, which is empty for Auto.
+const LOOK = (function () {
+  const STORED_AS = 'yabu-look';  // nothing is stored for Auto
+  const ATTRIBUTE = 'data-look', BUTTON = `button[${ATTRIBUTE}]`;
+
+  // Gives the page the look remembered. Called in the page's head: any later, the other look could be seen first.
+  function recall(document, window) {
+    let stored = null;
+    try {
+      stored = window.localStorage.getItem(STORED_AS);
+    } catch { /* nothing is remembered */ }
+    if (['light', 'dark'].includes(stored)) document.documentElement.setAttribute(ATTRIBUTE, stored);
+  }
+
+  // Makes the switch work. Called right after it in the page, so that no other button is seen lit first, or none.
+  function wire(document, window) {
+    const root = document.documentElement, buttons = document.querySelectorAll(BUTTON);
+
+    function show() {
+      const look = root.getAttribute(ATTRIBUTE) ?? '';
+      for (const button of buttons) button.setAttribute('aria-pressed', button.getAttribute(ATTRIBUTE) === look);
+    }
+
+    document.addEventListener('click', ({ target }) => {
+      const look = target.closest(BUTTON)?.getAttribute(ATTRIBUTE);
+      if (look === undefined) return;
+      if (look) root.setAttribute(ATTRIBUTE, look);
+      else root.removeAttribute(ATTRIBUTE);
+      show();
+      try {
+        if (look) window.localStorage.setItem(STORED_AS, look);
+        else window.localStorage.removeItem(STORED_AS);
+      } catch { /* the look isn't remembered */ }
+    });
+    show();
+  }
+
+  return { recall, wire };
+})();
+if (typeof module !== 'undefined') module.exports = LOOK;
+</script>
+<script>LOOK.recall(document, window);</script>
 </head>
 <body>
 <p class="banner">
   <b>Experimental and untested.</b> Of the game's effects, YABU only tries to count Increase SPD and Turn Meter fills, along
   with Extra Turns and cooldowns. It ignores all others, such as Continuous Heal, even where they would change the turns.
 </p>
-<h1 id="title" tabindex="-1">Yet Another Beholder Utility</h1>
+<div class="top">
+  <h1 id="title" tabindex="-1">Yet Another Beholder Utility</h1>
+  <div id="look" class="seg" role="group" aria-label="Look">
+    <button type="button" data-look="" data-tip="Light or dark, as the system is set">Auto</button>
+    <button type="button" data-look="light" aria-label="Light" data-tip="Light">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <circle cx="8" cy="8" r="3.2" fill="currentColor"></circle>
+        <path stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+          d="M8 1v2M8 13v2M1 8h2M13 8h2M3.05 3.05l1.41 1.41M11.54 11.54l1.41 1.41M3.05 12.95l1.41-1.41M11.54 4.46l1.41-1.41"></path>
+      </svg>
+    </button>
+    <button type="button" data-look="dark" aria-label="Dark" data-tip="Dark">
+      <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+        <path fill="currentColor" d="M13.6 10.1A6.2 6.2 0 0 1 5.9 2.4A6.2 6.2 0 1 0 13.6 10.1Z"></path>
+      </svg>
+    </button>
+  </div>
+  <script>LOOK.wire(document, window);</script>
+</div>
 <p>
   Does your RAID: Shadow Legends team land 18 HP% hits, those that deal a part of the target's MAX HP, before the Abyss
   Devourer's first turn?

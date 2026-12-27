@@ -19,6 +19,7 @@ const PLACES = [
   ['<link rel="icon" type="image/svg+xml" href="icon.svg">', 'icon.svg',
     '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,', '">'],
   ['<link rel="stylesheet" href="page.css">', 'page.css', '<style>\n', '</style>'],
+  ['<script src="look.js"></script>', 'look.js', '<script>\n', '</script>'],
   ['<script type="application/json" id="data"></script>', 'data.json',
     '<script type="application/json" id="data">\n', '</script>'],
   ['<script type="application/json" id="preset-teams"></script>', PRESETS,

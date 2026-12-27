@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const YABU = require('../engine.js');
 const PAGE = require('../page.js');
+const LOOK = require('../look.js');
 const GAME = require('../data.json');
 const {
   PRESETS, LYSSANDRA, NEKMO,
@@ -1234,11 +1235,20 @@ test('the default team', () => {
 // A page of the game's data comes with the presets, one of made-up data with none but those given.
 function opened(data, { presets = data === GAME ? PRESETS : {}, ...options } = {}) {
   const page = browser(options);
+  LOOK.recall(page.document, page.window);
+  LOOK.wire(page.document, page.window);
   PAGE.start(page.document, page.window, data, presets);
   return page;
 }
 const linkTo = given => '#' + PAGE.encode(given);
 const inUse = page => page.document.activeElement;
+// Comes to a control by Tab, from the top of the page.
+function tabTo(page, control) {
+  page.document.focus(null);
+  for (let n = page.controls().indexOf(control); n >= 0; n--) page.tab();
+}
+const byMouse = (page, control) => page.click(control);
+const byKeys = (page, control) => (tabTo(page, control), page.enter());
 
 test('the page opens drawn, with its team in the address', () => {
   const page = opened(DATA, { hash: linkTo(T) });
@@ -1320,12 +1330,6 @@ test('a line over the fight has a link to each preset, and shows the one whose t
 });
 
 test('a click on a preset, or Enter, opens its team as any link does, and Back leads to the team before', () => {
-  const byMouse = (page, link) => page.click(link);
-  const byKeys = (page, link) => {
-    page.document.focus(null);
-    for (let n = page.controls().indexOf(link); n >= 0; n--) page.tab();
-    page.enter();
-  };
   for (const open of [byMouse, byKeys]) {
     const page = opened(DATA, { hash: '#one-team', stored: JSON.stringify(at(1, 340)), presets: THREE });
     const [first, second] = presetLinks(page);
@@ -1728,18 +1732,17 @@ test('the reason for a mark never covers what is typed, and is inside a window t
 
 test('a tooltip is under what it is for, or over it, and inside the window', () => {
   const page = opened(DATA, { hash: linkTo(T) }), tip = page.part('tip'), boss = page.find('boss').closest('[data-tip]');
-  const byMouse = (x, y) => (page.hover(page.find('gem', 1, { n: 0 }), { x, y }), placeOf(tip).map(parseFloat));
+  const hovered = (x, y) => (page.hover(page.find('gem', 1, { n: 0 }), { x, y }), placeOf(tip).map(parseFloat));
   tip.size = { width: 300, height: 100 };  // in a window of 1400 by 900, to whose edges it leaves 8
-  assert.deepEqual([byMouse(600, 300), byMouse(1078, 778)], [[614, 314], [1092, 792]]);
-  assert.deepEqual([byMouse(1079, 300), byMouse(600, 779)], [[765, 314], [614, 665]]);
+  assert.deepEqual([hovered(600, 300), hovered(1078, 778)], [[614, 314], [1092, 792]]);
+  assert.deepEqual([hovered(1079, 300), hovered(600, 779)], [[765, 314], [614, 665]]);
   tip.size = { width: 1390, height: 895 };
-  assert.deepEqual(byMouse(600, 300), [8, 8]);
+  assert.deepEqual(hovered(600, 300), [8, 8]);
 
   tip.size = { width: 300, height: 100 };
   for (const [left, top, place] of [[100, 200, ['100px', '236px']], [1200, 800, ['1000px', '694px']]]) {
     boss.getBoundingClientRect = () => ({ left, right: left + 100, top, bottom: top + 30 });
-    page.document.focus(null);
-    page.tab();
+    tabTo(page, page.find('boss'));
     assert.deepEqual([tipOf(page)?.slice(0, 16), placeOf(tip)], ["The boss's speed", place]);
   }
   page.escape();
@@ -1911,21 +1914,19 @@ test('whatever a typed name is left for gets it, as if nothing had been typed', 
 });
 
 test('a link that cannot be read is said, until the user closes the note', () => {
-  for (const close of [page => page.click(page.part('close')), page => (page.tab(), page.enter())]) {
-    const page = opened(GAME, { hash: linkTo(T).slice(0, 50), stored: JSON.stringify(LYSSANDRA) });
+  for (const close of [byMouse, byKeys]) {
+    const page = opened(GAME, { hash: linkTo(T).slice(0, 50), stored: JSON.stringify(LYSSANDRA) }), button = page.part('close');
     page.click(page.find('boss'));
     page.fill('Hard');
     assert.equal(page.kept().boss, 'Hard');
     assert.match(page.says('note'), /couldn't be read/);  // whatever the team is by now
-    assert.deepEqual([page.controls()[0], page.part('close').getAttribute('aria-label')], [page.part('close'), 'Close']);
+    assert.deepEqual([page.controls().includes(button), button.getAttribute('aria-label')], [true, 'Close']);
 
-    page.document.focus(null);
-    close(page);
-    const [first] = presetLinks(page);
-    assert.deepEqual([page.says('note'), page.controls()[0]], ['', first]);  // the button is gone too
+    close(page, button);
+    assert.deepEqual([page.says('note'), page.controls().includes(button)], ['', false]);  // the button is gone too
     assert.equal(inUse(page), page.part('title'));
     page.tab();
-    assert.equal(inUse(page), first);
+    assert.equal(inUse(page), page.controls()[0]);
     // A press on a blank place in the box goes to nothing, or Tab would start over from the top.
     page.click(page.part('verdict'));
     assert.equal(inUse(page), page.document.body);
@@ -1963,7 +1964,7 @@ test('a link pasted into the open page opens its team', () => {
   assert.match(page.says('note'), /couldn't be read/);
   assert.equal(page.find('speed', 3).value, '300');  // the team that was there stays
   page.goTo(linkTo(T));
-  assert.deepEqual([page.says('note'), page.controls()[0]], ['', page.find('boss')]);
+  assert.deepEqual([page.says('note'), page.part('close').hidden], ['', true]);
   assert.equal(page.find('speed', 3).value, '324');
   page.goTo(linkTo(at(1, 331)));
   assert.equal(page.says('works-1'), '314–456');  // the same as in the team before, and still there
@@ -1979,4 +1980,88 @@ test('a link opened from a marked field leaves nothing of the mark', () => {
     page.scroll();
     assert.deepEqual([page.says('wrong'), page.find('speed', 3).value], ['', '300']);
   }
+});
+
+// The buttons of the switch for the page's look: Auto, the sun, the moon.
+const lookButtons = page => page.part('look').all(isA('button'));
+// What the root element says of the look, what is remembered of it, and which of the buttons are lit.
+const lookOn = page => [page.document.documentElement.getAttribute('data-look'), page.lookKept(),
+  lookButtons(page).map(button => button.getAttribute('aria-pressed')).join(' ')];
+const [AUTO, SUN, MOON] = ['true false false', 'false true false', 'false false true'];
+
+test('a first visit has the look the system is set to, and each button of the switch sets the look it is for', () => {
+  for (const press of [byMouse, byKeys]) {
+    const page = opened(GAME), [auto, sun, moon] = lookButtons(page);
+    assert.deepEqual(lookOn(page), [null, null, AUTO]);
+    for (const [button, wanted] of [[moon, ['dark', 'dark', MOON]], [moon, ['dark', 'dark', MOON]],
+      [sun, ['light', 'light', SUN]], [auto, [null, null, AUTO]], [auto, [null, null, AUTO]], [sun, ['light', 'light', SUN]]]) {
+      press(page, button);
+      assert.deepEqual([lookOn(page), inUse(page) === button], [wanted, true]);
+    }
+  }
+  const page = opened(GAME), [, , moon] = lookButtons(page);
+  page.click(moon.first(isA('path')));  // a click on what is drawn on a button is one on the button
+  assert.deepEqual([lookOn(page), inUse(page)], [['dark', 'dark', MOON], moon]);
+});
+
+test('a page opens with the look remembered, and with the one the system is set to for a word that is none', () => {
+  assert.deepEqual(lookOn(opened(GAME, { look: 'dark' })), ['dark', 'dark', MOON]);
+  assert.deepEqual(lookOn(opened(GAME, { look: 'light' })), ['light', 'light', SUN]);
+  for (const look of ['blue', 'Dark', 'constructor', '']) {
+    const page = opened(GAME, { look }), [auto, sun] = lookButtons(page);
+    assert.deepEqual(lookOn(page), [null, look, AUTO]);
+    page.click(sun);
+    assert.deepEqual(lookOn(page), ['light', 'light', SUN]);
+    page.click(auto);
+    assert.deepEqual(lookOn(page), [null, null, AUTO]);
+  }
+});
+
+test('with the storage blocked, the switch works for as long as the page is open', () => {
+  const page = opened(GAME, { blocked: true, look: 'dark' }), [auto, sun, moon] = lookButtons(page);
+  const now = () => lookOn(page).toSpliced(1, 1);
+  assert.deepEqual(now(), [null, AUTO]);
+  for (const [button, ...wanted] of [[moon, 'dark', MOON], [sun, 'light', SUN], [auto, null, AUTO]]) {
+    page.click(button);
+    assert.deepEqual(now(), wanted);
+  }
+});
+
+test('the look and the team have nothing to do with each other', () => {
+  const page = opened(DATA, { hash: linkTo(T) }), [auto, , moon] = lookButtons(page);
+  const now = () => [page.window.location.hash, page.kept(), ...['verdict', 'team', 'ticks'].map(page.says)];
+  for (const change of [() => {}, () => (page.click(page.find('speed', 3)), page.fill('300'))]) {
+    change();
+    for (const button of [moon, auto, moon]) {
+      const before = now();
+      page.click(button);
+      assert.deepEqual(now(), before);
+    }
+    assert.deepEqual(lookOn(page), ['dark', 'dark', MOON]);
+  }
+  assert.deepEqual([page.kept(), page.window.location.hash], [at(3, 300), linkTo(at(3, 300))]);
+  assert.deepEqual(lookOn(opened(DATA, { hash: page.window.location.hash })), [null, null, AUTO]);
+});
+
+test('each button of the switch says what it is for, in its tooltip and to a screen reader', () => {
+  const page = opened(GAME), buttons = lookButtons(page), says = ['Light or dark, as the system is set', 'Light', 'Dark'];
+  assert.deepEqual(['role', 'aria-label'].map(name => page.part('look').getAttribute(name)), ['group', 'Look']);
+  assert.deepEqual(buttons.map(button => button.getAttribute('aria-label') ?? button.textContent), ['Auto', 'Light', 'Dark']);
+  for (const button of buttons) {
+    assert.ok(button.all(isA('svg')).every(drawn => drawn.getAttribute('aria-hidden') === 'true'));
+    page.hover(button.first(() => true) ?? button);  // on what is drawn there, too
+    assert.equal(tipOf(page), says[buttons.indexOf(button)]);
+  }
+  page.document.focus(null);
+  for (const said of says) {
+    page.tab();
+    assert.equal(tipOf(page), said);
+  }
+});
+
+test('page.css goes by what the switch says, and by the system alone without that', () => {
+  const css = source('page.css');
+  assert.deepEqual([...css.matchAll(/^(.*) \{\s*color-scheme: ([a-z ]+);/gm)].map(([, of, scheme]) => [of, scheme]),
+    [[':root', 'light dark'], [':root[data-look=light]', 'light'], [':root[data-look=dark]', 'dark']]);
+  assert.doesNotMatch(css, /prefers-color-scheme/);
 });

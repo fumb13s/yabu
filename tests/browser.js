@@ -172,8 +172,9 @@ class Element extends Node {
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0 }; }
 }
 
-function browser({ hash = '', stored = null, blocked = false, agent = '', tellsOfLoss = true } = {}) {
-  const heard = {}, store = new Map(stored ? [['yabu', stored]] : []);
+// What is remembered from before: the team as `stored`, and the look.
+function browser({ hash = '', stored = null, look = null, blocked = false, agent = '', tellsOfLoss = true } = {}) {
+  const heard = {}, store = new Map([['yabu', stored], ['yabu-look', look]].filter(([, value]) => value !== null));
   const refuse = () => { throw new Error('blocked'); };
   const listen = (type, listener) => (heard[type] ??= []).push(listener);
 
@@ -181,6 +182,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
     byKey: false, tellsOfLoss, addEventListener: listen,
     createElement: name => new Element(document, name),
     getElementById: id => document.body.first(element => element.id === id),
+    querySelectorAll: selector => document.documentElement.all(element => element.matches(selector)),
     fire: (type, target, more) => { for (const listener of heard[type] ?? []) listener({ type, target, ...more }); },
     // The field left tells of its change, then the focus leaves, and only then does it come to the next, if that is there.
     focus(next) {
@@ -196,7 +198,9 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
       document.fire('focusin', next);
     },
   };
+  document.documentElement = new Element(document, 'html');
   document.body = document.activeElement = new Element(document, 'body');
+  document.documentElement.insertBefore(document.body, null);
   document.body.innerHTML = source('page.html').match(/<body>(.*)<\/body>/s)[1];
 
   const window = {
@@ -204,7 +208,10 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
     history: { replaceState: (state, title, url) => blocked ? refuse() : void (window.location.hash = url) },
     get localStorage() {
       if (blocked) refuse();
-      return { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+      return {
+        getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value),
+        removeItem: key => store.delete(key),
+      };
     },
   };
 
@@ -274,6 +281,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
     part: document.getElementById,
     says: id => document.getElementById(id).textContent,
     kept: () => store.has('yabu') ? JSON.parse(store.get('yabu')) : null,
+    lookKept: () => store.get('yabu-look') ?? null,
     // All that Tab stops at, or the control for something, by its `data-` attributes.
     controls,
     find(what, i, more) {
