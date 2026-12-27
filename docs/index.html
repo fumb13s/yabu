@@ -6,34 +6,23 @@
 <title>YABU: Yet Another Beholder Utility</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPGRlZnM+CiAgICA8ZyBpZD0ic3RhbGtzIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgICA8cGF0aCBkPSJNMTYgMTggUTguMiAxMy43IDQuNCA5LjQiLz4KICAgICAgPHBhdGggZD0iTTE2IDE4IFExMi41IDEwLjkgMTEgMy44Ii8+CiAgICAgIDxwYXRoIGQ9Ik0xNiAxOCBRMTkuNSAxMC45IDIxIDMuOCIvPgogICAgICA8cGF0aCBkPSJNMTYgMTggUTIzLjggMTMuNyAyNy42IDkuNCIvPgogICAgPC9nPgogICAgPCEtLSBBIGRvdCBhdCB0aGUgZW5kIG9mIGVhY2ggc3RhbGs6IGEgbGluZSBvZiBubyBsZW5ndGggd2l0aCByb3VuZCBlbmRzLCBzbyBpdHMgc3Ryb2tlLXdpZHRoIGlzIGhvdyB3aWRlIHRoZSBkb3QgaXMuIC0tPgogICAgPGcgaWQ9ImRvdHMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICAgIDxwYXRoIGQ9Ik00LjQgOS40IGgwIi8+CiAgICAgIDxwYXRoIGQ9Ik0xMSAzLjggaDAiLz4KICAgICAgPHBhdGggZD0iTTIxIDMuOCBoMCIvPgogICAgICA8cGF0aCBkPSJNMjcuNiA5LjQgaDAiLz4KICAgIDwvZz4KICA8L2RlZnM+CgogIDwhLS0gVGhlIGxpZ2h0IGVkZ2U6IHN0YWxrcywgZG90cyBhbmQgYm9keSwgZWFjaCAwLjcgbGFyZ2VyIG9uIGV2ZXJ5IHNpZGUgdGhhbiB0aGUgZGFyayBvbmVzIHRoYXQgY29tZSBvdmVyIHRoZW0uIC0tPgogIDxnIGZpbGw9IiNiNzk0ZjYiIHN0cm9rZT0iI2I3OTRmNiI+CiAgICA8dXNlIGhyZWY9IiNzdGFsa3MiIHN0cm9rZS13aWR0aD0iNC4yIi8+CiAgICA8dXNlIGhyZWY9IiNkb3RzIiBzdHJva2Utd2lkdGg9IjcuNiIvPgogICAgPGNpcmNsZSBjeD0iMTYiIGN5PSIxOS4yIiByPSIxMi43IiBzdHJva2U9Im5vbmUiLz4KICA8L2c+CiAgPGcgZmlsbD0iIzRjMWQ5NSIgc3Ryb2tlPSIjNGMxZDk1Ij4KICAgIDx1c2UgaHJlZj0iI3N0YWxrcyIgc3Ryb2tlLXdpZHRoPSIyLjgiLz4KICAgIDx1c2UgaHJlZj0iI2RvdHMiIHN0cm9rZS13aWR0aD0iNi4yIi8+CiAgICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjE5LjIiIHI9IjEyIiBzdHJva2U9Im5vbmUiLz4KICA8L2c+CgogIDwhLS0gVGhlIGV5ZXMgb24gdGhlIHN0YWxrcywgdGhlbiB0aGUgb25lIHRoYXQgZ2xvd3MuIC0tPgogIDx1c2UgaHJlZj0iI2RvdHMiIHN0cm9rZT0iI2ZmYjIyNCIgc3Ryb2tlLXdpZHRoPSIzLjgiLz4KICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjE1LjYiIHI9IjcuNiIgZmlsbD0iI2ZmN2ExYSIvPgogIDxjaXJjbGUgY3g9IjE2IiBjeT0iMTUuNiIgcj0iNi4yIiBmaWxsPSIjZmZiMjI0Ii8+CiAgPGVsbGlwc2UgY3g9IjE2IiBjeT0iMTUuNiIgcng9IjEuNjEyIiByeT0iNC44MzYiIGZpbGw9IiMxZTBiMzYiLz4KCiAgPCEtLSBUaGUgbW91dGgsIGFuZCB0aHJlZSB0ZWV0aCBpbiBpdC4gLS0+CiAgPHBhdGggZD0iTTYuOCAyMy42IFExNiAyNy40IDI1LjIgMjMuNiBRMjIgMzAuNiAxNiAzMC42IFExMCAzMC42IDYuOCAyMy42IFoiIGZpbGw9IiMxZTBiMzYiLz4KICA8cGF0aCBkPSJNOC42IDI0LjMgbDIuMiAzLjQgMi40IC0yLjYgeiBNMTMuNSAyNS4yIGwyLjUgMy44IDIuNSAtMy44IHogTTE4LjggMjUuMSBsMi40IDIuNiAyLjIgLTMuNCB6IiBmaWxsPSIjZmZmZmZmIi8+Cjwvc3ZnPgo=">
 <style>
+/* The colours, each for the light look and, where it differs, for the dark one. */
 :root {
   color-scheme: light dark;
-  --bg-primary: #f5f5f7;
-  --bg-secondary: #ffffff;
-  --bg-tertiary: #e5e5e7;
-  --border: #d1d1d6;
-  --text-primary: #1d1d1f;
-  --text-secondary: #86868b;
-  --text-tertiary: #aeaeb2;
-  --accent: #0071e3;
+  --bg-primary: light-dark(#f5f5f7, #1d1d1f);
+  --bg-secondary: light-dark(#ffffff, #2d2d2f);
+  --bg-tertiary: light-dark(#e5e5e7, #3d3d3f);
+  --border: light-dark(#d1d1d6, #424245);
+  --text-primary: light-dark(#1d1d1f, #f5f5f7);
+  --text-secondary: light-dark(#86868b, #a1a1a6);
+  --text-tertiary: light-dark(#aeaeb2, #636366);
+  --accent: light-dark(#0071e3, #0a84ff);
+  --link: light-dark(var(--accent), #4da3ff);
   --success: #34c759;
   --warning: #ff9f0a;
   --error: #ff3b30;
-  --selected-bg: #e8f4fd;
-  --selected-border: #0071e3;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg-primary: #1d1d1f;
-    --bg-secondary: #2d2d2f;
-    --bg-tertiary: #3d3d3f;
-    --border: #424245;
-    --text-primary: #f5f5f7;
-    --text-tertiary: #636366;
-    --accent: #0a84ff;
-    --selected-bg: rgba(10, 132, 255, 0.15);
-    --selected-border: #0a84ff;
-  }
+  --selected-bg: light-dark(#e8f4fd, rgba(10, 132, 255, 0.15));
+  --selected-border: var(--accent);
 }
 
 * { box-sizing: border-box; }
@@ -118,7 +107,7 @@ th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
 /* The preset whose team is on the page is in bold. Each has an unseen bold copy of its name, which takes no height, so that it
    always has the room of that and nothing on the line moves. */
 #presets { margin-bottom: .8rem; }
-#presets a { display: inline-block; color: var(--accent); }
+#presets a { display: inline-block; color: var(--link); }
 #presets a::before { content: attr(data-name); display: block; height: 0; overflow: hidden; visibility: hidden; }
 #presets a[aria-current], #presets a::before { font-weight: 600; }
 

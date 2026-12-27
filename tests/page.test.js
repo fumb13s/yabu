@@ -869,6 +869,15 @@ test("page.css has a width for each column of the team's table but the last, whi
   assert.match(css, /^table \{[^}]*\btable-layout: fixed;/m);  // or what a column holds could widen it
 });
 
+test('page.css says each of its colours in one place, and has all that it uses', () => {
+  const css = source('page.css');
+  const namesBy = pattern => [...css.matchAll(pattern)].map(([, name]) => name);
+  const said = namesBy(/(--[\w-]+):/g), used = namesBy(/var\((--[\w-]+)/g);
+  assert.ok(used.length > 40);
+  assert.deepEqual(said.filter((name, n) => said.indexOf(name) < n), []);
+  assert.deepEqual(used.filter(name => !said.includes(name)), []);
+});
+
 const isA = selector => element => element.matches(selector);
 
 // How the skills of a champion stand on the page, in their order: the slot of each, its number, and what it is by its looks. It
