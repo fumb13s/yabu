@@ -104,6 +104,13 @@ boss alone where the attack is on all enemies. Unchecked, it is named as not cou
 **A banner** over the title says that YABU is experimental and untested, and that of the game's effects it only tries to count
 Increase SPD and Turn Meter fills, along with Extra Turns and cooldowns.
 
+**The look.** At the right of the title, or under it in a narrow window, a switch of three: "Auto", a sun and a moon. The page is
+light or dark as the system is set, or always light, or always dark. This browser remembers which, and a link doesn't hold it.
+A page that opens is never seen in the other look first.
+
+**The icon** in the browser's tab is a beholder: a dark purple body with a thin light edge, one glowing eye, four eyestalks and
+teeth.
+
 **The presets,** a line over the fight, "Presets: Fast Lyssandra · Slow Nekmo": a link a preset, in the order of their names, the
 one whose team is on the page in bold. Nothing on the line moves as that changes.
 
@@ -173,8 +180,8 @@ has room for two fields and "with aura" for two speeds, though most champions ha
 cut short there, but not the number after it, and in full in its tooltip. So is an action too long for its column, which has a
 tooltip only then. Every row of either table is one line high, whatever is in it.
 
-The page follows the system's light or dark theme. Its foot gives the game version its data is from, says whether its results
-were checked against a real fight, and that it isn't affiliated with the game's makers.
+**The foot** gives the game version the page's data is from, says whether its results were checked against a real fight, and that it
+isn't affiliated with the game's makers.
 
 ## The data file
 
@@ -284,6 +291,8 @@ what its short link opens, while a link that holds the whole team never opens an
 | `presets/` | the presets, a team file each, which the page, the command and the tests share |
 | `engine.js` | the fight and the verdict, with no dependencies |
 | `page.html`, `page.css`, `page.js` | the page |
+| `look.js` | its look: light, dark, or as the system is set |
+| `icon.svg` | its icon |
 | `build.js` | puts them into one file, `docs/index.html`, which GitHub Pages serves |
 | `yabu.js` | the command: a team file's table and verdict in the terminal |
 | `tests/` | the tests |
