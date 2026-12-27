@@ -870,13 +870,13 @@ test("page.css has a width for each column of the team's table but the last, whi
   assert.match(css, /^table \{[^}]*\btable-layout: fixed;/m);  // or what a column holds could widen it
 });
 
-test('page.css says each of its colours in one place, and has all that it uses', () => {
+test('page.css says each of its colours in one place, has all that it uses, and uses all that it has', () => {
   const css = source('page.css');
   const namesBy = pattern => [...css.matchAll(pattern)].map(([, name]) => name);
   const said = namesBy(/(--[\w-]+):/g), used = namesBy(/var\((--[\w-]+)/g);
   assert.ok(used.length > 40);
   assert.deepEqual(said.filter((name, n) => said.indexOf(name) < n), []);
-  assert.deepEqual(used.filter(name => !said.includes(name)), []);
+  assert.deepEqual([used.filter(name => !said.includes(name)), said.filter(name => !used.includes(name))], [[], []]);
 });
 
 const isA = selector => element => element.matches(selector);
