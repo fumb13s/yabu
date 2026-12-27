@@ -9,6 +9,9 @@ An HP% hit is one that deals a part of the target's MAX HP. Gnut's Blessed Bash,
 
 Open <https://fumb13s.github.io/yabu/> in a browser. The page sends nothing anywhere.
 
+It has presets, teams to start from: click one on the line over the fight. Each has a short address of its own, as
+<https://fumb13s.github.io/yabu/#slow-nekmo>. For a team of yours:
+
 1. Pick your champions: click a name and choose from the list, or type any other name and press Enter. YABU has every
    mythical and legendary champion, every epic sure to fill the whole team's Turn Meters, and a few more epics and rares.
    Part of a name will do where only one champion has it, so look at the name you get: "Kael" brings Supreme Kael, as Kael
@@ -45,8 +48,9 @@ off may work too: type one to see. In a team that fails it gives the nearest spe
 314", if there is one. The table at the bottom shows every tick. Point at a column's head, a skill or anything with a dotted
 line under it, and the page explains it.
 
-The page remembers your last team. Its address holds the team too, so a copy of the address opens the same team for anyone.
-Where that team can't be shown, as when a champion in it is no longer in YABU, a note says why.
+The page remembers the last team you changed. A look at a preset leaves that as it is. The page's address holds the team too, or
+the preset's name for as long as nothing in the preset is changed, so a copy of the address opens the same team for anyone.
+Where a team can't be shown, as when a champion in it is no longer in YABU, a note says why.
 
 ## What it counts, and what it leaves out
 
@@ -154,6 +158,11 @@ node --test "tests/*.test.js"
 The first puts `page.html`, `page.css`, `page.js`, `engine.js`, `data.json` and the teams in `presets/` together into
 `docs/index.html`, which GitHub Pages serves. Run it after changing any of them, and commit the result with the change: a test
 checks that the two agree.
+
+A preset is a team file in `presets/`, like those the command takes. To add one, put its file there and run `node build.js`. The
+file's name has small letters and digits, a letter first, and hyphens between words: `slow-nekmo.json` is "Slow Nekmo" on the
+page and `#slow-nekmo` in its address. Don't change the name later, as links go by it. A test checks that each preset works and
+that no field is missing, nor `speed2` where a champion has two speeds.
 
 [design/design.md](design/design.md) says what the tool does and why, with the exact rules of the fight.
 
