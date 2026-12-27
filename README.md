@@ -52,6 +52,9 @@ The page remembers the last team you changed. A look at a preset leaves that as 
 the preset's name for as long as nothing in the preset is changed, so a copy of the address opens the same team for anyone.
 Where a team can't be shown, as when a champion in it is no longer in YABU, a note says why.
 
+The switch beside the title makes the page always light (the sun) or always dark (the moon), or, on "Auto", as your system is set.
+Your browser remembers the choice, but a link doesn't hold it.
+
 ## What it counts, and what it leaves out
 
 **A verdict takes these for granted.** If one isn't so, don't trust it:
@@ -155,9 +158,9 @@ node build.js
 node --test "tests/*.test.js"
 ```
 
-The first puts `page.html`, `page.css`, `page.js`, `engine.js`, `data.json` and the teams in `presets/` together into
-`docs/index.html`, which GitHub Pages serves. Run it after changing any of them, and commit the result with the change: a test
-checks that the two agree.
+The first puts `page.html`, `page.css`, `page.js`, `look.js`, `icon.svg`, `engine.js`, `data.json` and the teams in `presets/`
+together into `docs/index.html`, which GitHub Pages serves. Run it after changing any of them, and commit the result with the
+change: a test checks that the two agree.
 
 A preset is a team file in `presets/`, like those the command takes. To add one, put its file there and run `node build.js`. The
 file's name has small letters and digits, a letter first, and hyphens between words: `slow-nekmo.json` is "Slow Nekmo" on the
