@@ -1111,7 +1111,7 @@ test('names and texts come out escaped, wherever they stand', () => {
   assert.ok(edge[2].includes(`At the edge of what works: ${escaped} 1.`));
   assert.ok(slow[3].includes(
     `${escaped} 1 ${slot}, with ${escaped} 2&#39;s A1, A1 (${slot} on cooldown): ${slot}&#39;s cooldown cut by 1, 18 hits`));
-  for (const html of [...first, ...slow, ...edge, PAGE.listsHtml(data)]) {
+  for (const html of [...first, ...slow, ...edge, PAGE.listsHtml(data), PAGE.presetsHtml({ [name]: T }, name)]) {
     assert.ok(html.includes(escaped));
     assert.ok(!html.includes('<i>') && !html.includes(name));
   }
@@ -1278,6 +1278,92 @@ test("a change to a preset's team makes the address that of the whole team, and 
     page.fill(again);
     assert.equal(now(), '#some-team');
   }
+});
+
+// The links to the presets, and what there is to see and to hear of each: where it leads, its name, and whether it is the
+// present one.
+const presetLinks = page => page.part('presets').all(isA('a'));
+const presetsOn = page => presetLinks(page)
+  .map(link => [link.getAttribute('href'), link.textContent, link.getAttribute('aria-current') === 'true']);
+// Presets for the made-up data. The first two differ in one speed alone.
+const THREE = { 'one-team': T, 'team-2': at(3, 300), 'yet-another-team': team(['Hitter', 500, 'A2']) };
+
+test('a line over the fight has a link to each preset, and shows the one whose team is on the page', () => {
+  const page = opened(DATA, { hash: '#team-2', presets: THREE });
+  assert.equal(page.says('presets'), 'Presets: One Team · Team 2 · Yet Another Team');
+  const now = (...current) => [['#one-team', 'One Team'], ['#team-2', 'Team 2'], ['#yet-another-team', 'Yet Another Team']]
+    .map(([to, name]) => [to, name, current.includes(name)]);
+  assert.deepEqual(presetsOn(page), now('Team 2'));
+
+  // It goes by the team, however that came about.
+  page.click(page.find('speed', 3));
+  page.fill('324');
+  assert.deepEqual(presetsOn(page), now('One Team'));
+  page.fill('325');
+  assert.deepEqual(presetsOn(page), now());
+  page.fill('300');
+  assert.deepEqual(presetsOn(page), now('Team 2'));
+  assert.deepEqual(presetsOn(opened(DATA, { hash: linkTo(at(1, 331)), presets: THREE })), now());
+
+  const main = page.document.body.first(isA('main'));
+  assert.deepEqual(main.all(({ id }) => ['presets', 'fight'].includes(id)).map(({ id }) => id), ['presets', 'fight']);
+  assert.deepEqual(presetsOn(opened(GAME)).map(([to]) => to), Object.keys(PRESETS).map(name => `#${name}`));
+});
+
+test('a click on a preset, or Enter, opens its team as any link does, and Back leads to the team before', () => {
+  const byMouse = (page, link) => page.click(link);
+  const byKeys = (page, link) => {
+    page.document.focus(null);
+    for (let n = page.controls().indexOf(link); n >= 0; n--) page.tab();
+    page.enter();
+  };
+  for (const open of [byMouse, byKeys]) {
+    const page = opened(DATA, { hash: '#one-team', stored: JSON.stringify(at(1, 340)), presets: THREE });
+    const [first, second] = presetLinks(page);
+    const now = () => [page.window.location.hash, page.says('verdict').split(':')[0], page.find('speed', 3).value,
+      page.find('speed', 1).value, presetsOn(page).findIndex(([, , isPresent]) => isPresent)];
+    const [one, two] = [['#one-team', 'Works', '324', '330', 0], ['#team-2', 'Fails', '300', '330', 1]];
+    for (const [link, shows] of [[second, two], [first, one], [first, one], [second, two]]) {
+      open(page, link);
+      assert.deepEqual([now(), inUse(page) === link, link.isConnected], [shows, true, true]);
+    }
+    for (const shows of [one, two, one]) {
+      page.back();
+      assert.deepEqual(now(), shows);
+    }
+    assert.deepEqual(page.kept(), at(1, 340));  // it isn't a team typed here
+
+    // The team before is that of the last change, and only a change is remembered.
+    page.click(page.find('speed', 1));
+    page.fill('331');
+    open(page, second);
+    assert.deepEqual([now(), page.kept()], [two, at(1, 331)]);
+    page.back();
+    assert.deepEqual([now(), page.kept()], [[linkTo(at(1, 331)), 'Works', '324', '331', -1], at(1, 331)]);
+    open(page, second);
+    page.click(page.find('gem', 1, { n: 0 }));
+    assert.deepEqual(page.kept(), having(1, { gems: 1 }, at(3, 300)));
+  }
+});
+
+test('a note on a link goes as a preset is opened', () => {
+  const page = opened(DATA, { hash: '#team-3', stored: JSON.stringify(T), presets: THREE });
+  assert.match(page.says('note'), /couldn't be read/);
+  page.click(presetLinks(page)[1]);
+  assert.deepEqual([page.says('note'), page.part('close').hidden], ['', true]);
+});
+
+test('each name on the line has the room of its bold form at any time', () => {
+  for (const link of presetLinks(opened(DATA, { hash: '#team-2', presets: THREE }))) {
+    assert.equal(link.getAttribute('data-name'), link.textContent);
+  }
+  // It holds an unseen copy, as bold as the present one is.
+  const css = source('page.css'), [, copy] = css.match(/^#presets a::before \{([^}]*)\}/m);
+  for (const says of ['content: attr(data-name);', 'display: block;', 'height: 0;', 'visibility: hidden;']) {
+    assert.ok(copy.includes(says), says);
+  }
+  assert.match(css, /^#presets a\[aria-current\], #presets a::before \{ font-weight: 600; \}/m);
+  assert.match(css, /^#presets a \{ display: inline-block;/m);
 });
 
 test('a speed typed digit by digit: what is typed stays, all else follows', () => {
@@ -1747,7 +1833,7 @@ const FULL = saying(1, { on: 2 }, {
   ],
 });
 function typedName(name, given = FULL) {
-  const page = opened(DATA, { hash: linkTo(given) });
+  const page = opened(DATA, { hash: linkTo(given), presets: THREE });
   page.click(page.find('name', 2));
   page.type(name);
   return page;
@@ -1794,7 +1880,7 @@ const look = page => ['fight', 'team', 'verdict', 'ticks'].map(id => [
 ]);
 
 test('whatever a typed name is left for gets it, as if nothing had been typed', () => {
-  const page = opened(DATA, { hash: linkTo(FULL) }), all = page.controls(), seen = new Set();
+  const page = opened(DATA, { hash: linkTo(FULL), presets: THREE }), all = page.controls(), seen = new Set();
   const isNew = kind => !seen.has(kind) && seen.add(kind);
   // What a click can go to: the places of all in the champion's row, and of the first of each kind elsewhere.
   const places = all.flatMap(({ dataset: { do: what, i }, nodeName }, n) =>
@@ -1826,10 +1912,11 @@ test('a link that cannot be read is said, until the user closes the note', () =>
 
     page.document.focus(null);
     close(page);
-    assert.deepEqual([page.says('note'), page.controls()[0]], ['', page.find('boss')]);  // the button is gone too
+    const [first] = presetLinks(page);
+    assert.deepEqual([page.says('note'), page.controls()[0]], ['', first]);  // the button is gone too
     assert.equal(inUse(page), page.part('title'));
     page.tab();
-    assert.equal(inUse(page), page.find('boss'));
+    assert.equal(inUse(page), first);
     // A press on a blank place in the box goes to nothing, or Tab would start over from the top.
     page.click(page.part('verdict'));
     assert.equal(inUse(page), page.document.body);

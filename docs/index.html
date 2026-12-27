@@ -115,6 +115,13 @@ th > span, .what { border-bottom: 1px dotted var(--text-tertiary); }
 #wrong { z-index: 1; }
 #wrong:empty { opacity: 0; }
 
+/* The preset whose team is on the page is in bold. Each has an unseen bold copy of its name, which takes no height, so that it
+   always has the room of that and nothing on the line moves. */
+#presets { margin-bottom: .8rem; }
+#presets a { display: inline-block; color: var(--accent); }
+#presets a::before { content: attr(data-name); display: block; height: 0; overflow: hidden; visibility: hidden; }
+#presets a[aria-current], #presets a::before { font-weight: 600; }
+
 .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin-bottom: .8rem; }
 input, select {
   font: inherit; color: var(--text-primary); background: var(--bg-primary);
@@ -231,6 +238,7 @@ tbody tr.boss td { background: color-mix(in srgb, var(--error) 20%, transparent)
 </p>
 
 <main>
+  <div id="presets"></div>
   <div id="fight" class="bar"></div>
   <div class="scroll"><table id="team"></table></div>
   <div id="verdict" aria-live="polite"></div>
@@ -1850,6 +1858,15 @@ const PAGE = (function () {
 
   const headCell = (kind, says, html) => tag('th', { class: kind, tabindex: 0, 'data-tip': says }, tag('span', {}, html));
 
+  // A link to each preset, by its name with capitals. The one that `here` names, as from `address`, is the present one.
+  function presetsHtml(presets, here) {
+    const links = Object.keys(presets).map(name => {
+      const says = name.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+      return tag('a', { href: `#${name}`, 'aria-current': name === here && 'true', 'data-name': says }, esc(says));
+    });
+    return `Presets: ${links.join(' · ')}`;
+  }
+
   // What the leader's aura gives, made stronger by Intimidating Presence.
   function auraSum(data, team) {
     if (team.leader === null) return '';
@@ -2250,8 +2267,8 @@ const PAGE = (function () {
     }
 
     function update() {
-      const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged);
-      const parts = fightParts(data, team);
+      const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged), here = address(data, presets, team);
+      const parts = { presets: presetsHtml(presets, here), ...fightParts(data, team) };
       team.champions.forEach((_, i) => {
         const row = { ...rowParts(data, team, i, lone[i]), works: worksHtml(judged.works, speeds[i]) };
         for (const what in row) parts[`${what}-${i}`] = row[what];
@@ -2261,7 +2278,7 @@ const PAGE = (function () {
       for (const id in parts) put(id, parts[id]);
       renewTip();
       try {
-        window.history.replaceState(null, '', `#${address(data, presets, team)}`);
+        window.history.replaceState(null, '', `#${here}`);
       } catch { /* the address stays as it is */ }
     }
 
@@ -2411,7 +2428,7 @@ const PAGE = (function () {
   return {
     labels, named, fresh, change, gemClick, tidy, encode, address, decode, open,
     leaderText, speedsOf, speedsText, verdictLines, hasteText, ticksTable,
-    skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
+    skillTip, presetsHtml, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };
 })();
 if (typeof module !== 'undefined') module.exports = PAGE;

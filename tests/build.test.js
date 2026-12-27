@@ -68,14 +68,15 @@ test("its foot names what isn't counted, and what else of its kind is", () => {
 
 test('nothing in it loads from anywhere, or sends anything', () => {
   const team = LYSSANDRA, judged = YABU.judge(GAME, team);
-  const drawn = [PAGE.fightHtml(GAME, team), PAGE.teamHtml(GAME, team), PAGE.verdictHtml(GAME, team, judged),
-    PAGE.ticksHtml(GAME, team, judged), PAGE.listsHtml(GAME)].join('');
+  const drawn = [PAGE.presetsHtml(PRESETS, ''), PAGE.fightHtml(GAME, team), PAGE.teamHtml(GAME, team),
+    PAGE.verdictHtml(GAME, team, judged), PAGE.ticksHtml(GAME, team, judged), PAGE.listsHtml(GAME)].join('');
   const markup = BUILT.replace(/(<(script|style)\b[^>]*>).*?(?=<\/\2)/gis, '$1') + drawn;
   const loading = new RegExp('\\s(?:src|srcset|imagesrcset|href|xlink:href|data|poster|background|manifest|action|' +
     'formaction|ping)\\s*=\\s*["\']?([^"\'\\s>]*)', 'gi');
   const addresses = [...markup.matchAll(loading)].map(([, address]) => address);
   assert.ok(addresses.length > 20);  // the icons among them
-  assert.deepEqual(addresses.filter(address => !address.startsWith('data:')), []);
+  // The presets' are inside the page.
+  assert.deepEqual(addresses.filter(address => !address.startsWith('data:')), Object.keys(PRESETS).map(name => `#${name}`));
   assert.doesNotMatch(markup, /http-equiv|<base\b/i);
 
   assert.deepEqual([...BUILT.matchAll(/@import|url\(\s*["']?(?!data:).{0,40}/gi)].map(String), []);

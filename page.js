@@ -564,6 +564,15 @@ const PAGE = (function () {
 
   const headCell = (kind, says, html) => tag('th', { class: kind, tabindex: 0, 'data-tip': says }, tag('span', {}, html));
 
+  // A link to each preset, by its name with capitals. The one that `here` names, as from `address`, is the present one.
+  function presetsHtml(presets, here) {
+    const links = Object.keys(presets).map(name => {
+      const says = name.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
+      return tag('a', { href: `#${name}`, 'aria-current': name === here && 'true', 'data-name': says }, esc(says));
+    });
+    return `Presets: ${links.join(' · ')}`;
+  }
+
   // What the leader's aura gives, made stronger by Intimidating Presence.
   function auraSum(data, team) {
     if (team.leader === null) return '';
@@ -964,8 +973,8 @@ const PAGE = (function () {
     }
 
     function update() {
-      const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged);
-      const parts = fightParts(data, team);
+      const judged = engine.judge(data, team), speeds = speedsOf(data, team, judged), here = address(data, presets, team);
+      const parts = { presets: presetsHtml(presets, here), ...fightParts(data, team) };
       team.champions.forEach((_, i) => {
         const row = { ...rowParts(data, team, i, lone[i]), works: worksHtml(judged.works, speeds[i]) };
         for (const what in row) parts[`${what}-${i}`] = row[what];
@@ -975,7 +984,7 @@ const PAGE = (function () {
       for (const id in parts) put(id, parts[id]);
       renewTip();
       try {
-        window.history.replaceState(null, '', `#${address(data, presets, team)}`);
+        window.history.replaceState(null, '', `#${here}`);
       } catch { /* the address stays as it is */ }
     }
 
@@ -1125,7 +1134,7 @@ const PAGE = (function () {
   return {
     labels, named, fresh, change, gemClick, tidy, encode, address, decode, open,
     leaderText, speedsOf, speedsText, verdictLines, hasteText, ticksTable,
-    skillTip, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
+    skillTip, presetsHtml, fightHtml, teamHtml, worksHtml, verdictHtml, ticksHtml, listsHtml, start,
   };
 })();
 if (typeof module !== 'undefined') module.exports = PAGE;

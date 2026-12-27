@@ -161,7 +161,8 @@ class Element extends Node {
   }
 
   get takesFocus() {
-    return !this.hidden && (['BUTTON', 'INPUT', 'SELECT'].includes(this.nodeName) || this.hasAttribute('tabindex'));
+    return !this.hidden && (['BUTTON', 'INPUT', 'SELECT'].includes(this.nodeName) || this.matches('a[href]') ||
+      this.hasAttribute('tabindex'));
   }
   focus() { this.document.focus(this); }
   // Nothing is laid out here: where an element is, and how large, is for a test to say. One that isn't shown has no size.
@@ -232,6 +233,25 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
     return at;
   }
 
+  // Goes to an address inside the page, which is told of it where it is another than the present one.
+  const before = [];            // the addresses that Back leads to
+  function goTo(hash, isBack = false) {
+    const from = window.location.hash;
+    if (hash === from) return;
+    if (!isBack) before.push(from);
+    window.location.hash = hash;
+    document.fire('hashchange', window);
+  }
+
+  // A click by the mouse or by Enter. A link leads where it says once the page has heard of the click.
+  function press(on) {
+    document.fire('click', on);
+    const to = on.closest('a[href]')?.getAttribute('href') ?? null;
+    if (to === null) return;
+    assert.ok(to.startsWith('#'), `a link out of the page: ${to}`);
+    goTo(to);
+  }
+
   // What is drawn as the mouse goes down can move what it is on, and then no click comes. Two parts of the page take no room.
   const words = () => document.body.childNodes.filter(({ id }) => !['tip', 'wrong'].includes(id))
     .map(node => node.textContent).join('');
@@ -245,7 +265,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
     document.fire('mouseup', on);
     if (!on.isConnected || among !== words()) return;
     if (on.type === 'checkbox') on.checked = !on.checked;
-    document.fire('click', on);
+    press(on);
     if (on.type === 'checkbox') document.fire('input', on);
   }
 
@@ -295,7 +315,7 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
       }
     },
     escape() { key('Escape'); },
-    enter() { key('Enter', on => on.nodeName === 'BUTTON' ? document.fire('click', on) : on.tell()); },
+    enter() { key('Enter', on => on.nodeName === 'BUTTON' || on.matches('a[href]') ? press(on) : on.tell()); },
     // Puts whole values into the field in use, or picks from the menu in use.
     fill(...values) {
       for (const value of values) {
@@ -319,10 +339,8 @@ function browser({ hash = '', stored = null, blocked = false, agent = '', tellsO
       field.tell();
       document.fire('keyup', field);
     },
-    goTo(hash) {
-      window.location.hash = hash;
-      document.fire('hashchange', window);
-    },
+    goTo: hash => goTo(hash),
+    back() { goTo(before.pop(), true); },
   };
 }
 
