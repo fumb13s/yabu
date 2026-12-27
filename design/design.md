@@ -16,6 +16,7 @@ works it out tick by tick, again on every change.
   18 hits land.
 - For each champion, the speeds around its own that work with the others as they are, or the nearest one that mends a failing
   team.
+- A few teams to start from, the presets, each with a short link of its own.
 - Every mythical and legendary champion, alt forms included, and those epics and rares that are of use here.
 - Whatever could change the turns and isn't counted is said on the page, never left out in silence: as a warning, or in a tooltip
   where it is left out on purpose.
@@ -103,6 +104,9 @@ boss alone where the attack is on all enemies. Unchecked, it is named as not cou
 **A banner** over the title says that YABU is experimental and untested, and that of the game's effects it only tries to count
 Increase SPD and Turn Meter fills, along with Extra Turns and cooldowns.
 
+**The presets,** a line over the fight, "Presets: Fast Lyssandra · Slow Nekmo": a link a preset, in the order of their names, the
+one whose team is on the page in bold. Nothing on the line moves as that changes.
+
 **The fight:** the difficulty and its speed; whose aura leads, among the team's champions that have one, or none; the stars of
 Intimidating Presence, or none, 6 in the default team; and the aura they come to. The aura that gives the team the most speed is
 chosen by itself where the leader has none or is swapped out, or where the first champion with one joins the team. "None" stays
@@ -156,9 +160,11 @@ under the verdict say it in the same words. What hangs on a debuff that has to l
 does, counted or left out on purpose, is said where a champion's name heads its column of ticks.
 
 **The team in the link.** The page's address changes with the team, which is written after its "#", a part browsers don't send.
-The page opens with the team in the link, else the last one typed in this browser, else its default. Where the link can't be read,
-a note says so until the user closes it. So it does where the link's team or the last one can't be played, as with a champion the
-data doesn't have, and gives the reason.
+Where the team is a preset's, its name stands there instead, as "#slow-nekmo": it gives way to the whole team on any change, and
+comes back where the change is taken back. The page opens with the team in the link, else the last one typed in this browser,
+else the preset "Fast Lyssandra". A click on a preset is like any link opened: the browser's Back leads to the team before it, and
+the last one typed is still remembered. Where the link can't be read, a note says so until the user closes it. So it does where
+the link's team or the last one can't be played, as with a champion the data doesn't have, and gives the reason.
 
 **The width.** The box and every column of both tables have one width, whatever they hold, so nothing moves aside as a champion is
 swapped, a skill clicked or a speed typed. Both tables fill the box. Where the window is too narrow for it, the box and the last
@@ -266,11 +272,16 @@ number, from 1 up, and is empty for none. `starts` is the slot with the flag, in
 the flag; no form has two such skills. A champion with an alt form can have `"morphs": true`, and `speed2`, the listed speed in
 that form.
 
+A preset is such a file in `presets/`. The file's name is the preset's: `slow-nekmo.json` is "Slow Nekmo" on the page and
+`#slow-nekmo` in a link. A file more is a preset more. Its name is to stay, as links go by it. One that is changed later changes
+what its short link opens, while a link that holds the whole team never opens another.
+
 ## The repo
 
 | File | What it is |
 |---|---|
 | `data.json` | the game's data |
+| `presets/` | the presets, a team file each, which the page, the command and the tests share |
 | `engine.js` | the fight and the verdict, with no dependencies |
 | `page.html`, `page.css`, `page.js` | the page |
 | `build.js` | puts them into one file, `docs/index.html`, which GitHub Pages serves |
@@ -283,4 +294,5 @@ that form.
 
 - **Worked by hand:** `tests/cases.json`, small teams of made-up champions with the turns they have to give.
 - **The page:** what it shows and what each control does, in Node, and by hand in a browser.
+- **The presets:** each can be played, and works.
 - **The build:** `docs/index.html` is what the sources give.
