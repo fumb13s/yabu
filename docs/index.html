@@ -40,7 +40,8 @@ body {
   background: color-mix(in srgb, var(--warning) 15%, transparent);
 }
 /* The title, with the switch for the look at its right, or under it where there is no room. The space over and under the title is
-   its own margin and the box's, or the gap: .83em of it in all. */
+   its own margin and the box's, or the gap: .83em of it in all. That would be .705rem here, but rounding then moves some lines of
+   the tables, and .7055 leaves them. */
 .top {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: .7055rem 1.4rem; margin: .7055rem 0;
@@ -248,7 +249,7 @@ const LOOK = (function () {
     if (['light', 'dark'].includes(stored)) document.documentElement.setAttribute(ATTRIBUTE, stored);
   }
 
-  // Makes the switch work. Called right after it in the page, so that no other button is seen lit first, or none.
+  // Makes the switch work. Called right after it in the page, so that no other button is seen lit first, nor none for long.
   function wire(document, window) {
     const root = document.documentElement, buttons = document.querySelectorAll(BUTTON);
 

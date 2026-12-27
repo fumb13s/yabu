@@ -13,7 +13,7 @@ const LOOK = (function () {
     if (['light', 'dark'].includes(stored)) document.documentElement.setAttribute(ATTRIBUTE, stored);
   }
 
-  // Makes the switch work. Called right after it in the page, so that no other button is seen lit first, or none.
+  // Makes the switch work. Called right after it in the page, so that no other button is seen lit first, nor none for long.
   function wire(document, window) {
     const root = document.documentElement, buttons = document.querySelectorAll(BUTTON);
 
